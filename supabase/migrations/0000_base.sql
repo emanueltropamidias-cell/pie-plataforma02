@@ -2342,9 +2342,14 @@ begin
   select count(*) = 0 into primeiro from public.profiles;
   insert into public.profiles (id, email, nome, role, status) values (
     new.id, new.email,
-    coalesce(new.raw_user_meta_data->>'nome', split_part(new.email,'@',1)),
+    coalesce(
+      nullif(new.raw_user_meta_data->>'nome', ''),
+      nullif(new.raw_user_meta_data->>'full_name', ''),
+      nullif(new.raw_user_meta_data->>'name', ''),
+      split_part(new.email, '@', 1)
+    ),
     case when primeiro then 'admin' else 'usuario' end,
-    case when primeiro then 'ativo' else 'pendente' end
+    'ativo'
   );
   return new;
 end; $function$

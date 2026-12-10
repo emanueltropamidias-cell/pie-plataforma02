@@ -161,7 +161,7 @@ export function GerenciarUsuarios({
                   disabled={ocupado === u.id}
                   onClick={() => atualizar(u.id, { status: "ativo" })}
                 >
-                  Aprovar
+                  Ativar
                 </Button>
               ) : (
                 !souEu && (

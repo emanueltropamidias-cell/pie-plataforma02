@@ -9,7 +9,8 @@ export default async function PendentePage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  // Se já foi aprovado, manda para os dados eleitorais.
+  // Desde 10/12/2026 a conta nasce ativa (migração 0062). Aqui só chega quem o
+  // administrador inativou — ou, raro, quem ficou sem linha em profiles.
   const { data: perfil } = await supabase
     .from("profiles")
     .select("status")
@@ -41,14 +42,14 @@ export default async function PendentePage() {
     <main className="flex min-h-dvh flex-col items-center justify-center bg-zinc-50 px-6 text-center">
       <div className="max-w-md">
         <span className="inline-block rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-amber-700">
-          Aguardando aprovação
+          Acesso indisponível
         </span>
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-zinc-900">
-          Conta em análise ⏳
+          Sua conta não está ativa
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-zinc-500">
-          Sua conta foi criada com sucesso e está <b>aguardando a aprovação</b> de um
-          administrador da plataforma. Assim que for liberada, você entra normalmente.
+          O acesso desta conta foi suspenso. Se você acha que é um engano, fale com a equipe do
+          ManuFlow.
         </p>
         <div className="mt-6">
           <LogoutButton className="text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900" />
