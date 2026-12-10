@@ -62,7 +62,7 @@ export function AbaComparar({ raioX, ufMapa }: { raioX: RaioXCandidato; ufMapa: 
       <div className={CAIXA}>
         <Titulo
           icone={<GitCompare size={13} />}
-          sobre={`Comparar em ${ufMapa}`}
+          ajuda="aba-comparar" sobre={`Comparar em ${ufMapa}`}
           titulo={outro ? `${a.nome_urna} × ${outro.candidato.nome_urna}` : `Com quem comparar ${a.nome_urna}?`}
           nota="Qualquer candidato de 2022, 2024 ou 2026 com voto neste estado: aliado, adversário ou o próprio candidato em outra eleição."
         />
@@ -200,7 +200,7 @@ function Comparacao({ a, b, uf }: { a: RaioXCandidato; b: RaioXCandidato; uf: st
           <Lado r={b} cor="border-t-amber-600" total={dados.tb} />
         </div>
         <div className={CAIXA}>
-          <Titulo sobre="Bases" titulo={`${dados.ambos} cidades em comum`} nota={`${dados.soA} só de ${a.candidato.nome_urna} · ${dados.soB} só de ${b.candidato.nome_urna}`} />
+          <Titulo ajuda="bases" sobre="Bases" titulo={`${dados.ambos} cidades em comum`} nota={`${dados.soA} só de ${a.candidato.nome_urna} · ${dados.soB} só de ${b.candidato.nome_urna}`} />
           <p className="mb-2 text-[12.5px] leading-relaxed text-tinta-700">
             As bases se parecem <b>{pct(dados.semelhanca, 0)}</b>: quanto do peso de cada cidade na votação de um coincide com o
             peso dela na do outro. Perto de 100%, disputam o mesmo eleitor; perto de 0%, se completam.

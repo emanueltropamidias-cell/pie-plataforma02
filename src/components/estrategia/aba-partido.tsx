@@ -146,7 +146,7 @@ export function AbaPartido({
 
         <div className="space-y-4 xl:col-span-4">
           <div className={CAIXA}>
-            <Titulo sobre="Onde o partido é mais forte" titulo={`${cidades.length} cidades com voto`} />
+            <Titulo ajuda="partido-forca" sobre="Onde o partido é mais forte" titulo={`${cidades.length} cidades com voto`} />
             <div className="space-y-2">
               {cidades.slice(0, 10).map(([m, v]) => (
                 <button key={m} onClick={() => onAbrirMunicipio(m)} className="block w-full text-left">
@@ -162,7 +162,7 @@ export function AbaPartido({
             </div>
           </div>
           <div className={CAIXA}>
-            <Titulo sobre="Ranking dos partidos" titulo={`${d.partidos.length} partidos no cargo`} />
+            <Titulo ajuda="ranking-partidos" sobre="Ranking dos partidos" titulo={`${d.partidos.length} partidos no cargo`} />
             <div className="max-h-[300px] space-y-1.5 overflow-y-auto pr-1">
               {d.partidos.map((p) => (
                 <button
@@ -188,7 +188,7 @@ export function AbaPartido({
         <div className={CAIXA}>
           <Titulo
             icone={<Target size={13} />}
-            sobre="Lacuna: o partido é forte, o candidato não"
+            ajuda="lacuna" sobre="Lacuna: o partido é forte, o candidato não"
             titulo={lacunas.length ? `${lacunas.length} cidades para crescer dentro do ${sigla}` : "Nenhuma lacuna relevante"}
             nota={`No estado, ${c.nome_urna} fez ${pct(mediaCandidato)} dos votos do ${sigla} para ${c.cargo.toLowerCase()}. Abaixo, cidades onde fez menos da metade disso. "Potencial" é quantos votos a mais teria repetindo ali a própria média.`}
           />

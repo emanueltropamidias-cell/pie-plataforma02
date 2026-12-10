@@ -5,6 +5,9 @@ import { ArrowUpRight, FlaskConical, Repeat, Scale, Trophy } from "lucide-react"
 import { distribuirCadeiras } from "@/lib/quociente";
 import { CARGOS_PROPORCIONAIS, ondeDisputa } from "@/lib/eleicao";
 import { FotoUrna } from "@/components/estrategia/seletor-candidatos";
+import { ResumoDisputaEleicao } from "@/components/estrategia/resumo-disputa";
+import { Ajuda } from "@/components/ui/ajuda";
+import type { IdAjuda } from "@/lib/ajuda";
 import type { CandidatoBusca, RaioXCandidato } from "@/components/estrategia/painel-estrategia-eleitoral";
 import { Barra, CAIXA, Carregando, SemDado, SeloResultado, Titulo, fmt, pct, useExtra } from "./comum";
 
@@ -102,16 +105,16 @@ function Proporcional({ raioX, onEscolher }: { raioX: RaioXCandidato; onEscolher
       <div className={`${CAIXA} xl:col-span-7`}>
         <Titulo
           icone={<Scale size={13} />}
-          sobre={`Quociente eleitoral · ${q.ue} · ${c.ano}`}
+          ajuda="quociente" sobre={`Quociente eleitoral · ${q.ue} · ${c.ano}`}
           titulo={`${fmt(q.qe)} votos por cadeira`}
           nota={`${fmt(q.validos)} votos válidos ÷ ${q.vagas} vagas de ${q.cargo.toLowerCase()}. Partido ou federação abaixo de 80% do quociente (${fmt(q.qe * 0.8)}) não disputa as sobras.`}
         />
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <Mini rotulo="Vagas" valor={String(q.vagas)} />
-          <Mini rotulo="Quociente" valor={fmt(q.qe)} />
-          <Mini rotulo="Mínimo individual" valor={fmt(q.minimoQp)} nota="10% do QE, para vaga do QP" />
-          <Mini rotulo="Mínimo nas sobras" valor={fmt(q.minimoSobras)} nota="20% do QE" />
+          <Mini rotulo="Quociente" valor={fmt(q.qe)} ajuda="quociente-valor" />
+          <Mini rotulo="Mínimo individual" valor={fmt(q.minimoQp)} nota="10% do QE, para vaga do QP" ajuda="minimo-individual" />
+          <Mini rotulo="Mínimo nas sobras" valor={fmt(q.minimoSobras)} nota="20% do QE" ajuda="minimo-sobras" />
         </div>
 
         <div className="mt-4 overflow-x-auto">
@@ -156,7 +159,7 @@ function Proporcional({ raioX, onEscolher }: { raioX: RaioXCandidato; onEscolher
 
       <div className="space-y-4 xl:col-span-5">
         <div className={CAIXA}>
-          <Titulo sobre="Dentro da chapa" titulo={`${c.nome_urna} em ${q.chapa.nome}`} />
+          <Titulo ajuda="chapa" sobre="Dentro da chapa" titulo={`${c.nome_urna} em ${q.chapa.nome}`} />
           <div className="grid grid-cols-2 gap-2.5">
             <Mini rotulo="Posição na chapa" valor={`${q.chapa.posicao}º de ${q.chapa.candidatos}`} />
             <Mini rotulo="Cadeiras da chapa" valor={String(q.chapa.eleitos.length)} />
@@ -246,7 +249,7 @@ function Simulador({ q }: { q: Quociente }) {
     <div className={CAIXA}>
       <Titulo
         icone={<FlaskConical size={13} />}
-        sobre="Simulador de chapa"
+        ajuda="simulador" sobre="Simulador de chapa"
         titulo="E se estes partidos tivessem concorrido juntos?"
         nota="Marque dois ou mais partidos ou federações. A soma dos votos e dos candidatos passa pela regra oficial de distribuição das cadeiras."
       />
@@ -309,10 +312,13 @@ function Simulador({ q }: { q: Quociente }) {
   );
 }
 
-function Mini({ rotulo, valor, nota }: { rotulo: string; valor: string; nota?: string }) {
+function Mini({ rotulo, valor, nota, ajuda }: { rotulo: string; valor: string; nota?: string; ajuda?: IdAjuda }) {
   return (
     <div className="rounded-xl border border-tinta-200 bg-white p-3">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-tinta-500">{rotulo}</p>
+      <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-tinta-500">
+        {rotulo}
+        {ajuda && <Ajuda id={ajuda} />}
+      </p>
       <p className="tabular mt-0.5 text-lg font-extrabold text-tinta-900">{valor}</p>
       {nota && <p className="text-[10.5px] leading-snug text-tinta-500">{nota}</p>}
     </div>
@@ -346,47 +352,12 @@ function Majoritaria({ raioX, onEscolher, ufMapa }: { raioX: RaioXCandidato; onE
   const candidatos = lista?.chave === chave ? lista.candidatos : null;
   if (!candidatos) return <div className={CAIXA}><Carregando linhas={6} /></div>;
 
-  // No majoritário não existe voto de legenda: os válidos do 1º turno são a
-  // soma dos votos de todos os candidatos.
-  const validos = candidatos.reduce((s, x) => s + x.total_votos, 0);
-  const maior = candidatos[0]?.total_votos ?? 1;
-  const segundoTurno = candidatos.some((x) => x.situacao === "2º TURNO");
-
   const finalistas = candidatos.filter((x) => x.segundo_turno);
 
   return (
     <div className="space-y-4">
-    <div className={CAIXA}>
-      <Titulo
-        icone={<Trophy size={13} />}
-        sobre={`${c.cargo.toLowerCase()} · ${ondeDisputa(c)} · ${c.ano} · 1º turno`}
-        titulo={`${candidatos.length} candidatos · ${fmt(validos)} votos válidos`}
-        nota={segundoTurno ? "A disputa foi ao 2º turno; o resultado final está no selo de cada candidato do 2º turno." : undefined}
-      />
-      <div className="space-y-1.5">
-        {candidatos.map((x, i) => (
-          <button
-            key={x.id}
-            onClick={() => onEscolher(x)}
-            className={`flex w-full min-w-0 items-center gap-3 rounded-xl p-2 text-left transition hover:bg-tinta-50 ${x.id === c.id ? "bg-tinta-100" : ""}`}
-          >
-            <span className="tabular w-5 shrink-0 text-[11px] font-bold text-tinta-400">{i + 1}</span>
-            <FotoUrna src={x.foto_url} nome={x.nome_urna} tamanho={40} />
-            <span className="min-w-0 flex-1">
-              <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                <span className="truncate text-[12.5px] font-bold text-tinta-900">{x.nome_urna}</span>
-                <SeloResultado situacao={x.situacao} segundo={x.segundo_turno} />
-              </span>
-              <span className="mt-1 block"><Barra valor={x.total_votos} maximo={maior} /></span>
-            </span>
-            <span className="shrink-0 text-right">
-              <span className="tabular block text-[12.5px] font-bold text-tinta-900">{validos ? pct((x.total_votos / validos) * 100) : "—"}</span>
-              <span className="tabular block text-[11px] text-tinta-500">{fmt(x.total_votos)}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-    </div>
+    {/* O resultado da disputa: vencedor, duelo, números, 1º turno e mapa. */}
+    <ResumoDisputaEleicao candidatoId={c.id} chaveDisputa={chave} idAtual={c.id} onEscolher={onEscolher} />
     {finalistas.length === 2 && <SegundoTurno finalistas={finalistas} ufMapa={ufMapa} presidente={c.cargo === "PRESIDENTE"} onEscolher={onEscolher} />}
     </div>
   );
@@ -463,7 +434,7 @@ function SegundoTurno({
     <div className={CAIXA}>
       <Titulo
         icone={<Repeat size={13} />}
-        sobre={`Do 1º para o 2º turno${presidente ? ` · em ${ufMapa}` : ""}`}
+        ajuda="segundo-turno" sobre={`Do 1º para o 2º turno${presidente ? ` · em ${ufMapa}` : ""}`}
         titulo={`${lados[0].f.nome_urna} × ${lados[1].f.nome_urna}`}
         nota={`${virou.length} ${virou.length === 1 ? "cidade mudou" : "cidades mudaram"} de vencedor entre as voltas.`}
       />

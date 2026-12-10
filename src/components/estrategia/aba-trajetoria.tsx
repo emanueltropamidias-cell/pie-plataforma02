@@ -41,7 +41,7 @@ export function AbaTrajetoria({ raioX, onEscolher }: { raioX: RaioXCandidato; on
       <div className={`${CAIXA} xl:col-span-5`}>
         <Titulo
           icone={<History size={13} />}
-          sobre="Trajetória"
+          ajuda="aba-trajetoria" sobre="Trajetória"
           titulo={porAno.length > 1 ? `${porAno.length} eleições disputadas` : "Primeira eleição nos dados"}
           nota="Candidaturas de 2022, 2024 e 2026 ligadas pelo título de eleitor."
         />

@@ -3,6 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Info } from "lucide-react";
 import { CLASSE_RESULTADO, resultadoDe } from "@/lib/eleicao";
+import type { IdAjuda } from "@/lib/ajuda";
+import { Ajuda } from "@/components/ui/ajuda";
 
 // Peças repetidas pelas abas da Estratégia: o selo de resultado, o aviso de
 // dado que ainda não foi importado e a leitura de um "extra" da API.
@@ -82,12 +84,13 @@ export function useExtra<T>(candidatoId: number, extra: string) {
   return estado?.chave === chaveAtual ? estado.dados : undefined;
 }
 
-export function Titulo({ icone, sobre, titulo, nota }: { icone?: ReactNode; sobre: string; titulo: string; nota?: ReactNode }) {
+export function Titulo({ icone, sobre, titulo, nota, ajuda }: { icone?: ReactNode; sobre: string; titulo: string; nota?: ReactNode; ajuda?: IdAjuda }) {
   return (
     <div className="mb-3 border-b border-tinta-100 pb-3">
       <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-500">
         {icone}
         {sobre}
+        {ajuda && <Ajuda id={ajuda} className="ml-0.5" />}
       </span>
       <h2 className="mt-1 text-[17px] font-bold tracking-[-0.02em] text-tinta-900">{titulo}</h2>
       {nota && <p className="mt-0.5 text-[12px] text-tinta-500">{nota}</p>}

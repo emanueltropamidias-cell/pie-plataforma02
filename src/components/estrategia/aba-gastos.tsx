@@ -40,7 +40,7 @@ export function AbaGastos({ raioX }: { raioX: RaioXCandidato }) {
     <div className={CAIXA}>
       <Titulo
         icone={<Wallet size={13} />}
-        sobre={`Prestação de contas · ${c.ano} · ${ondeDisputa(c)}`}
+        ajuda="aba-gastos" sobre={`Prestação de contas · ${c.ano} · ${ondeDisputa(c)}`}
         titulo={d.declarou ? `${reais(d.despesas)} em despesas contratadas` : "Nenhuma prestação de contas encontrada"}
         nota={
           parcial

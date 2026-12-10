@@ -11,6 +11,8 @@ import { MapaVotos, type PinturaMapa } from "@/components/estrategia/mapa-votos"
 import { FotoUrna } from "@/components/estrategia/seletor-candidatos";
 import type { CandidatoBusca } from "@/components/estrategia/painel-estrategia-eleitoral";
 import { Carregando, SemDado, fmt, pct } from "./comum";
+import { Ajuda } from "@/components/ui/ajuda";
+import type { IdAjuda } from "@/lib/ajuda";
 
 // O RESULTADO DA DISPUTA — o que a tela abre (identidade aprovada em 10/12/2026).
 //
@@ -179,6 +181,7 @@ function Resumo({ r, idAtual, onEscolher }: { r: ResumoDisputa; idAtual: number;
         <Numero rotulo="Votos válidos" valor={fmt(validosFinal)} nota={doisTurnos ? "no 2º turno" : "no 1º turno"} />
         <Numero
           rotulo="Diferença final"
+          ajuda="diferenca"
           valor={b ? `${(pa - pb).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} p.p.` : "—"}
           nota={b ? `${fmt(a.total_votos - b.total_votos)} votos` : "candidato único"}
         />
@@ -209,7 +212,10 @@ function Resumo({ r, idAtual, onEscolher }: { r: ResumoDisputa; idAtual: number;
         <Tabela r={r} idAtual={idAtual} onEscolher={onEscolher} className={r.regioes ? "xl:col-span-7" : ""} />
         {r.regioes && finalistas.length >= 2 && (
           <div className={`${CAIXA} xl:col-span-5`}>
-            <p className={ROTULO}>{r.regioes.nivel === "uf" ? "Quem venceu em cada estado" : "Quem venceu em cada município"}</p>
+            <p className={`${ROTULO} flex items-center gap-1`}>
+              {r.regioes.nivel === "uf" ? "Quem venceu em cada estado" : "Quem venceu em cada município"}
+              <Ajuda id="mapa-vencedor" />
+            </p>
             <p className="mt-1 text-[12.5px] text-tinta-500">
               {doisTurnos ? "No 2º turno" : "No 1º turno, entre os mais votados"} · cor mais forte, vitória mais folgada
             </p>
@@ -240,10 +246,13 @@ function Duelista({ c, pct: p, cor, direita }: { c: Cand; pct: number; cor: stri
   );
 }
 
-function Numero({ rotulo, valor, nota }: { rotulo: string; valor: string; nota: string }) {
+function Numero({ rotulo, valor, nota, ajuda }: { rotulo: string; valor: string; nota: string; ajuda?: IdAjuda }) {
   return (
     <div className="min-w-0 rounded-[20px] border border-tinta-200 bg-white p-4 sm:p-5">
-      <p className={ROTULO}>{rotulo}</p>
+      <p className={`${ROTULO} flex items-center gap-1`}>
+        {rotulo}
+        {ajuda && <Ajuda id={ajuda} />}
+      </p>
       <p className="tabular mt-1.5 truncate text-[21px] font-bold leading-none tracking-[-0.03em] text-tinta-900 sm:text-[26px]">{valor}</p>
       <p className="mt-2 truncate text-[12.5px] text-tinta-500">{nota}</p>
     </div>

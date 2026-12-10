@@ -62,7 +62,7 @@ export function AbaPerguntar({ raioX }: { raioX: RaioXCandidato }) {
     <div className={CAIXA}>
       <Titulo
         icone={<Sparkles size={13} />}
-        sobre="Perguntar aos dados"
+        ajuda="aba-perguntar" sobre="Perguntar aos dados"
         titulo="Pergunte em português"
         nota="A resposta usa só números calculados sobre os arquivos do TSE. Quando o dado não existe, ela diz que não tem."
       />
