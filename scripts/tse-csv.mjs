@@ -2,7 +2,7 @@
 // separado por ponto e vírgula. Compartilhado por importar-tse.mjs e
 // importar-tse-locais.mjs.
 
-import { existsSync, renameSync } from "node:fs";
+import { existsSync, renameSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { spawn, execSync } from "node:child_process";
 import readline from "node:readline";
@@ -11,6 +11,7 @@ import readline from "node:readline";
 // download interrompido ficava com o nome final e era aceito para sempre
 // como se estivesse completo — foi o que aconteceu com os votos de 2026.
 export function garantirArquivo(pasta, nomeArquivo, url) {
+  mkdirSync(pasta, { recursive: true });
   const destino = resolve(pasta, nomeArquivo);
   if (!existsSync(destino)) {
     const parte = `${destino}.parte`;
