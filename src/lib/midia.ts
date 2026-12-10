@@ -18,6 +18,20 @@ import { baixarMidiaMeta } from "@/lib/meta-wa";
  *  deveria" é como se enche disco de graça. */
 const TETO = 25 * 1024 * 1024;
 
+/**
+ * Quanto se GUARDA do que a pessoa mandou. O `TETO` acima vale para o que a
+ * equipe envia; este, para o que entra.
+ *
+ * Em 10/12/2026 o Supabase gratuito (1 GB de arquivos) bloqueou o projeto
+ * inteiro, login incluso. Medido no balde `conversas`: 573 MB em 104 arquivos,
+ * quase tudo vídeo de 15 a 22 MB — 405 MB de UMA conversa. Áudio e foto ficam
+ * bem abaixo de 1 MB e continuam guardados; acima disto a mensagem fica com o
+ * erro dizendo por quê, e o arquivo segue no celular do número.
+ */
+const TETO_GUARDAR = 3 * 1024 * 1024;
+const grandeDemais = (n: number) =>
+  `grande demais para guardar (${(n / 1048576).toFixed(1)} MB; o limite é ${TETO_GUARDAR / 1048576} MB) — ver no celular`;
+
 const EXTENSAO: Record<string, string> = {
   "audio/ogg": "ogg",
   "audio/mpeg": "mp3",
@@ -89,12 +103,8 @@ export async function guardarMidia(
     if (bytes.byteLength === 0) {
       return { arquivo: null, erro: "arquivo vazio", bytes: 0 };
     }
-    if (bytes.byteLength > TETO) {
-      return {
-        arquivo: null,
-        erro: `arquivo grande demais (${bytes.byteLength} bytes)`,
-        bytes: 0,
-      };
+    if (bytes.byteLength > TETO_GUARDAR) {
+      return { arquivo: null, erro: grandeDemais(bytes.byteLength), bytes: 0 };
     }
 
     const mime = r.dados?.mimetype ?? null;
@@ -201,12 +211,8 @@ export async function guardarMidiaMeta(
     if (!r.ok) return { arquivo: null, erro: r.erro.slice(0, 200), bytes: 0 };
 
     const { bytes, mime } = r.dados;
-    if (bytes.byteLength > TETO)
-      return {
-        arquivo: null,
-        erro: `arquivo grande demais (${bytes.byteLength} bytes)`,
-        bytes: 0,
-      };
+    if (bytes.byteLength > TETO_GUARDAR)
+      return { arquivo: null, erro: grandeDemais(bytes.byteLength), bytes: 0 };
 
     // O nome usa o id da MENSAGEM, e não o da mídia: é por ele que a mensagem é
     // encontrada depois, e o id da mídia não aparece em lugar nenhum do banco.

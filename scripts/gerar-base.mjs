@@ -270,11 +270,21 @@ for (const r of restricoes.sort(
 // Em ordem de DEPENDÊNCIA, não alfabética. `conversas_creditadas` lê
 // `trabalho_conversa`, e em ordem alfabética ela vem primeiro — o arquivo
 // quebrava aí, no meio da instalação.
+//
+// As MATERIALIZADAS (`relkind = 'm'`) entram na mesma fila. Ficavam de fora, e
+// em 10/12/2026 a base do torta-02 não instalou num projeto novo:
+// `relation "public.base_pessoas_mv" does not exist`. E não dá para pô-las
+// antes nem depois das comuns: `base_pessoas_mv` lê a view `base_pessoas`,
+// e outras funções leem a materializada. Só a ordem de dependência serve.
+// Nascem com dado (vazio, numa instalação nova), porque `refresh ...
+// concurrently`, que o cron usa, recusa materializada nunca preenchida. Depois
+// de carregar dado, rodar `refresh materialized view` em cada uma. Os índices
+// delas saem na seção de ÍNDICES, como os de tabela.
 const views = await q(`
   select c.relname, pg_get_viewdef(c.oid, true) as def,
-         c.reloptions
+         c.reloptions, c.relkind
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
-   where n.nspname = 'public' and c.relkind = 'v'
+   where n.nspname = 'public' and c.relkind in ('v', 'm')
    order by c.relname`);
 
 // Quem depende de quem, direto do catálogo: uma view "usa" outra quando há
@@ -287,8 +297,8 @@ for (const d of await q(`
     join pg_class dependente on dependente.oid = r.ev_class
     join pg_class usada on usada.oid = dep.refobjid
     join pg_namespace n on n.oid = usada.relnamespace
-   where n.nspname = 'public' and usada.relkind = 'v'
-     and dependente.relkind = 'v' and dependente.oid <> usada.oid`))
+   where n.nspname = 'public' and usada.relkind in ('v', 'm')
+     and dependente.relkind in ('v', 'm') and dependente.oid <> usada.oid`))
   dependencias.get(d.view)?.add(d.usa);
 
 // Ordenação topológica simples: só sai quem já teve tudo de que precisa.
@@ -316,7 +326,11 @@ if (views.length) {
     const opts = (v.reloptions ?? []).length
       ? `\nwith (${v.reloptions.join(", ")})`
       : "";
-    partes.push(`create or replace view public.${v.relname}${opts} as\n${v.def}`);
+    partes.push(
+      v.relkind === "m"
+        ? `create materialized view if not exists public.${v.relname}${opts} as\n${v.def.trim().replace(/;$/, "")};`
+        : `create or replace view public.${v.relname}${opts} as\n${v.def}`,
+    );
   }
 }
 
@@ -533,6 +547,25 @@ if (buckets.length || politicasStorage.length) {
     if (p.with_check) s += `\n  with check (${p.with_check})`;
     partes.push(`${s};`);
   }
+}
+
+// ── TAREFAS AGENDADAS (pg_cron) ──────────────────────────────────────────────
+//
+// Moram em `cron.job`, fora do `public`, e ficavam para trás. Em 10/12/2026 o
+// banco novo subiu sem as seis: a faxina (vacuum) das tabelas de conversa e o
+// `atualizar_base_cache` de 5 em 5 minutos — a tela da Base parava no tempo
+// sem dar erro. `cron.schedule` com o mesmo nome substitui, então rodar de
+// novo não duplica.
+const tarefas = await q(`
+  select jobname, schedule, command from cron.job where active order by jobname`).catch(() => []);
+if (tarefas.length) {
+  secao(
+    "TAREFAS AGENDADAS",
+    "pg_cron. Mesmo nome substitui a tarefa, então reaplicar não duplica.",
+  );
+  const lit = (t) => `'${String(t).replace(/'/g, "''")}'`;
+  for (const t of tarefas)
+    partes.push(`select cron.schedule(${lit(t.jobname)}, ${lit(t.schedule)}, ${lit(t.command)});`);
 }
 
 const cabecalho = `-- ============================================================================
