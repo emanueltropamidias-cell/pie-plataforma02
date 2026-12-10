@@ -37,7 +37,7 @@ import { fileURLToPath } from "node:url";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { execSync } from "node:child_process";
-import { streamCsvDoZip } from "./tse-csv.mjs";
+import { streamCsvDoZip, garantirArquivo } from "./tse-csv.mjs";
 import UFS from "../src/lib/ufs.json" with { type: "json" };
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -53,9 +53,17 @@ const inteiro = (v) => parseInt(v, 10) || 0;
 // Valores em reais vêm com vírgula decimal ("1234,56").
 const reais = (v) => Number(String(v ?? "0").replace(/\./g, "").replace(",", ".")) || 0;
 
+// Baixa do TSE o que faltar. Antes, zip ausente virava "zip ausente" no log e
+// saída 0: numa máquina nova (10/12/2026, Windows) os extras dos três anos
+// "terminaram bem" sem gerar um arquivo sequer.
+const PASTA_TSE = { prestacao_de_contas_eleitorais_candidatos: "prestacao_contas" };
 function zip(nome) {
-  const p = resolve(CACHE, nome);
-  return existsSync(p) ? p : null;
+  const base = nome.replace(/_\d{4}\.zip$/, "");
+  return garantirArquivo(
+    CACHE,
+    nome,
+    `https://cdn.tse.jus.br/estatistica/sead/odsele/${PASTA_TSE[base] ?? base}/${nome}`,
+  );
 }
 const noZip = (z) => new Set(execSync(`unzip -Z1 "${z}"`, { maxBuffer: 64 * 1024 * 1024 }).toString().split("\n"));
 

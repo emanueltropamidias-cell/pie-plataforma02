@@ -22,7 +22,14 @@ import UFS from "./ufs.json";
 // por cima do estado. O maior id até 2030 fica em ~5,3 × 10^15, abaixo do
 // inteiro exato do JavaScript (9 × 10^15).
 
-const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public`;
+// Desde 10/12/2026 os arquivos moram no Cloudflare R2, não no Storage do
+// Supabase: ao passar de 1 GB o Supabase gratuito bloqueou o projeto inteiro,
+// login incluso, e estes arquivos eram mais da metade disso. O caminho dentro
+// (`eleicao/<ano>/…`) é o mesmo; muda só o começo. Sem a variável, volta a
+// ler do Supabase.
+const BASE = (
+  process.env.NEXT_PUBLIC_ELEICAO_URL || `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public`
+).replace(/\/+$/, "");
 const UF_IDX = ["BR", ...UFS.map((u) => u.uf)];
 export const ANOS_ELEICAO = [2022, 2024, 2026];
 const MUNICIPAIS = new Set(["PREFEITO", "VICE-PREFEITO", "VEREADOR"]);
@@ -124,6 +131,10 @@ const lerIndice = (ano: number, uf: string) => lerDoAno<LinhaIndice[]>(ano, `ind
 
 /** Quais estados têm foto de urna no Storage, por ano. */
 async function ufsComFoto(ano: number): Promise<Set<string>> {
+  // Com os arquivos no R2, as fotos guardadas (balde `urna` do Supabase) ainda
+  // não foram copiadas: o Supabase bloqueado não deixa baixar. Até lá, toda foto
+  // vem do TSE (`fotoNoTse`), que é o que já valia para os estados sem cópia.
+  if (process.env.NEXT_PUBLIC_ELEICAO_URL) return new Set<string>();
   const chave = `fotos/${ano}`;
   const guardado = memoria.get(chave);
   if (guardado && Date.now() - guardado.em < VALIDADE) return guardado.valor as Promise<Set<string>>;

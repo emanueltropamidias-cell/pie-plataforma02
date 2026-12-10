@@ -1,4 +1,4 @@
-// Manda os arquivos de `gerar-eleicao-arquivos.mjs` para o bucket `eleicao`.
+// Manda os arquivos de `gerar-eleicao-arquivos.mjs` para o R2 (`eleicao/<ano>/…`).
 //
 //   node scripts/subir-eleicao-arquivos.mjs --ano=2022              conta
 //   node scripts/subir-eleicao-arquivos.mjs --ano=2022 --confirmo   sobe
@@ -11,7 +11,7 @@
 import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { resolve, dirname, relative, join } from "node:path";
-import { escolherBanco } from "./banco.mjs";
+import { lerR2, putR2 } from "./r2.mjs";
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -23,7 +23,6 @@ const arg = (n, p) =>
 const ano = arg("ano", "2022");
 const gravar = args.includes("--confirmo");
 const PASTA = resolve(RAIZ, ".cache/eleicao-arquivos", ano);
-const BUCKET = "eleicao";
 
 const ler = (rel) => JSON.parse(readFileSync(resolve(PASTA, rel), "utf8"));
 const listar = (dir) => {
@@ -75,25 +74,11 @@ if (!gravar) {
   process.exit(0);
 }
 
-const { env } = escolherBanco({ raiz: RAIZ });
-const base = env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/+$/, "");
-const chave = env.SUPABASE_SERVICE_ROLE_KEY;
-const cab = { Authorization: `Bearer ${chave}`, apikey: chave };
-
-const criar = await fetch(`${base}/storage/v1/bucket`, {
-  method: "POST",
-  headers: { ...cab, "Content-Type": "application/json" },
-  body: JSON.stringify({
-    id: BUCKET,
-    name: BUCKET,
-    public: true,
-    allowed_mime_types: ["application/json"],
-  }),
-});
-if (!criar.ok && !(await criar.text()).includes("already exists")) {
-  console.error(`Não consegui criar o bucket: HTTP ${criar.status}`);
-  process.exit(1);
-}
+// Desde 10/12/2026 vai para o Cloudflare R2 (ver scripts/r2.mjs), não mais
+// para o Storage do Supabase, que bloqueou o projeto ao passar de 1 GB. A
+// chave fica `eleicao/<ano>/…`, o mesmo caminho de antes, então a tela só
+// troca o começo do endereço.
+const r2 = lerR2(RAIZ);
 
 // O manifesto vai por ÚLTIMO: enquanto ele não sobe, a tela continua vendo o
 // estado anterior, e não um meio-termo.
@@ -102,27 +87,18 @@ const MANIFESTO = resolve(PASTA, "manifesto.json");
 // `--apenas="indice/BR|c/28"`), sem subir de novo os 25 mil do ano.
 const apenas = arg("apenas", "");
 const filtro = apenas ? new RegExp(apenas) : null;
-const ordem = arquivos.filter((a) => a !== MANIFESTO && (!filtro || filtro.test(relative(PASTA, a))));
+const ordem = arquivos.filter((a) => a !== MANIFESTO && (!filtro || filtro.test(relative(PASTA, a).split("\\").join("/"))));
 let feitos = 0;
 const falhas = [];
 
 async function subir(a) {
-  const caminho = `${ano}/${relative(PASTA, a)}`;
+  const caminho = `${ano}/${relative(PASTA, a).split("\\").join("/")}`;
   let erro = "";
   for (let t = 0; t < 5; t++) {
     try {
-      const r = await fetch(`${base}/storage/v1/object/${BUCKET}/${caminho}`, {
-        method: "POST",
-        headers: {
-          ...cab,
-          "Content-Type": "application/json",
-          "x-upsert": "true",
-          "Cache-Control": "3600",
-        },
-        body: readFileSync(a),
-      });
-      if (r.ok) return feitos++;
-      erro = `HTTP ${r.status}`;
+      const status = await putR2(r2, `eleicao/${caminho}`, readFileSync(a));
+      if (status === 200) return feitos++;
+      erro = `HTTP ${status}`;
     } catch (e) {
       erro = e.message;
     }
