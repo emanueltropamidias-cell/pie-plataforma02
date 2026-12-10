@@ -289,27 +289,38 @@ export function MapaVotos({
                 />
               );
             })}
-            {destaques.map((p) => (
-              <g
-                key={`pino-${p.k}`}
-                transform={`translate(${p.cx} ${p.cy}) scale(${Math.max(1, porPx * 0.85)})`}
-                className="cursor-pointer"
-                onClick={() => abrir(p.k, p.nome)}
-              >
-                <title>{`${p.nome}: abrir mapa de bairros`}</title>
-                <circle r={13} fill="var(--tema)" opacity={0.25}>
-                  <animate attributeName="r" values="8;16;8" dur="2.4s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.45;0;0.45" dur="2.4s" repeatCount="indefinite" />
-                </circle>
-                <circle r={6.5} fill="var(--tema)" stroke="#fff" strokeWidth={2} />
-                <g transform={`translate(${p.cx > W * 0.55 ? -(p.nome.length * 6.4 + 29) : 11} -11)`}>
-                  <rect x={0} y={-10} width={p.nome.length * 6.4 + 18} height={20} rx={10} fill="var(--tema)" />
-                  <text x={9} y={4} fontSize={11} fontWeight={700} fill="#fff">
-                    {p.nome}
-                  </text>
+            {/* Alfinete da capital em pixels de tela (scale = unidades por pixel):
+                mesmo tamanho no computador e no celular. Anel lima pulsando para
+                chamar o clique; para quem pede menos movimento, fica parado. */}
+            {destaques.map((p) => {
+              const larg = (p.nome.length + 2) * 7.6 + 26;
+              const esquerda = p.cx > W * 0.55;
+              return (
+                <g
+                  key={`pino-${p.k}`}
+                  transform={`translate(${p.cx} ${p.cy}) scale(${porPx})`}
+                  className="cursor-pointer"
+                  onClick={() => abrir(p.k, p.nome)}
+                >
+                  <title>{`${p.nome}: abrir mapa de bairros`}</title>
+                  <circle className="pino-onda" r={14} fill="none" stroke="#c8f169" strokeWidth={4} />
+                  <circle className="pino-onda pino-onda-2" r={14} fill="none" stroke="#c8f169" strokeWidth={4} />
+                  <path
+                    d="M0 0 C-3 -6 -11 -12 -11 -21 A11 11 0 1 1 11 -21 C11 -12 3 -6 0 0Z"
+                    fill="#16202e"
+                    stroke="#fff"
+                    strokeWidth={2.5}
+                  />
+                  <circle cy={-21} r={4.5} fill="#c8f169" />
+                  <g transform={`translate(${esquerda ? -16 - larg : 16} -21)`}>
+                    <rect x={0} y={-15} width={larg} height={30} rx={15} fill="#16202e" stroke="#fff" strokeWidth={2} />
+                    <text x={larg / 2} y={1} fill="#fff" fontSize={13.5} fontWeight={800} textAnchor="middle" dominantBaseline="middle">
+                      {p.nome} →
+                    </text>
+                  </g>
                 </g>
-              </g>
-            ))}
+              );
+            })}
           </svg>
         )}
 

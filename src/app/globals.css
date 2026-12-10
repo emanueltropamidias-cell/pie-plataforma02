@@ -677,3 +677,20 @@
 :root[data-tema="escuro"] .area-app .border-\[\#cbe3d4\] { border-color: rgba(52,211,153,0.28); }
 :root[data-tema="escuro"] .area-app .border-\[\#d9e6fb\] { border-color: rgba(59,130,246,0.30); }
 :root[data-tema="escuro"] .area-app .border-\[\#f0c4c4\] { border-color: rgba(239,68,68,0.30); }
+
+/* Alfinete da capital no mapa do estado: anel que pulsa chamando o clique. */
+.pino-onda {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pino-onda 2s ease-out infinite;
+}
+.pino-onda-2 {
+  animation-delay: 1s;
+}
+@keyframes pino-onda {
+  from { transform: scale(0.6); opacity: 0.95; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pino-onda { animation: none; opacity: 0.6; }
+}
