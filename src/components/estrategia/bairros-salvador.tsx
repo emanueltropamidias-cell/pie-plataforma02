@@ -359,15 +359,21 @@ export function BairrosSalvador({
           (Campo Grande, Piedade, Itapagipe…). Esses votos não somem calados:
           ficam listados, sem chute de bairro vizinho. */}
       {foraDoMapa.length > 0 && (
-        <p className="mt-1 text-[11px] leading-relaxed text-amber-700">
-          Fora do mapa: <b>{votosFora.toLocaleString("pt-BR")}</b> votos em nomes de bairro que o desenho
-          oficial não tem —{" "}
-          {foraDoMapa
-            .slice(0, 12)
-            .map((b) => `${b.nome || "sem bairro"} (${b.votos.toLocaleString("pt-BR")})`)
-            .join(", ")}
-          {foraDoMapa.length > 12 ? ` e mais ${foraDoMapa.length - 12}` : ""}.
-        </p>
+        <details className="mt-1 text-[11px] leading-relaxed text-tinta-400">
+          <summary className="cursor-pointer select-none">
+            Mais {votosFora.toLocaleString("pt-BR")} votos (
+            {((votosFora / Math.max(1, votosNoMapa + votosFora)) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}
+            %) estão em locais que não dá para pôr num bairro do mapa, e seguem na lista de locais.
+          </summary>
+          <p className="mt-1">
+            O cadastro do TSE dá a esses locais um nome de bairro que o desenho oficial não tem:{" "}
+            {foraDoMapa
+              .slice(0, 12)
+              .map((b) => `${b.nome || "sem bairro"} (${b.votos.toLocaleString("pt-BR")})`)
+              .join(", ")}
+            {foraDoMapa.length > 12 ? ` e mais ${foraDoMapa.length - 12}` : ""}.
+          </p>
+        </details>
       )}
       <p className="mt-1 text-[11px] leading-relaxed text-tinta-400">
         Todo bairro tem nome: de longe aparecem os que cabem sem se atropelar, e aproximar revela os

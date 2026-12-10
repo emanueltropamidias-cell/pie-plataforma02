@@ -175,7 +175,10 @@ export function cruzarBairros(
 
   for (const { nome, votos } of lista) {
     const alvo = APELIDOS[nome] ?? nome;
-    const poly = porChave.get(chaveBairro(alvo));
+    // O TSE às vezes qualifica o nome: "MARIA HELENA (VENDA NOVA - PARTE)",
+    // "SÃO GABRIEL - PARTE". Sem o qualificativo, é o bairro do desenho.
+    const enxuto = alvo.replace(/\s*\(.*\)\s*$/, "").replace(/\s+-\s+PARTE.*$/i, "");
+    const poly = porChave.get(chaveBairro(alvo)) ?? porChave.get(chaveBairro(enxuto));
     if (!poly) {
       foraDoMapa.push({ nome, votos });
       continue;
