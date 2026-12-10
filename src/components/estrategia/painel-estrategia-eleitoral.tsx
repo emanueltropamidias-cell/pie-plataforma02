@@ -425,6 +425,30 @@ export function PainelEstrategiaEleitoral({
                   página pública <ExternalLink size={11} />
                 </Link>
               </p>
+              {/* Troca de turno. O id do 1º turno é o do 2º menos um (o turno é o
+                  último dígito — src/lib/eleicao-arquivos.ts, codificarId). */}
+              {(c.segundo_turno || c.turno === 2) && (
+                <div className="mt-2 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Turno">
+                  {[1, 2].map((t) => {
+                    const ativo = c.turno === t;
+                    const alvo = t === 1 ? (c.turno === 2 ? c.id - 1 : c.id) : (c.segundo_turno?.id ?? c.id);
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        aria-pressed={ativo}
+                        disabled={ativo}
+                        onClick={() => selecionarCandidato({ ...c, id: alvo })}
+                        className={`rounded-md px-3 py-1 text-[12px] font-semibold transition-colors ${
+                          ativo ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"
+                        }`}
+                      >
+                        {t}º turno
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
