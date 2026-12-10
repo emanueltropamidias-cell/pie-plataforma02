@@ -36,7 +36,7 @@ Dados abertos do TSE, regerados por `scripts/gerar-eleicao-*.mjs` e servidos do 
 quiz, votações nominais da Câmara. Nada digitado à mão. `[A CONFIRMAR]`
 
 ### 4. Entrega — como e onde chega o resultado?
-No site `manuflow.site`, **sem login**, no celular e no computador. Ver tudo é grátis. Baixar
+No site `manuflow.site`, **com login obrigatório** (decisão do Emanuel em 10/12/2026: "até para ter um controle"), no celular e no computador. Ver tudo é grátis para quem tem conta. Baixar
 os dados em planilha custa **R$ 67,00**, explicado como incentivo ao projeto. Aba de
 **doação**. `[A CONFIRMAR]`
 
@@ -91,7 +91,7 @@ como incentivo ao projeto. Sem monetização além disso por agora.
 
 ## Fases (rascunho — o Blueprint só vale depois da Visão aprovada)
 
-1. **Site público só com a Estratégia** — página inicial com busca, sem login, o resto fora
+1. **Site público só com a Estratégia** — página inicial com busca, atrás do login, o resto fora
    do menu. Prévia antes de publicar.
 2. **Quiz das votações reais** — resultado grátis + imagem para compartilhar.
 3. **Páginas de cidade e rankings** — custo por voto, puxadores de legenda, eleitos com menos
