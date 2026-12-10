@@ -39,15 +39,11 @@ type Alvo = { nome: string; votos: number | null; nomes: string[]; vizinhanca?: 
 // calculado pela área do bairro. `votos` null é bairro que não consta.
 type Rotulo = { nome: string; cx: number; cy: number; area: number; votos: number | null; fonte: number };
 
-/**
- * Sem `bairros`, mostra a votação da instalação em 2022 (o arquivo de sempre).
- * Com `bairros`, mostra a de quem a camada municipal tiver aberto — qualquer
- * candidato, qualquer eleição.
- */
+/** Votação por bairro de quem a camada municipal tiver aberto — qualquer candidato, qualquer eleição. */
 export function BairrosSalvador({
   bairros,
   ano = 2022,
-}: { bairros?: { nome: string; votos: number }[]; ano?: number } = {}) {
+}: { bairros: { nome: string; votos: number }[]; ano?: number }) {
   const [malha, setMalha] = useState<MalhaSalvador | null>(null);
   const [erro, setErro] = useState(false);
   const [tip, setTip] = useState<{ x: number; y: number; alvo: Alvo } | null>(null);

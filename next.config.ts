@@ -12,23 +12,6 @@ const nextConfig: NextConfig = {
     ];
   },
 
-  async rewrites() {
-    return [
-      // O Instituto tem domínio próprio, que é o declarado na verificação da
-      // Meta. Acessos à raiz de institutorose.com abrem a página do Instituto
-      // sem mudar a URL — o visitante não vê "/instituto" na barra.
-      {
-        source: "/",
-        has: [{ type: "host", value: "institutorose.com" }],
-        destination: "/instituto",
-      },
-      {
-        source: "/",
-        has: [{ type: "host", value: "www.institutorose.com" }],
-        destination: "/instituto",
-      },
-    ];
-  },
 };
 
 export default nextConfig;

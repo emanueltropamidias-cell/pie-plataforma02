@@ -1,27 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
-import { ehPermitidoNoSubdominio } from "@/lib/portas";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Mantém a sessão renovada entre as páginas — e decide, pelo ENDEREÇO, se
-// aquela visita é da plataforma inteira ou só do atendimento.
-//
-// ── O SUBDOMÍNIO ────────────────────────────────────────────────────────────
-//
-// `atendimento.talitaoliveiraoficial.com` serve o MESMO aplicativo, mas com uma
-// porta só: a caixa de entrada. Qualquer outro endereço ali dentro devolve para
-// /atendimento/caixa.
-//
-// Isto é conveniência e enquadramento, NÃO é a trava. Quem protege de verdade é
-// a RLS no banco e o papel da conta: mesmo digitando o domínio principal, a
-// atendente não alcança Lideranças nem Tráfego, porque `perfil_equipe()` é falso
-// para ela. O subdomínio existe para que ela não precise nem ver que aquilo
-// existe — a ferramenta dela abre no que ela faz.
-
-// A lista mora em src/lib/portas.ts — ver lá por que não pode ser escrita aqui.
-
-export function ehSubdominioAtendimento(host: string | null): boolean {
-  return (host ?? "").toLowerCase().startsWith("atendimento.");
-}
+// Mantém a sessão renovada entre as páginas.
 
 /**
  * Quem está logado — com teto de paciência.
@@ -95,54 +75,12 @@ export async function middleware(request: NextRequest) {
   // entrou, o pior que acontece é a pessoa ver a tela de login.
   //
   // Lento vira degradado, não vira queda.
-  const { user, authExpirou } = await usuarioDaSessao(supabase);
+  const { authExpirou } = await usuarioDaSessao(supabase);
 
   const caminho = request.nextUrl.pathname;
 
-  // Sem saber quem entrou, NÃO decidir para onde mandar. Tratar o desconhecido
-  // como "não é atendente" jogaria a equipe inteira para fora do subdomínio
-  // justamente no momento em que a autenticação está ruim — trocar uma queda
-  // por um desvio em massa não é conserto.
-  if (!authExpirou && ehSubdominioAtendimento(request.headers.get("host"))) {
-    if (!ehPermitidoNoSubdominio(caminho)) {
-      // ── QUEM NÃO É ATENDENTE NÃO PODE FICAR PRESO AQUI ────────────────────
-      //
-      // Antes todo mundo era jogado na caixa, sem olhar o papel. O Diego foi
-      // promovido a admin e continuava chegando na tela de atendimento: ele
-      // tinha entrado pelo subdomínio, e o subdomínio não perguntava quem era.
-      //
-      // A conta consulta o papel SÓ neste ramo — o de endereço bloqueado, que é
-      // exceção. O caminho normal da atendente (a caixa) não paga por isso.
-      let ehAtendente = false;
-      if (user) {
-        const { data } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", user.id)
-          .maybeSingle();
-        ehAtendente = data?.role === "atendente";
-      }
-
-      const destino = request.nextUrl.clone();
-
-      if (ehAtendente) {
-        // Para ela o enquadramento continua valendo: uma porta só.
-        destino.pathname = "/atendimento/caixa";
-      } else {
-        // Para os outros, o mesmo endereço no domínio principal. Devolver para
-        // a caixa seria trancar quem tem a chave do prédio inteiro.
-        const host = request.headers.get("host") ?? "";
-        destino.host = host.replace(/^atendimento\./i, "");
-        destino.port = "";
-      }
-
-      return NextResponse.redirect(destino);
-    }
-  }
-
   // O caminho viaja num cabeçalho porque o layout do servidor não o enxerga
-  // sozinho, e é ele quem sabe o PAPEL de quem entrou — a decisão de mandar a
-  // atendente de volta para /caixa precisa das duas informações no mesmo lugar.
+  // sozinho: é ele que devolve quem caiu no login para onde ia.
   if (authExpirou) supabaseResponse.headers.set("x-auth-lenta", "1");
   supabaseResponse.headers.set("x-caminho", caminho);
   return supabaseResponse;
@@ -150,35 +88,9 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // ── O QUE NÃO PASSA POR AQUI ───────────────────────────────────────────
-    //
-    // `api/whatsapp` é o WEBHOOK: quem bate nele é a Evolution, com a chave
-    // dela, e não existe sessão de usuário para conferir. Mesmo assim o
-    // middleware chamava `getUser()` — uma ida à rede, ao servidor de
-    // autenticação do Supabase, para validar um login que não existe.
-    //
-    // São 600 mensagens por hora. Seiscentas idas à toa, competindo pelo mesmo
-    // serviço que as atendentes usam para entrar — e que caiu duas vezes hoje,
-    // levando a plataforma junto com 504.
-    //
-    // Tirar o webhook daqui faz duas coisas: alivia o serviço de autenticação e
-    // tira um salto de rede do caminho de CADA mensagem que entra.
-        // ── ÁUDIO TAMBÉM É ARQUIVO ESTÁTICO ───────────────────────────────────
-    //
-    // 29/09: o som da urna não tocava, e a causa estava aqui. A lista tinha
-    // imagem e não tinha som: `/urna-tecla.wav` batia no middleware, que
-    // devolvia 308 em vez do arquivo. O <audio> recebia um redirecionamento
-    // onde esperava PCM, e falhava calado.
-    //
-    // Entraram wav, mp3, ogg e m4a — as quatro que um navegador toca.
-    //
-    // ── A CONTAGEM DO BOTÃO DO GRUPO TAMBÉM SAI DAQUI ─────────────────────
-    //
-    // `api/1022` recebe um beacon de quem NÃO TEM CONTA, disparado no instante
-    // em que a aba está indo para o WhatsApp. Passar pelo middleware faria uma
-    // ida ao servidor de autenticação do Supabase para validar uma sessão que
-    // não existe — o mesmo desperdício que tirou o webhook desta lista, e
-    // competindo pelo mesmo serviço que as atendentes usam para entrar.
-    "/((?!_next/static|_next/image|favicon.ico|api/whatsapp|api/versao|api/1022|.*\\.(?:svg|png|jpg|jpeg|gif|webp|wav|mp3|ogg|m4a)$).*)",
+    // Arquivos estáticos (imagem e áudio) e /api/versao não passam por aqui:
+    // não há sessão para renovar e cada passagem custaria uma ida ao servidor
+    // de autenticação.
+    "/((?!_next/static|_next/image|favicon.ico|api/versao|.*\\.(?:svg|png|jpg|jpeg|gif|webp|wav|mp3|ogg|m4a)$).*)",
   ],
 };

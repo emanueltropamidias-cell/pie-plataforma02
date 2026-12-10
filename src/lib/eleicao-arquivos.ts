@@ -444,12 +444,20 @@ export async function cobertura() {
   );
 }
 
-/** A candidatura da casa mais recente: mesmo estado e número de urna. */
-export async function candidaturaDaCasa(uf: string, numero: number) {
+/**
+ * Quem a tela abre quando ninguém pediu um candidato: o mais votado do país
+ * no 1º turno da eleição geral mais recente que tiver dado.
+ *
+ * Até 10/12/2026 abria a "candidatura da casa" (a urna da campanha que usava a
+ * plataforma). Com o ManuFlow público, abrir num político escolhido seria
+ * tomar lado; o mais votado é um fato, não uma escolha.
+ */
+export async function candidaturaInicial() {
   for (const ano of [...ANOS_ELEICAO].reverse()) {
-    const indice = await lerIndice(ano, uf);
-    const l = indice?.filter((x) => x[3] === numero).sort((a, b) => b[1] - a[1])[0];
-    if (l) return codificarId(ano, uf, l[0]);
+    if (ano % 4 === 0) continue; // municipal: não há disputa nacional
+    const indice = await lerIndice(ano, "BR");
+    const l = indice?.filter((x) => x[1] === 1 && x[9] > 0).sort((a, b) => b[9] - a[9])[0];
+    if (l) return codificarId(ano, "BR", l[0]);
   }
   return null;
 }

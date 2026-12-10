@@ -121,9 +121,9 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Identidade Talita Oliveira
-   As cores da marca deixam de ser valor solto espalhado pelo código e passam a
-   ter nome. Trocar a marca vira trocar cinco linhas, não caçar hexadecimal.
+   Cores da marca
+   As cores deixam de ser valor solto espalhado pelo código e passam a ter
+   nome. Trocar a marca vira trocar cinco linhas, não caçar hexadecimal.
    --------------------------------------------------------------------------- */
 :root {
   --marca-azul: #0525f7; /* a cor do logo */
@@ -305,36 +305,6 @@
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Fonte de cartaz (/1022)
-
-   Era `font-[family-name:var(--font-cartaz)]`, propriedade arbitrária do
-   Tailwind. A classe saía no HTML e a REGRA não era gerada no CSS — conferido
-   no arquivo servido em 29/09: nem `family-name:var(--font-cartaz)`, nem a
-   própria variável.
-
-   O efeito não foi "a fonte ficou padrão", foi pior: o texto herdava a
-   entrelinha de 0.86 e o espaçamento negativo, que só fazem sentido numa
-   condensada. Numa fonte normal aquilo vira letra colada e linha sobreposta —
-   foi o que ele viu e chamou de desalinhado.
-
-   Classe explícita não depende de o Tailwind adivinhar nada.
-   --------------------------------------------------------------------------- */
-.cartaz {
-  font-family: var(--font-cartaz), "Arial Narrow", Impact, sans-serif;
-  font-weight: 400;
-}
-
-/* O pulso da chamada do grupo (/1022). Escala pequena de propósito: barra
-   fixa que cresce muito cobre conteúdo e assusta. */
-@keyframes pulsa {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.035); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .animate-\[pulsa_1\.1s_ease-in-out_infinite\] { animation: none; }
-}
-
 /* ===========================================================================
    IDENTIDADE MANUFLOW — MODO ESCURO (PADRÃO) E MODO CLARO
    ===========================================================================
@@ -346,8 +316,7 @@
 
    ── SÓ DENTRO DA ÁREA DO APP ──────────────────────────────────────────────
    Tudo aqui vale dentro de `.area-app` (layout logado, login e as janelas de
-   diálogo). As páginas públicas da campanha — /1022, /instituto, /portal —
-   têm identidade própria e não podem escurecer junto.
+   diálogo). Páginas públicas, como /privacidade e /candidato, ficam claras.
 
    ── POR QUE TROCAR A PALETA, E NÃO CADA TELA ──────────────────────────────
    Medido no dia: 304 `bg-white`, 232 `slate-*` e 2.045 `tinta-*` em 111

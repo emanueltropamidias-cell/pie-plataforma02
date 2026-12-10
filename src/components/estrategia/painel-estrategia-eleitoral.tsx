@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useTransition, type ReactNode } from "react";
+import { useState, useEffect, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Search,
@@ -13,7 +13,6 @@ import {
   Award,
   Users2,
   Compass,
-  ArrowUpRight,
   Sparkles,
   Map as IconeMapa,
   Scale,
@@ -38,24 +37,16 @@ import { SeloResultado, fmt, pct } from "@/components/estrategia/comum";
 import { CARGOS_PROPORCIONAIS, chave, fotoDoCandidato, ondeDisputa } from "@/lib/eleicao";
 import { municipiosDaUf } from "@/lib/estados";
 import { nomeDeArquivo, planilha } from "@/lib/planilha";
-import { CANDIDATO } from "@/lib/candidato";
+import { UF_INICIAL } from "@/lib/site";
 import UFS from "@/lib/ufs.json";
 import APELIDOS_MUNICIPIOS from "@/lib/municipios-apelidos.json";
 import { FotoUrna, ROTULO_RESULTADO, SeletorCandidatos, type ContagemResultados } from "@/components/estrategia/seletor-candidatos";
 
 // Central de Estratégia: os dados do TSE de 2022, 2024 e 2026, Brasil inteiro.
 //
-// ── DUAS CAMADAS (22/10/2026) ───────────────────────────────────────────────
+// ── SÓ DADOS PÚBLICOS (10/12/2026) ──────────────────────────────────────────
 //
-// A tela nasceu para a campanha da Talita, e tudo nela pressupunha uma base
-// de lideranças: "sem liderança", "voto sem rede", "cadastrar liderança". A
-// plataforma passou a ser para qualquer pessoa, e quem chega sem campanha via
-// esses números zerados como se fossem informação.
-//
-//   pública   os dados do TSE — votação, eleição, comparação, trajetória,
-//             gastos, perguntas. Vale para qualquer conta.
-//   campanha  o cruzamento com a base de quem está logado. Só aparece quando
-//             a conta tem pessoas cadastradas em alguma cidade.
+// Tudo aqui vem dos dados abertos do TSE e vale igual para qualquer pessoa.
 
 export interface CandidatoBusca {
   id: number;
@@ -127,12 +118,10 @@ const SELECT =
 
 export function PainelEstrategiaEleitoral({
   candidatoInicial,
-  cidadesComBase,
   cobertura,
   abaInicial,
 }: {
   candidatoInicial: RaioXCandidato;
-  cidadesComBase: string[];
   cobertura?: CoberturaEleicao[] | null;
   /** `?aba=quociente` no endereço abre direto na aba (link para mandar). */
   abaInicial?: string;
@@ -180,8 +169,6 @@ export function PainelEstrategiaEleitoral({
   const [, startTransition] = useTransition();
   const sugestoes = busca.trim().length >= 2 ? sugestoesBrutas : [];
 
-  const cSet = useMemo(() => new Set(cidadesComBase.map(chave)), [cidadesComBase]);
-  const campanha = cSet.size > 0;
 
   // Cobertura do TSE
   const semCobertura = !cobertura;
@@ -291,7 +278,7 @@ export function PainelEstrategiaEleitoral({
     if (novoAno !== anoFiltro) setResultadoFiltro("TODOS");
     setAnoFiltro(novoAno);
     setCargoFiltro(novoCargo);
-    const uf = ufsDeAno(novoAno).includes(ufFiltro) || ufFiltro === "BR" ? ufFiltro : CANDIDATO.uf;
+    const uf = ufsDeAno(novoAno).includes(ufFiltro) || ufFiltro === "BR" ? ufFiltro : UF_INICIAL;
     // Presidente escolhido dentro de um estado: o mais votado do Brasil, com o
     // mapa no estado aberto (a API busca no índice nacional).
     return abrirDestaque({ ano: novoAno, uf, cargo: novoCargo, partido: partidoFiltro });
@@ -330,7 +317,7 @@ export function PainelEstrategiaEleitoral({
   }
 
   // O estado que o mapa mostra: o do candidato, ou o escolhido para o presidente.
-  const ufMapa = raioX.candidato.uf === "BR" ? (ufFiltro === "BR" ? CANDIDATO.uf : ufFiltro) : raioX.candidato.uf;
+  const ufMapa = raioX.candidato.uf === "BR" ? (ufFiltro === "BR" ? UF_INICIAL : ufFiltro) : raioX.candidato.uf;
 
   const APELIDOS_UF = (APELIDOS_MUNICIPIOS as Record<string, Record<string, string>>)[ufMapa] ?? {};
 
@@ -368,13 +355,6 @@ export function PainelEstrategiaEleitoral({
   const pctEleitorado = tot?.aptos ? (votosNoMapa / tot.aptos) * 100 : null;
   const base = raioX.base_por_municipio ?? null;
 
-  const lacunas = campanha
-    ? Object.entries(raioX.votos_por_municipio)
-        .filter(([mun, v]) => v > 0 && !cSet.has(chave(mun)))
-        .map(([municipio, votos]) => ({ municipio, votos }))
-        .sort((a, b) => b.votos - a.votos)
-    : [];
-  const votosSemRede = lacunas.reduce((s, l) => s + l.votos, 0);
 
   // A votação do candidato aberto, cidade a cidade, em planilha.
   function baixarVotosPorCidade() {
@@ -678,8 +658,6 @@ export function PainelEstrategiaEleitoral({
             posicaoRanking={posicaoNoRanking}
             totalVotosCandidato={votosNoMapa}
             nomeCandidato={c.nome_urna}
-            temLiderancas={cSet.has(chave(municipioSelecionado))}
-            campanha={campanha}
             cargo={c.cargo}
             turno={c.turno}
             onVoltarEstado={() => setCamada("estado")}
@@ -728,7 +706,6 @@ export function PainelEstrategiaEleitoral({
                 base={base}
                 medida={medida}
                 ano={c.ano}
-                semRede={campanha ? lacunas.map((l) => l.municipio) : undefined}
                 onAbrirMunicipio={transitarParaMunicipio}
               />
             </div>
@@ -805,33 +782,6 @@ export function PainelEstrategiaEleitoral({
                   })}
                 </div>
               </div>
-
-              {/* ── SUA CAMPANHA: só com base cadastrada ─────────────────── */}
-              {campanha && (
-                <div className="rounded-2xl border border-amber-200/70 bg-amber-50 p-4 shadow-sm">
-                  <div className="flex items-center gap-2 text-[12.5px] font-bold text-amber-800">
-                    <Users2 size={15} className="text-amber-600" />
-                    Sua campanha · votos sem liderança
-                  </div>
-                  <p className="mt-1 text-[11.5px] leading-relaxed text-slate-600">
-                    {c.nome_urna} teve <b>{fmt(votosSemRede)} votos</b> em {lacunas.length}{" "}
-                    {lacunas.length === 1 ? "cidade" : "cidades"} onde sua base ainda não tem ninguém cadastrado. No mapa, elas
-                    têm contorno âmbar.
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {lacunas.slice(0, 4).map((l) => (
-                      <button
-                        key={l.municipio}
-                        type="button"
-                        onClick={() => transitarParaMunicipio(l.municipio)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-amber-300/60 bg-white px-2 py-1 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100"
-                      >
-                        {l.municipio}: {fmt(l.votos)} <ArrowUpRight size={10} />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         ))}

@@ -9,13 +9,13 @@ export default async function PendentePage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  // Se já foi aprovado, manda pro dashboard.
+  // Se já foi aprovado, manda para os dados eleitorais.
   const { data: perfil } = await supabase
     .from("profiles")
     .select("status")
     .eq("id", user.id)
     .maybeSingle();
-  if (perfil?.status === "ativo") redirect("/dashboard");
+  if (perfil?.status === "ativo") redirect("/estrategia");
 
   // Sem linha em profiles, a pessoa fica num limbo: ela vê "aguardando
   // aprovação" e o administrador não vê ninguém para aprovar. Cria a linha aqui
@@ -48,7 +48,7 @@ export default async function PendentePage() {
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-zinc-500">
           Sua conta foi criada com sucesso e está <b>aguardando a aprovação</b> de um
-          administrador da campanha. Assim que for liberada, você entra normalmente.
+          administrador da plataforma. Assim que for liberada, você entra normalmente.
         </p>
         <div className="mt-6">
           <LogoutButton className="text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900" />

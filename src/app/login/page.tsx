@@ -14,25 +14,22 @@ const INPUT_CLS =
 
 /**
  * Para onde voltar depois de entrar (`?proximo=/estrategia?c=…`): quem chega
- * pela página pública de um candidato quer abrir a análise dele, não o painel
- * geral. Só caminho interno — "//site.com" levaria para fora da plataforma.
+ * pela página pública de um candidato quer abrir a análise dele. Só caminho interno — "//site.com" levaria para fora da plataforma.
  */
 function destinoDepoisDeEntrar() {
   const d = new URLSearchParams(window.location.search).get("proximo");
-  return d && d.startsWith("/") && !d.startsWith("//") && !d.startsWith("/\\") ? d : "/dashboard";
+  return d && d.startsWith("/") && !d.startsWith("//") && !d.startsWith("/\\") ? d : "/estrategia";
 }
 
 export default function LoginPage() {
   const router = useRouter();
   const supabase = createClient();
 
-  const [modo, setModo] = useState<"geral" | "lideranca" | "criar">("geral");
-  const [primeiroAcesso, setPrimeiroAcesso] = useState(false);
+  const [modo, setModo] = useState<"geral" | "criar">("geral");
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
-  const [codigo, setCodigo] = useState("");
   const [verSenha, setVerSenha] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [carregando, setCarregando] = useState(false);
@@ -53,9 +50,8 @@ export default function LoginPage() {
     window.history.replaceState({}, "", destino ? `${window.location.pathname}?proximo=${encodeURIComponent(destino)}` : window.location.pathname);
   }, []);
 
-  function trocarModo(novo: "geral" | "lideranca" | "criar") {
+  function trocarModo(novo: "geral" | "criar") {
     setModo(novo);
-    setPrimeiroAcesso(false);
     setMsg(null);
   }
 
@@ -91,69 +87,13 @@ export default function LoginPage() {
     setMsg(null);
     if (!email) return setMsg({ tipo: "erro", texto: "Digite seu e-mail primeiro." });
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+      redirectTo: `${window.location.origin}/auth/callback?next=/estrategia`,
     });
     if (error) return setMsg({ tipo: "erro", texto: error.message });
     setMsg({ tipo: "ok", texto: "Enviamos um link de redefinição para o seu e-mail." });
   }
 
-  async function entrarLideranca(e: React.FormEvent) {
-    e.preventDefault();
-    setMsg(null);
-    setCarregando(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
-    setCarregando(false);
-    if (error) return setMsg({ tipo: "erro", texto: traduzErro(error.message) });
-    router.push("/portal");
-    router.refresh();
-  }
-
-  async function criarAcessoLideranca() {
-    setMsg(null);
-    if (!nome.trim() || !email || !senha || !codigo.trim())
-      return setMsg({ tipo: "erro", texto: "Preencha nome, e-mail, senha e código." });
-    if (senha.length < 6)
-      return setMsg({ tipo: "erro", texto: "A senha deve ter no mínimo 6 caracteres." });
-    setCarregando(true);
-
-    // 1) cria a conta; se o e-mail já existe, faz login (mesma pessoa pode ser admin e liderança)
-    const { error: eSignUp } = await supabase.auth.signUp({ email, password: senha });
-    if (eSignUp) {
-      if (/already registered|already been registered|User already/i.test(eSignUp.message)) {
-        const { error: eLogin } = await supabase.auth.signInWithPassword({ email, password: senha });
-        if (eLogin) {
-          setCarregando(false);
-          return setMsg({
-            tipo: "erro",
-            texto: "Esse e-mail já tem conta, mas a senha não confere. Digite a senha da sua conta.",
-          });
-        }
-      } else {
-        setCarregando(false);
-        return setMsg({ tipo: "erro", texto: traduzErro(eSignUp.message) });
-      }
-    }
-
-    // 2) valida o código e vincula (função no banco ativa o perfil como liderança)
-    const { data: resultado, error: eRpc } = await supabase.rpc("vincular_lideranca", {
-      p_codigo: codigo.trim(),
-      p_nome: nome.trim(),
-    });
-    setCarregando(false);
-    if (eRpc) return setMsg({ tipo: "erro", texto: eRpc.message });
-    if (resultado === "codigo-invalido")
-      return setMsg({ tipo: "erro", texto: "Código de vínculo inválido. Confira com a equipe." });
-    if (resultado === "ja-vinculada")
-      return setMsg({ tipo: "erro", texto: "Essa liderança já tem acesso criado por outra conta." });
-
-    router.push("/portal");
-    router.refresh();
-  }
-
   return (
-    // Login com a cara do PRODUTO (ManuFlow, 20/10/2026): a capa e a cor da
-    // campanha saíram — a plataforma atende mais de uma candidatura, e a marca
-    // de cada uma entra lá dentro, não na porta.
     <main className="area-app fundo-app relative flex min-h-dvh w-full items-center justify-center p-4 sm:p-6">
       <div className="relative z-10 w-full max-w-[420px] rounded-[22px] border border-tinta-200 bg-white p-8 text-center text-tinta-900 shadow-[0_24px_64px_rgba(0,0,0,0.35)] backdrop-blur sm:p-10">
         <LogoManuFlow tamanho={46} className="mx-auto mb-4 justify-center" />
@@ -161,7 +101,7 @@ export default function LoginPage() {
           Inteligência eleitoral
         </div>
         <div className="mt-2 text-sm text-zinc-500">
-          {modo === "geral" ? "Entre na sua conta" : modo === "criar" ? "Criar sua conta" : "Painel da Liderança"}
+          {modo === "geral" ? "Entre na sua conta" : "Criar sua conta"}
         </div>
 
         {/* ══ GERAL ══ */}
@@ -187,24 +127,6 @@ export default function LoginPage() {
               </button>
             </p>
 
-            {/* As lideranças são a maior parte de quem chega nesta tela, e
-                entravam por um link de rodapé que parecia aviso legal. Agora é
-                um caminho do mesmo tamanho do outro — muda o peso, não o lugar,
-                para quem já decorou a posição não se perder. */}
-            <div className="mt-4 border-t border-zinc-200 pt-4">
-              <button
-                type="button"
-                onClick={() => trocarModo("lideranca")}
-                className="flex w-full items-center gap-3 rounded-md border-2 border-emerald-300 bg-emerald-50 px-4 py-3 text-left transition-colors hover:border-emerald-500 hover:bg-emerald-100"
-              >
-                <span className="text-[18px] leading-none" aria-hidden>🔑</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] font-bold text-emerald-700">Sou liderança</span>
-                  <span className="block text-[12px] text-zinc-500">Acessar o meu painel</span>
-                </span>
-                <span className="text-[16px] font-bold text-emerald-600" aria-hidden>→</span>
-              </button>
-            </div>
           </form>
         )}
 
@@ -241,61 +163,6 @@ export default function LoginPage() {
             <div className="mt-2 space-y-2 border-t border-zinc-200 pt-3 text-center">
               <button type="button" onClick={() => trocarModo("geral")} className="block w-full text-[12.5px] text-zinc-500 hover:text-zinc-800">
                 ← Já tenho conta (entrar)
-              </button>
-              {/* A maioria de quem chega aqui é liderança e tem código próprio.
-                  Sem esta linha, elas criam a conta errada e não conseguem
-                  vincular depois. */}
-              <button type="button" onClick={() => trocarModo("lideranca")} className="block w-full text-[12.5px] font-semibold text-emerald-700 hover:underline">
-                🔑 Sou liderança e tenho um código
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* ══ LIDERANÇA ══ */}
-        {modo === "lideranca" && (
-          <form onSubmit={entrarLideranca} className="mt-6 flex flex-col gap-3 text-left">
-            <p className="mb-1 text-[13px] leading-relaxed text-zinc-500">
-              {primeiroAcesso
-                ? "Crie seu acesso de liderança com o código de vínculo que a equipe te passou."
-                : "Entre no seu painel com o e-mail e a senha que você cadastrou."}
-            </p>
-
-            {primeiroAcesso && (
-              <Input type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome completo" autoComplete="name" className={INPUT_CLS} />
-            )}
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Seu e-mail" autoComplete="email" className={INPUT_CLS} />
-            <SenhaInput senha={senha} setSenha={setSenha} verSenha={verSenha} setVerSenha={setVerSenha} />
-            {primeiroAcesso && (
-              <Input type="text" value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Código de vínculo (ex: a7k2m9)" className={`${INPUT_CLS} font-mono tracking-widest`} />
-            )}
-
-            {msg && <Aviso msg={msg} detalhe={detalhe} />}
-
-            {primeiroAcesso ? (
-              <BotaoPrincipal type="button" onClick={criarAcessoLideranca} disabled={carregando}>
-                Criar acesso e entrar →
-              </BotaoPrincipal>
-            ) : (
-              <BotaoPrincipal type="submit" disabled={carregando}>
-                {carregando ? "..." : "Entrar no meu painel →"}
-              </BotaoPrincipal>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                setPrimeiroAcesso((v) => !v);
-                setMsg(null);
-              }}
-              className="mt-1 text-center text-[13px] font-semibold text-tema hover:underline"
-            >
-              {primeiroAcesso ? "← Já tenho acesso (entrar)" : "Primeiro acesso? Criar com código de vínculo →"}
-            </button>
-
-            <div className="mt-3 border-t border-zinc-200 pt-3 text-center">
-              <button type="button" onClick={() => trocarModo("geral")} className="text-[12px] text-zinc-500 hover:text-zinc-800">
-                ← Voltar para o login geral
               </button>
             </div>
           </form>

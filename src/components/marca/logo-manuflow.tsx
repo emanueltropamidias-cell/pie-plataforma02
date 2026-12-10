@@ -4,9 +4,7 @@
 // Desenhada em código, e não PNG: nítida em qualquer tamanho, e o nome herda
 // a cor do texto (`currentColor`), então a mesma peça serve no menu escuro e no
 // claro sem duas versões de arquivo.
-//
-// É a marca da PLATAFORMA. A da campanha (src/lib/candidato.ts, MARCA) continua
-// existindo para o que é dela: capa do login e páginas públicas.
+
 
 export function SimboloManuFlow({ tamanho = 32, className }: { tamanho?: number; className?: string }) {
   return (

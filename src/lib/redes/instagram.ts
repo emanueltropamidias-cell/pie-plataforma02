@@ -22,7 +22,7 @@
 //   `redes_fotos` acumular a partir da primeira coleta.
 // - Limite de chamadas por hora da conta consultora: a rota coleta em lotes.
 
-import { API_VERSION, tokensDaMeta } from "@/lib/trafego/meta";
+import { API_VERSION, tokensDaMeta } from "@/lib/redes/meta";
 
 export type PostIG = {
   id: string;

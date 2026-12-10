@@ -46,8 +46,8 @@ function redondo(n: number) {
 /**
  * As faixas para uma tela cujo maior número é `maior`.
  *
- * A escala absoluta acima foi feita para a Talita, que tem dezenas de votos
- * por bairro. Com a camada municipal aberta para qualquer candidato, o
+ * A escala absoluta acima serve a quem tem dezenas de votos por bairro.
+ * Com a camada municipal aberta para qualquer candidato, o
  * prefeito de Salvador tem milhares por bairro, e tudo cairia em "80+": um
  * mapa de uma cor só. Até 160 a escala continua a absoluta; acima, os cortes
  * acompanham o maior número, e a legenda diz quais são.

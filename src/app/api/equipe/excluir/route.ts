@@ -2,29 +2,9 @@ import { NextResponse } from "next/server";
 import { createClient as criarServico } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
-// Excluir uma conta de verdade.
-//
-// ── DUAS ETAPAS, SEMPRE ─────────────────────────────────────────────────────
-//
-// A primeira chamada não apaga nada: devolve o RASTRO da pessoa — quantas
-// conversas ela atendeu, quantas mensagens mandou, quantas demandas abriu. A
-// segunda, com `confirmado`, executa.
-//
-// Não é cerimônia. Apagar uma conta com histórico não apaga só a conta: as
-// conversas que ela atendia voltam para a fila sem dono, e as mensagens que ela
-// enviou perdem o autor — o registro passa a dizer que a campanha falou, sem
-// dizer quem. Isso é irreversível, e quem clica precisa ver o tamanho antes.
-//
-// ── TRÊS COISAS QUEBRAM SE NÃO FOREM TRATADAS ANTES ────────────────────────
-//
-//   · `demandas.criado_por` aponta para auth.users SEM `on delete`. O banco
-//     RECUSA a exclusão de quem abriu demanda, com erro de chave estrangeira
-//     que não explica nada a quem está na tela;
-//   · `liderancas.auth_uid` não tem chave estrangeira nenhuma. Apagar a conta
-//     deixaria o campo apontando para um usuário que não existe, e a liderança
-//     perderia o portal sem ninguém entender por quê;
-//   · o perfil pode não cair junto com o usuário, dependendo de como a tabela
-//     foi criada. Aí a pessoa some do login e continua na lista.
+// Excluir a conta de alguém (só administrador). Em duas etapas: a primeira
+// chamada devolve o nome para a confirmação; a segunda, com `confirmado`, apaga
+// o login e o perfil. Ninguém apaga a própria conta nem o último admin ativo.
 
 export const dynamic = "force-dynamic";
 
@@ -90,8 +70,7 @@ export async function POST(req: Request) {
       { status: 404 },
     );
 
-  // O ÚLTIMO ADMIN NÃO SAI. Sem administrador, ninguém cria conta, ninguém muda
-  // papel, ninguém religa o WhatsApp — e não há tela para consertar isso.
+  // O último admin não sai: sem administrador, ninguém aprova conta nova.
   if (perfil.role === "admin") {
     const { count } = await admin
       .from("profiles")
@@ -108,72 +87,9 @@ export async function POST(req: Request) {
     }
   }
 
-  // ── o rastro ──────────────────────────────────────────────────────────────
-  const [conversas, mensagens, demandas, atribuicoes, liderancas] =
-    await Promise.all([
-      admin
-        .from("conversas")
-        .select("id", { count: "exact", head: true })
-        .eq("atendente_id", alvo),
-      admin
-        .from("mensagens")
-        .select("id", { count: "exact", head: true })
-        .eq("enviada_por", alvo),
-      admin
-        .from("demandas")
-        .select("id", { count: "exact", head: true })
-        .eq("criado_por", alvo),
-      admin
-        .from("atribuicoes")
-        .select("id", { count: "exact", head: true })
-        .eq("para_atendente", alvo),
-      admin
-        .from("liderancas")
-        .select("id", { count: "exact", head: true })
-        .eq("auth_uid", alvo),
-    ]);
-
-  const rastro = {
-    conversas: conversas.count ?? 0,
-    mensagens: mensagens.count ?? 0,
-    // `demandas` pode não existir no banco ainda; erro de tabela vira zero em
-    // vez de derrubar a prévia inteira.
-    demandas: demandas.error ? 0 : (demandas.count ?? 0),
-    atribuicoes: atribuicoes.count ?? 0,
-    liderancas: liderancas.count ?? 0,
-  };
-
+  // Primeira etapa: só o nome, para a confirmação.─────────────────────────────────────────────────────────────
   if (!corpo.confirmado) {
-    return NextResponse.json({
-      previa: true,
-      nome: perfil.nome ?? perfil.email,
-      papel: perfil.role,
-      rastro,
-      temRastro:
-        rastro.conversas +
-          rastro.mensagens +
-          rastro.demandas +
-          rastro.atribuicoes >
-        0,
-    });
-  }
-
-  // ── executa ───────────────────────────────────────────────────────────────
-  //
-  // A ordem importa. Soltar as amarras ANTES de apagar: o banco recusa a
-  // exclusão enquanto `demandas.criado_por` apontar para o usuário, e
-  // `liderancas.auth_uid` ficaria apontando para o vazio depois.
-  if (rastro.demandas > 0) {
-    await admin
-      .from("demandas")
-      .update({ criado_por: null })
-      .eq("criado_por", alvo);
-  }
-  if (rastro.liderancas > 0) {
-    await admin
-      .from("liderancas")
-      .update({ auth_uid: null })
-      .eq("auth_uid", alvo);
+    return NextResponse.json({ previa: true, nome: perfil.nome ?? perfil.email });
   }
 
   const { error: erroAuth } = await admin.auth.admin.deleteUser(alvo);
@@ -189,9 +105,5 @@ export async function POST(req: Request) {
   // login e continuaria na lista, o que é pior que não ter apagado.
   await admin.from("profiles").delete().eq("id", alvo);
 
-  return NextResponse.json({
-    ok: true,
-    nome: perfil.nome ?? perfil.email,
-    rastro,
-  });
+  return NextResponse.json({ ok: true, nome: perfil.nome ?? perfil.email });
 }

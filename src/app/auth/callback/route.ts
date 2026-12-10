@@ -25,7 +25,7 @@ function motivo(codigo: string | null, descricao: string | null) {
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/dashboard";
+  const next = searchParams.get("next") ?? "/estrategia";
 
   // O texto cru vai junto, num segundo parâmetro. A frase traduzida serve para
   // quem só quer entrar; o detalhe serve para quem vai consertar — sem ele, um

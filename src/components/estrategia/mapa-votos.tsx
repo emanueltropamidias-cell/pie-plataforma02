@@ -5,7 +5,6 @@ import { geoMercator, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import type { Feature, Geometry } from "geojson";
 import APELIDOS_MUNICIPIOS from "@/lib/municipios-apelidos.json";
 import { Search } from "lucide-react";
-import { carregarMalha } from "@/components/mapa/mapa-bahia";
 import { chave } from "@/lib/eleicao";
 
 // Mapa de calor da votação de um candidato, município a município.
@@ -20,9 +19,8 @@ import { chave } from "@/lib/eleicao";
 //    eleitorado" e "% dos válidos" dividem pelos eleitores aptos e pelos votos
 //    válidos do cargo naquela cidade — é aí que aparece onde o candidato é
 //    forte de fato.
-// 3. A busca de município abria um cartão com os bairros da Talita em 2022
-//    para qualquer candidato, e a dica dizia "votos em 2022" em todo ano. Os
-//    dois saíram: o detalhe da cidade é a camada municipal do painel.
+// 3. O detalhe da cidade é a camada municipal do painel, para o candidato e
+//    o ano abertos.
 //
 // `pintura` troca a regra de cor inteira — é o que a aba Comparar usa para
 // pintar quem venceu em cada cidade.
@@ -73,7 +71,6 @@ export function MapaVotos({
   base,
   medida = "votos",
   ano,
-  semRede,
   pintura,
   onAbrirMunicipio,
 }: {
@@ -83,8 +80,6 @@ export function MapaVotos({
   base?: Record<string, BaseCidade> | null;
   medida?: MedidaMapa;
   ano?: number;
-  /** Municípios com voto e sem ninguém na base da campanha (contorno âmbar). */
-  semRede?: string[];
   pintura?: PinturaMapa;
   onAbrirMunicipio?: (municipio: string) => void;
 }) {
@@ -98,7 +93,6 @@ export function MapaVotos({
   const ufUpper = (uf || "BA").toUpperCase();
   const carregando = malha?.uf !== ufUpper;
   const features = useMemo(() => (malha?.uf === ufUpper ? malha.features : []), [malha, ufUpper]);
-  const semRedeSet = useMemo(() => new Set((semRede ?? []).map(chave)), [semRede]);
 
   // O TSE usa o nome de hoje; a malha, às vezes, o antigo ("Mogi Mirim" x
   // "Moji Mirim", "Assu" x "Açu"). Sem o apelido a cidade ficava cinza
@@ -137,9 +131,7 @@ export function MapaVotos({
       })
       .catch((err) => {
         console.warn(`Erro ao carregar malha de ${ufUpper}:`, err);
-        if (!vivo) return;
-        if (ufUpper === "BA") carregarMalha().then((f) => vivo && setMalha({ uf: ufUpper, features: f }));
-        else setMalha({ uf: ufUpper, features: [] });
+        if (vivo) setMalha({ uf: ufUpper, features: [] });
       });
     return () => {
       vivo = false;
@@ -219,12 +211,6 @@ export function MapaVotos({
               {f.rotulo}
             </span>
           ))}
-          {!!semRedeSet.size && !pintura && (
-            <span className="inline-flex items-center gap-1">
-              <span className="h-3 w-3 rounded-sm border-2 border-amber-600" />
-              sem rede
-            </span>
-          )}
         </div>
       </div>
 
@@ -238,15 +224,13 @@ export function MapaVotos({
           <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`Mapa de votos em ${ufUpper}`}>
             {desenho.map((p) => {
               const ativo = sel === p.k;
-              const temVoto = (porChave.get(p.k)?.votos ?? 0) > 0;
-              const semRedeAqui = !pintura && temVoto && semRedeSet.has(p.k);
               return (
                 <path
                   key={p.k}
                   d={p.d}
                   fill={corDe(p.k)}
-                  stroke={ativo ? "var(--tinta-900)" : semRedeAqui ? "#d97706" : "var(--tinta-200)"}
-                  strokeWidth={ativo ? 2.5 : semRedeAqui ? 1.6 : 0.5}
+                  stroke={ativo ? "var(--tinta-900)" : "var(--tinta-200)"}
+                  strokeWidth={ativo ? 2.5 : 0.5}
                   className="cursor-pointer transition-[stroke-width]"
                   onClick={() => abrir(p.k, p.nome)}
                   onMouseMove={(e) => {

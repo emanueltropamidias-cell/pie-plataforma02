@@ -11,7 +11,7 @@ import UFS from "@/lib/ufs.json";
 // Entra só quem teve voto — candidatura sem voto não é o que alguém procura.
 //
 // O domínio vem de quem pediu a lista: a plataforma responde em mais de um
-// endereço, e NEXT_PUBLIC_SITE_URL é o site da campanha, que mora em outro lugar.
+// endereço (manuflow.site e o da Vercel).
 
 export const dynamic = "force-dynamic";
 

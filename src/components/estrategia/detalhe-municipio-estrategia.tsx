@@ -1,18 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, UserPlus, Building2, MapPin, School } from "lucide-react";
+import { ArrowLeft, Building2, MapPin, School } from "lucide-react";
 import { Indicador } from "@/components/ui/pagina";
 import { BairrosSalvador } from "@/components/estrategia/bairros-salvador";
 import { Barra, pct } from "@/components/estrategia/comum";
 
 // Camada 3 — o município, para o candidato que estiver aberto.
 //
-// Até aqui as zonas e os bairros vinham de `votos-zonas.ts` e `votos_bairro`,
-// que só têm a Talita em 2022: abrir Salvador com o Capitão Alden mostrava os
-// números dela, sem aviso. Agora tudo sai do banco por candidato
-// (`obter_detalhe_municipio`):
+// Tudo sai do banco por candidato (`obter_detalhe_municipio`):
 //
 //   zonas   toda cidade, todo candidato (votacao_candidato_munzona do TSE)
 //   locais  só cidades-foco, com o bairro de cada local (votacao_secao +
@@ -22,7 +18,6 @@ import { Barra, pct } from "@/components/estrategia/comum";
 // Desde 22/10/2026 a cidade traz também o eleitorado (aptos, comparecimento,
 // abstenção, brancos e nulos do cargo) e o perfil de quem vota ali — e as
 // zonas mostram a fatia dos eleitores de cada uma, não só o voto absoluto.
-// Lideranças e o botão de cadastro só aparecem para quem tem campanha.
 
 type Cidade = {
   apuracao: {
@@ -54,8 +49,6 @@ export function DetalheMunicipioEstrategia({
   totalVotosCandidato,
   nomeCandidato,
   posicaoRanking,
-  temLiderancas,
-  campanha,
   cargo,
   turno,
   onVoltarEstado,
@@ -70,9 +63,6 @@ export function DetalheMunicipioEstrategia({
   totalVotosCandidato: number;
   nomeCandidato: string;
   posicaoRanking?: number;
-  temLiderancas: boolean;
-  /** A conta tem base cadastrada: mostra lideranças e o botão de cadastro. */
-  campanha: boolean;
   cargo: string;
   turno: number;
   onVoltarEstado: () => void;
@@ -156,15 +146,6 @@ export function DetalheMunicipioEstrategia({
           </div>
         </div>
 
-        {campanha && (
-        <Link
-          href={`/crm?nova=1&municipio=${encodeURIComponent(municipio)}`}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-tema px-4 py-2.5 text-[12.5px] font-bold text-white shadow-sm transition hover:opacity-95 sm:w-auto sm:py-2"
-        >
-          <UserPlus size={15} />
-          Cadastrar Liderança em {municipio}
-        </Link>
-        )}
       </div>
 
       {/* ── INDICADORES DO MUNICÍPIO ───────────────────────────────── */}
@@ -185,19 +166,11 @@ export function DetalheMunicipioEstrategia({
           valor={posicaoRanking ? `${posicaoRanking}º lugar` : "—"}
           contexto="entre as cidades onde teve voto"
         />
-        {campanha ? (
-          <Indicador
-            rotulo="Rede de Lideranças"
-            valor={temLiderancas ? "Presente ✓" : "Sem Rede"}
-            contexto={temLiderancas ? "Sua campanha tem contatos na cidade" : "Oportunidade para expansão"}
-          />
-        ) : (
-          <Indicador
-            rotulo="Do eleitorado"
-            valor={ap?.aptos ? pct((votosMunicipio / ap.aptos) * 100, 2) : "—"}
-            contexto={ap?.aptos ? `${ap.aptos.toLocaleString("pt-BR")} eleitores aptos` : "eleitorado ainda não importado"}
-          />
-        )}
+        <Indicador
+          rotulo="Do eleitorado"
+          valor={ap?.aptos ? pct((votosMunicipio / ap.aptos) * 100, 2) : "—"}
+          contexto={ap?.aptos ? `${ap.aptos.toLocaleString("pt-BR")} eleitores aptos` : "eleitorado ainda não importado"}
+        />
       </div>
 
       {/* ── O ELEITORADO DA CIDADE ──────────────────────────────────── */}
@@ -357,12 +330,6 @@ export function DetalheMunicipioEstrategia({
         </div>
       )}
 
-      {campanha && !temLiderancas && votosMunicipio > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-[12px] text-amber-900">
-          <b>Atenção Estratégica:</b> {nomeCandidato} teve voto em {municipio}, mas a campanha ainda não tem
-          lideranças cadastradas na cidade.
-        </div>
-      )}
     </div>
   );
 }

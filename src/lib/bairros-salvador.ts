@@ -1,4 +1,4 @@
-import { bairrosDe, chave } from "./eleicao";
+import { chave } from "./eleicao";
 
 // O desenho dos bairros de Salvador.
 //
@@ -157,7 +157,7 @@ function vizinhos(malha: MalhaSalvador) {
 /** Junta a apuração com o desenho e devolve o que casou e o que sobrou. */
 export function cruzarBairros(
   malha: MalhaSalvador,
-  lista: { nome: string; votos: number }[] = bairrosDe("Salvador"),
+  lista: { nome: string; votos: number }[],
 ): MapaBairros {
   const porChave = new Map(malha.bairros.map((b) => [chaveBairro(b.nome), b]));
   const acumulado = new Map<string, { poly: ParteBairro; votos: number; nomes: string[] }>();

@@ -4,105 +4,47 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Briefcase,
+  BarChart3,
   ChevronLeft,
-  Compass,
-  LayoutDashboard,
-  UserPlus,
-  MessageSquare,
   Menu,
   Settings,
-  Shield,
-  UsersRound,
+  Share2,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { LogoutButton } from "@/components/logout-button";
 import { SeletorTema } from "@/components/seletor-tema";
 import { LogoManuFlow } from "@/components/marca/logo-manuflow";
-import { contaVe, moduloDoCaminho } from "@/lib/modulos";
 
 // Cada item tem ícone porque menu se varre, não se lê: o símbolo é reconhecido
 // antes da palavra, e é ele que sustenta o menu recolhido.
-// `abrange` são as telas que pertencem à área mas moram numa rota de raiz
-// própria — /leads, /trafego e companhia. Sem essa lista o menu ficaria apagado
-// justamente nas telas onde a pessoa mais passa tempo, e não haveria nada
-// dizendo de onde ela veio nem para onde volta.
-type Item = {
-  href: string;
-  label: string;
-  icone: LucideIcon;
-  abrange?: string[];
-  pesado?: boolean;
-};
+type Item = { href: string; label: string; icone: LucideIcon };
 
-// Um item de menu por ÁREA, não por tela.
-//
-// O menu tinha onze entradas e ganhava mais uma a cada funcionalidade — e menu
-// que cresce por funcionalidade deixa de ser navegação e vira lista de
-// arquivos. Agora são cinco: cada uma abre a central da sua área, e é lá que
-// ficam os atalhos, agrupados por intenção e com o estado à vista.
-//
-// Nada sumiu. Caixa de entrada, Placar, Tráfego e o resto continuam nas mesmas
-// telas — só deixaram de disputar a mesma coluna.
+// As abas do ManuFlow público (.agents/PLANO-PUBLICO.md). Entram aqui conforme
+// ficam prontas: Sobre, Quiz e Notícias ainda não existem.
 const GRUPOS: { titulo: string; itens: Item[] }[] = [
   {
-    titulo: "Principal",
+    titulo: "Explorar",
     itens: [
-      // ── POR SETOR, E NÃO POR TIPO DE TELA ──────────────────────────────────
-      //
-      // Até 15/09 eram Atendimento, Rede e Análise — e o Tráfego, que é de onde
-      // vêm os leads que a caixa recebe, morava em Análise, ao lado das
-      // demandas de saúde. O Emanuel pediu a divisão por setor: cada tela onde
-      // o trabalho dela acontece.
-      //
-      //   Atendimento   do anúncio à conversa
-      //   Base          as pessoas
-      //   Estratégia    território, eleição e o cadastro de lideranças
-      //   Gabinete      demandas e o arquivo do que veio antes
-      { href: "/dashboard", label: "Dashboard", icone: LayoutDashboard },
-      {
-        href: "/atendimento",
-        label: "Atendimento",
-        icone: MessageSquare,
-        abrange: ["/trafego"],
-      },
-      {
-        href: "/base",
-        label: "Base",
-        icone: UsersRound,
-        abrange: ["/rede", "/leads", "/mapa", "/municipios"],
-      },
-      { href: "/estrategia", label: "Estratégia", icone: Compass },
-      // Saiu do topo da Estratégia em 20/10/2026: lá ficou só o painel
-      // eleitoral, e os atalhos de liderança, metas e dobradinha vieram para cá.
-      {
-        href: "/liderancas",
-        label: "Lideranças",
-        icone: Shield,
-        abrange: ["/crm", "/ranking", "/metas", "/dobradinha"],
-      },
-      {
-        href: "/gabinete",
-        label: "Gabinete",
-        icone: Briefcase,
-        abrange: ["/demandas", "/conversas"],
-      },
+      { href: "/estrategia", label: "Dados eleitorais", icone: BarChart3 },
+      { href: "/estrategia/redes", label: "Redes sociais dos políticos", icone: Share2 },
     ],
   },
   {
-    titulo: "Sistema",
+    titulo: "Conta",
     itens: [{ href: "/config", label: "Configurações", icone: Settings }],
   },
 ];
 
-// O cargo embaixo do nome dizia "Administrador" para todo mundo. Com supervisor
-// no time isso deixou de ser detalhe: é a linha que diz até onde a conta vai.
-const CARGO: Record<string, string> = {
-  admin: "Administrador",
-  supervisor: "Supervisão",
-  atendente: "Atendimento",
-};
+const CARGO: Record<string, string> = { admin: "Administrador" };
+
+// Uma rota acende só o item mais específico: /estrategia/redes acende "Redes",
+// não "Dados eleitorais" junto.
+function itemAtivo(pathname: string): string | null {
+  const dentro = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
+  const todos = GRUPOS.flatMap((g) => g.itens.map((i) => i.href)).filter(dentro);
+  return todos.sort((a, b) => b.length - a.length)[0] ?? null;
+}
 
 const CHAVE_RECOLHIDO = "pie_menu_recolhido";
 
@@ -120,7 +62,6 @@ function Conteudo({
   nome,
   userEmail,
   papel,
-  modulos,
   recolhido,
   onNav,
   onRecolher,
@@ -129,7 +70,6 @@ function Conteudo({
   nome: string;
   userEmail?: string;
   papel?: string;
-  modulos?: string[] | null;
   recolhido: boolean;
   onNav?: () => void;
   onRecolher?: () => void;
@@ -139,52 +79,8 @@ function Conteudo({
   // o servidor responde: quem clica precisa ver que o clique valeu.
   const [indo, setIndo] = useState<string | null>(null);
 
-  // O supervisor só tem uma área. Mostrar Rede e Análise para quem a RLS vai
-  // negar não é transparência — é oferecer uma porta trancada.
-  const soAtendimento = papel === "supervisor";
-
-  // ── A ATENDENTE GANHOU MENU, COM DUAS PORTAS ──────────────────────────────
-  //
-  // Antes ela não tinha nenhum, e a razão era boa: ela não escolhe para onde
-  // ir, ela atende. Uma porta só dispensa menu.
-  //
-  // Passaram a ser duas — os chips caem, então o atendimento é pelo WhatsApp no
-  // aparelho e o cadastro é aqui. Com duas portas e nenhum menu, a segunda só
-  // existe para quem souber o endereço de cor.
-  //
-  // O menu é DELA e não o da equipe: Dashboard, Rede, Análise e Configurações
-  // ficam de fora. Não é só arrumação — é a base de 29 mil, e a regra da
-  // campanha é que ela fica em off. A RLS já nega (`perfil_equipe()` é falso
-  // para atendente), mas negar o dado e mostrar o caminho é o pior dos dois
-  // mundos: ela clica, vê tela vazia, e não sabe se quebrou ou se é proibido.
-  const ehAtendente = papel === "atendente";
-
-  const visiveis = ehAtendente
-    ? [
-        {
-          titulo: "Atendimento",
-          itens: [
-            { href: "/atendimento/caixa", label: "Fila", icone: MessageSquare },
-            { href: "/atendimento/cadastro", label: "Cadastrar pessoa", icone: UserPlus },
-          ] as Item[],
-        },
-      ]
-    : soAtendimento
-      ? [
-          {
-            titulo: "Principal",
-            itens: GRUPOS[0].itens.filter((i) => i.href === "/atendimento"),
-          },
-        ]
-      // Sem as áreas que esta instalação não usa e sem as abas que esta conta
-      // não tem (src/lib/modulos.ts, profiles.modulos).
-      : GRUPOS.map((g) => ({
-          ...g,
-          itens: g.itens.filter((i) => {
-            const m = moduloDoCaminho(i.href);
-            return m === null || contaVe(m, { role: papel, modulos });
-          }),
-        })).filter((g) => g.itens.length > 0);
+  const visiveis = GRUPOS;
+  const ativoAgora = itemAtivo(pathname);
 
   useEffect(() => {
     setIndo(null);
@@ -195,8 +91,6 @@ function Conteudo({
       <div
         className={`flex items-center gap-2 ${recolhido ? "justify-center" : "justify-between"}`}
       >
-        {/* A marca do PRODUTO (pino + ManuFlow). A da campanha fica no login e
-            nas páginas públicas — ver src/components/marca/logo-manuflow.tsx. */}
         <LogoManuFlow tamanho={recolhido ? 34 : 32} semNome={recolhido} className="text-barra-texto" />
         {onRecolher && (
           <button
@@ -222,8 +116,6 @@ function Conteudo({
         </p>
       )}
 
-      {/* Quem está usando, no alto. Em ferramenta compartilhada, saber com qual
-          conta se está evita registrar demanda em nome de outra pessoa. */}
       <div
         className={`mt-5 flex items-center gap-2.5 rounded-lg border border-barra-traco bg-barra-hover ${
           recolhido ? "justify-center px-0 py-2.5" : "px-3 py-2.5"
@@ -238,7 +130,7 @@ function Conteudo({
               {nome}
             </span>
             <span className="block truncate text-[10.5px] text-barra-fraca">
-              {CARGO[papel ?? ""] ?? "Equipe"}
+              {CARGO[papel ?? ""] ?? "Usuário"}
             </span>
           </span>
         )}
@@ -253,13 +145,7 @@ function Conteudo({
               </span>
             )}
             {grupo.itens.map((item) => {
-              // Prefixo, e não igualdade: quem está na caixa de entrada continua
-              // dentro de Atendimento, e o menu precisa dizer isso. A barra no
-              // fim evita que /rede acenda estando em /redefinir-senha.
-              const dentro = (base: string) =>
-                pathname === base || pathname.startsWith(`${base}/`);
-              const ativo =
-                dentro(item.href) || (item.abrange ?? []).some(dentro);
+              const ativo = ativoAgora === item.href;
               const indoPara = indo === item.href;
               const Icone = item.icone;
               return (
@@ -270,7 +156,7 @@ function Conteudo({
                   // Busca a página inteira antes do clique, não só o esqueleto.
                   // O padrão do Next traz apenas o esqueleto em tela que depende
                   // de sessão — que é justamente o branco que aparecia antes.
-                  prefetch={item.pesado ? undefined : true}
+                  prefetch
                   // E de novo ao passar o mouse: aí o conteúdo já chegou quando
                   // o dedo desce, e a tela troca sem espera.
                   onMouseEnter={() => router.prefetch(item.href)}
@@ -319,11 +205,9 @@ function Conteudo({
 export function AppSidebar({
   userEmail,
   papel,
-  modulos,
 }: {
   userEmail?: string;
   papel?: string;
-  modulos?: string[] | null;
 }) {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
@@ -382,7 +266,6 @@ export function AppSidebar({
               nome={nome}
               userEmail={userEmail}
               papel={papel}
-              modulos={modulos}
               recolhido={false}
               onNav={() => setAberto(false)}
             />
@@ -401,7 +284,6 @@ export function AppSidebar({
           nome={nome}
           userEmail={userEmail}
           papel={papel}
-          modulos={modulos}
           recolhido={recolhido}
           onRecolher={alternarRecolhido}
         />
