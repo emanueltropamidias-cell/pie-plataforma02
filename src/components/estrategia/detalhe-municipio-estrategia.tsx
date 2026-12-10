@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Building2, MapPin, School } from "lucide-react";
+import { ArrowLeft, Building2, MapPin, School, Search } from "lucide-react";
 import { Indicador } from "@/components/ui/pagina";
 import { BairrosSalvador } from "@/components/estrategia/bairros-salvador";
 import { carregarIndiceBairros, carregarMalhaBairros, somarPorBairro, type MalhaSalvador } from "@/lib/bairros-salvador";
@@ -82,7 +82,8 @@ export function DetalheMunicipioEstrategia({
   onVoltarEstado: () => void;
 }) {
   const [detalhe, setDetalhe] = useState<{ chave: string; dados: Detalhe | null } | null>(null);
-  const [todosLocais, setTodosLocais] = useState(false);
+  const [buscaLocal, setBuscaLocal] = useState("");
+  const [buscaBairro, setBuscaBairro] = useState("");
   const chaveAtual = `${candidatoId}_${municipioNoBanco}`;
   const carregando = detalhe?.chave !== chaveAtual;
   const dados = carregando ? null : detalhe?.dados;
@@ -146,8 +147,18 @@ export function DetalheMunicipioEstrategia({
 
   const zonas = dados?.zonas ?? [];
   const maiorZona = zonas[0]?.votos || 1;
-  const locais = (todosLocais ? dados?.locais : dados?.locais?.slice(0, 15)) ?? [];
-  const maiorLocal = locais[0]?.votos || 1;
+  // Listas inteiras, em caixa com rolagem e busca: cidade grande tem centenas de locais.
+  const maiorLocal = dados?.locais?.[0]?.votos || 1;
+  const locais = useMemo(() => {
+    const q = sem(buscaLocal);
+    const todos = dados?.locais ?? [];
+    if (!q) return todos;
+    return todos.filter((l) => sem(`${l.local} ${l.bairro ?? ""} ${l.endereco ?? ""} zona ${l.zona}`).includes(q));
+  }, [dados, buscaLocal]);
+  const bairrosVistos = useMemo(() => {
+    const q = sem(buscaBairro);
+    return q ? (bairros ?? []).filter((b) => sem(b.nome).includes(q)) : (bairros ?? []);
+  }, [bairros, buscaBairro]);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -296,11 +307,16 @@ export function DetalheMunicipioEstrategia({
           <h3 className="flex items-center gap-2 text-sm font-bold text-tinta-900">
             <MapPin size={15} className="text-tema" /> Votos por bairro
           </h3>
-          <p className="mt-0.5 text-[12px] text-tinta-500">
-            Soma dos locais de votação de cada bairro, pelo bairro que o TSE registra no cadastro do local.
-          </p>
-          <div className="mt-3 grid gap-x-8 gap-y-1.5 md:grid-cols-2">
-            {bairros.slice(0, 20).map((b) => (
+          <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[12px] text-tinta-500">
+              {bairros.length} bairros com voto · soma dos locais de votação de cada bairro
+              {malha?.malha.locais ? ", pelo endereço do local na malha do IBGE." : ", pelo bairro do cadastro do TSE."}
+            </p>
+            <BuscaLista valor={buscaBairro} onMudar={setBuscaBairro} placeholder="Buscar bairro…" />
+          </div>
+          <div className="mt-3 grid max-h-[340px] gap-x-8 gap-y-1.5 overflow-y-auto overscroll-contain pr-2 md:grid-cols-2">
+            {bairrosVistos.length === 0 && <p className="text-[12px] text-tinta-400">Nenhum bairro com esse nome.</p>}
+            {bairrosVistos.map((b) => (
               <div key={b.nome} className="flex items-center gap-3">
                 <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-tinta-700" title={b.nome}>
                   {b.nome}
@@ -312,7 +328,6 @@ export function DetalheMunicipioEstrategia({
               </div>
             ))}
           </div>
-          {bairros.length > 20 && <p className="mt-2 text-[11.5px] text-tinta-400">e mais {bairros.length - 20} bairros com voto</p>}
         </div>
       )}
 
@@ -322,9 +337,10 @@ export function DetalheMunicipioEstrategia({
           <div className="min-w-0 rounded-2xl border border-tinta-200 bg-white p-4 shadow-sm sm:p-5">
             <h3 className="flex items-center gap-2 text-sm font-bold text-tinta-900">
               <MapPin size={15} className="text-tema" /> Zonas eleitorais
+              {!!zonas.length && <span className="font-normal text-tinta-400">· {zonas.length}</span>}
             </h3>
             {zonas.length ? (
-              <div className="mt-3 space-y-1.5">
+              <div className="mt-3 max-h-[420px] space-y-1.5 overflow-y-auto overscroll-contain pr-2">
                 {zonas.map((z) => (
                   <div key={z.zona} className="flex items-center gap-3">
                     <span className="w-14 shrink-0 text-[11.5px] font-semibold text-tinta-600 sm:w-16">Zona {z.zona}</span>
@@ -351,7 +367,7 @@ export function DetalheMunicipioEstrategia({
           {/* ── LOCAIS DE VOTAÇÃO ────────────────────────────────────── */}
           <div className="min-w-0 rounded-2xl border border-tinta-200 bg-white p-4 shadow-sm sm:p-5">
             <h3 className="flex items-center gap-2 text-sm font-bold text-tinta-900">
-              <School size={15} className="text-tema" /> Locais de votação mais fortes
+              <School size={15} className="text-tema" /> Locais de votação
               {!!dados?.locais?.length && <span className="font-normal text-tinta-400">· {dados.locais.length}</span>}
             </h3>
             {dados?.locais === null || dados?.locais === undefined ? (
@@ -364,9 +380,14 @@ export function DetalheMunicipioEstrategia({
                 </span>
               </div>
             ) : (
-              <div className="mt-3 space-y-1.5">
+              <>
+              <div className="mt-3">
+                <BuscaLista valor={buscaLocal} onMudar={setBuscaLocal} placeholder="Buscar escola, bairro ou zona…" />
+              </div>
+              <div className="mt-3 max-h-[420px] space-y-1.5 overflow-y-auto overscroll-contain pr-2">
+                {locais.length === 0 && <p className="text-[12px] text-tinta-400">Nenhum local encontrado.</p>}
                 {locais.map((l) => (
-                  <div key={`${l.zona}_${l.local}`} className="flex items-center gap-3">
+                  <div key={`${l.zona}_${l.nr ?? l.local}`} className="flex items-center gap-3">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[11.5px] font-semibold text-tinta-700" title={l.local}>
                         {l.local}
@@ -387,21 +408,32 @@ export function DetalheMunicipioEstrategia({
                     </span>
                   </div>
                 ))}
-                {(dados?.locais?.length ?? 0) > 15 && (
-                  <button
-                    type="button"
-                    onClick={() => setTodosLocais((v) => !v)}
-                    className="mt-2 rounded-full border border-tinta-200 px-3.5 py-1.5 text-[12px] font-semibold text-tinta-700 transition hover:bg-tinta-50"
-                  >
-                    {todosLocais ? "Mostrar só os 15 primeiros" : `Ver todos os ${dados?.locais?.length} locais`}
-                  </button>
-                )}
               </div>
+              </>
             )}
           </div>
         </div>
       )}
 
+    </div>
+  );
+}
+
+/** Busca sem acento nem caixa. */
+function sem(t: string) {
+  return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+function BuscaLista({ valor, onMudar, placeholder }: { valor: string; onMudar: (v: string) => void; placeholder: string }) {
+  return (
+    <div className="relative w-full sm:w-64">
+      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-tinta-400" />
+      <input
+        value={valor}
+        onChange={(e) => onMudar(e.target.value)}
+        placeholder={placeholder}
+        className="h-9 w-full rounded-full border border-tinta-200 bg-white pl-8 pr-3 text-[12.5px] outline-none focus:border-tema"
+      />
     </div>
   );
 }
