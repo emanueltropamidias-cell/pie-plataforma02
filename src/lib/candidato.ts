@@ -1,3 +1,4 @@
+import { moduloAtivo } from "@/lib/modulos";
 // Quem é o candidato desta instalação.
 //
 // ── POR QUE ISTO EXISTE ─────────────────────────────────────────────────────
@@ -101,9 +102,15 @@ export const CANDIDATO = {
    *
    * Formato: DDI + DDD + número, só dígitos.
    */
-  whatsapp: obrigatoria(
-    "NEXT_PUBLIC_WA_NUMERO",
-    process.env.NEXT_PUBLIC_WA_NUMERO,
+  //
+  // Obrigatória só com o Atendimento ligado. Em 10/12/2026 o Emanuel decidiu
+  // que o ManuFlow não usa mais WhatsApp (`NEXT_PUBLIC_MODULOS_OCULTOS` com
+  // `atendimento`); exigir o número aí obrigaria a inventar um, e número
+  // inventado é exatamente o risco que a trava existe para impedir. Sem ele, os
+  // links de WhatsApp que sobram em páginas públicas ficam sem destino.
+  whatsapp: (moduloAtivo("atendimento")
+    ? obrigatoria("NEXT_PUBLIC_WA_NUMERO", process.env.NEXT_PUBLIC_WA_NUMERO)
+    : (process.env.NEXT_PUBLIC_WA_NUMERO ?? "")
   ).replace(/\D/g, ""),
 
   /**
