@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { geoMercator, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import type { Feature, Geometry } from "geojson";
 import APELIDOS_MUNICIPIOS from "@/lib/municipios-apelidos.json";
-import { Search } from "lucide-react";
+import { MapPinned, Search } from "lucide-react";
+import { carregarIndiceBairros } from "@/lib/bairros-salvador";
 import { chave } from "@/lib/eleicao";
 
 // Mapa de calor da votação de um candidato, município a município.
@@ -93,6 +94,16 @@ export function MapaVotos({
 
   const ufUpper = (uf || "BA").toUpperCase();
   const carregando = malha?.uf !== ufUpper;
+
+  // Cidades deste estado que abrem com mapa de bairros (as capitais).
+  const [comBairros, setComBairros] = useState<{ uf: string; nomes: string[] } | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    carregarIndiceBairros().then((ind) => vivo && setComBairros({ uf: ufUpper, nomes: Object.keys(ind[ufUpper] ?? {}) }));
+    return () => {
+      vivo = false;
+    };
+  }, [ufUpper]);
   const features = useMemo(() => (malha?.uf === ufUpper ? malha.features : []), [malha, ufUpper]);
 
   // O TSE usa o nome de hoje; a malha, às vezes, o antigo ("Mogi Mirim" x
@@ -145,9 +156,17 @@ export function MapaVotos({
     const p = geoPath(geoMercator().fitSize([W, H], fc));
     return features.map((f) => {
       const nome = f.properties?.name || (f.properties as { nome?: string })?.nome || "";
-      return { k: chave(nome), nome, d: p(f as unknown as GeoPermissibleObjects) || "" };
+      const [cx, cy] = p.centroid(f as unknown as GeoPermissibleObjects);
+      return { k: chave(nome), nome, d: p(f as unknown as GeoPermissibleObjects) || "", cx, cy };
     });
   }, [features]);
+
+  const destaques = useMemo(() => {
+    if (!desenho || !onAbrirMunicipio || comBairros?.uf !== ufUpper) return [];
+    const apelidos = (APELIDOS_MUNICIPIOS as Record<string, Record<string, string>>)[ufUpper] ?? {};
+    const ks = new Set(comBairros.nomes.map((n) => apelidos[chave(n)] ?? chave(n)));
+    return desenho.filter((p) => ks.has(p.k) && Number.isFinite(p.cx));
+  }, [desenho, comBairros, ufUpper, onAbrirMunicipio]);
 
   const c = useMemo(() => (desenho ? cortes(desenho.map((x) => valorDe(x.k))) : []), [desenho, valorDe]);
 
@@ -215,6 +234,22 @@ export function MapaVotos({
         </div>
       </div>
 
+      {destaques.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-[12px] text-tinta-600">
+          <MapPinned size={15} className="shrink-0 text-tema" />
+          <span>Mapa de votos por bairro disponível em</span>
+          {destaques.map((p) => (
+            <button
+              key={p.k}
+              onClick={() => abrir(p.k, p.nome)}
+              className="rounded-full bg-tema px-3 py-1 text-[11.5px] font-bold text-white transition hover:opacity-90"
+            >
+              {p.nome} →
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="relative overflow-hidden rounded-2xl bg-tinta-50">
         {(carregando || !desenho) && (
           <div className="flex h-[280px] items-center justify-center text-[13px] text-tinta-400 sm:h-[380px]">
@@ -242,6 +277,27 @@ export function MapaVotos({
                 />
               );
             })}
+            {destaques.map((p) => (
+              <g
+                key={`pino-${p.k}`}
+                transform={`translate(${p.cx} ${p.cy})`}
+                className="cursor-pointer"
+                onClick={() => abrir(p.k, p.nome)}
+              >
+                <title>{`${p.nome}: abrir mapa de bairros`}</title>
+                <circle r={13} fill="var(--tema)" opacity={0.25}>
+                  <animate attributeName="r" values="8;16;8" dur="2.4s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="0.45;0;0.45" dur="2.4s" repeatCount="indefinite" />
+                </circle>
+                <circle r={6.5} fill="var(--tema)" stroke="#fff" strokeWidth={2} />
+                <g transform={`translate(${p.cx > W * 0.65 ? -(p.nome.length * 6.4 + 29) : 11} -11)`}>
+                  <rect x={0} y={-10} width={p.nome.length * 6.4 + 18} height={20} rx={10} fill="var(--tema)" />
+                  <text x={9} y={4} fontSize={11} fontWeight={700} fill="#fff">
+                    {p.nome}
+                  </text>
+                </g>
+              </g>
+            ))}
           </svg>
         )}
 

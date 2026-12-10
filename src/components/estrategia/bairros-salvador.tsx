@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Minus, Plus, Maximize2, X } from "lucide-react";
 import {
-  carregarMalhaSalvador,
+  carregarMalhaBairros,
+  somarPorBairro,
   cruzarBairros,
   type MalhaSalvador,
 } from "@/lib/bairros-salvador";
@@ -41,9 +42,17 @@ type Rotulo = { nome: string; cx: number; cy: number; area: number; votos: numbe
 
 /** Votação por bairro de quem a camada municipal tiver aberto — qualquer candidato, qualquer eleição. */
 export function BairrosSalvador({
-  bairros,
+  bairros: porNome,
+  locais,
   ano = 2022,
-}: { bairros: { nome: string; votos: number }[]; ano?: number }) {
+  url = "/salvador-bairros.json",
+}: {
+  bairros: { nome: string; votos: number }[];
+  /** Com locais e malha que sabe onde cada um fica, o bairro sai da coordenada. */
+  locais?: { zona: number; nr?: number; bairro: string | null; votos: number }[];
+  ano?: number;
+  url?: string;
+}) {
   const [malha, setMalha] = useState<MalhaSalvador | null>(null);
   const [erro, setErro] = useState(false);
   const [tip, setTip] = useState<{ x: number; y: number; alvo: Alvo } | null>(null);
@@ -51,14 +60,18 @@ export function BairrosSalvador({
 
   useEffect(() => {
     let vivo = true;
-    carregarMalhaSalvador()
+    carregarMalhaBairros(url)
       .then((m) => vivo && setMalha(m))
       .catch(() => vivo && setErro(true));
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [url]);
 
+  const bairros = useMemo(
+    () => (malha?.locais && locais ? somarPorBairro(malha, locais) : porNome),
+    [malha, locais, porNome],
+  );
   const dados = useMemo(() => (malha ? cruzarBairros(malha, bairros) : null), [malha, bairros]);
   const faixas = useMemo(() => faixasPara(dados?.maior ?? 0), [dados]);
   const zoom = useZoom(malha?.w ?? 900, malha?.h ?? 699);

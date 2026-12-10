@@ -42,7 +42,17 @@ import { chave } from "./eleicao";
 //     suspeita e mostrar os piores casos primeiro.
 
 export type ParteBairro = { nome: string; cx: number; cy: number; area: number; partes: string[] };
-export type MalhaSalvador = { w: number; h: number; bairros: ParteBairro[] };
+export type MalhaSalvador = {
+  w: number;
+  h: number;
+  bairros: ParteBairro[];
+  /**
+   * Malhas das capitais (IBGE, Censo 2022 — scripts/gerar-bairros-capitais.mjs):
+   * em que bairro do desenho cai cada local de votação ("zona_nº"), pela
+   * coordenada do local. Dispensa casar o nome que o TSE escreve.
+   */
+  locais?: Record<string, string>;
+};
 
 const URL_MALHA = "/salvador-bairros.json";
 
@@ -208,15 +218,52 @@ export function cruzarBairros(
   };
 }
 
-let cache: Promise<MalhaSalvador> | null = null;
-
 /** Carrega a malha uma vez por sessão. */
 export function carregarMalhaSalvador(): Promise<MalhaSalvador> {
-  if (!cache) {
-    cache = fetch(URL_MALHA).then((r) => {
-      if (!r.ok) throw new Error(`malha de Salvador: HTTP ${r.status}`);
+  return carregarMalhaBairros(URL_MALHA);
+}
+
+let indice: Promise<Record<string, Record<string, string>>> | null = null;
+/**
+ * Cidades com mapa de bairros: { UF: { "NOME NO TSE": "/endereço/da/malha.json" } }.
+ * Gerado por scripts/gerar-bairros-capitais.mjs.
+ */
+export function carregarIndiceBairros(): Promise<Record<string, Record<string, string>>> {
+  if (!indice) {
+    indice = fetch("/bairros/indice.json")
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
+  }
+  return indice;
+}
+
+const caches = new Map<string, Promise<MalhaSalvador>>();
+/** Malha de bairros de qualquer cidade (`/bairros/<UF>/<cidade>.json`). */
+export function carregarMalhaBairros(url: string): Promise<MalhaSalvador> {
+  let p = caches.get(url);
+  if (!p) {
+    p = fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`malha de bairros: HTTP ${r.status}`);
       return r.json() as Promise<MalhaSalvador>;
     });
+    p.catch(() => caches.delete(url));
+    caches.set(url, p);
   }
-  return cache;
+  return p;
+}
+
+/**
+ * Votos por bairro a partir dos locais: pelo desenho (coordenada do local) quando
+ * a malha traz `locais`; senão, pelo nome de bairro do cadastro do TSE.
+ */
+export function somarPorBairro(
+  malha: MalhaSalvador | null,
+  locais: { zona: number; nr?: number; bairro: string | null; votos: number }[],
+) {
+  const soma = new Map<string, number>();
+  for (const l of locais) {
+    const nome = (l.nr !== undefined && malha?.locais?.[`${l.zona}_${l.nr}`]) || l.bairro;
+    if (nome) soma.set(nome, (soma.get(nome) ?? 0) + l.votos);
+  }
+  return [...soma].map(([nome, votos]) => ({ nome, votos })).sort((a, b) => b.votos - a.votos);
 }

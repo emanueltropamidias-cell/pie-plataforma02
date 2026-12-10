@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Building2, MapPin, School } from "lucide-react";
 import { Indicador } from "@/components/ui/pagina";
 import { BairrosSalvador } from "@/components/estrategia/bairros-salvador";
+import { carregarIndiceBairros, carregarMalhaBairros, somarPorBairro, type MalhaSalvador } from "@/lib/bairros-salvador";
 import { MapaLocais } from "@/components/estrategia/mapa-locais";
 import { Barra, pct } from "@/components/estrategia/comum";
 
@@ -39,6 +40,7 @@ type Detalhe = {
   locais:
     | {
         zona: number;
+        nr?: number;
         local: string;
         bairro: string | null;
         votos: number;
@@ -116,19 +118,31 @@ export function DetalheMunicipioEstrategia({
   const doCargo = ap?.cargos.find((x) => x.cargo === cargo && x.turno === turno) ?? null;
   const perfil = dadosCidade?.perfil ?? null;
 
-  const isSalvador = municipioNoBanco === "SALVADOR";
+  // Mapa de bairros: Salvador e as capitais com malha do IBGE (public/bairros/indice.json).
+  const [malhaBairros, setMalhaBairros] = useState<{ chave: string; url: string; malha: MalhaSalvador } | null>(null);
+  const chaveMalha = `${uf}|${municipioNoBanco}`;
+  useEffect(() => {
+    if (!municipioNoBanco) return;
+    let vivo = true;
+    carregarIndiceBairros()
+      .then((ind) => {
+        const url = ind[uf]?.[municipioNoBanco];
+        if (!url) return null;
+        return carregarMalhaBairros(url).then((malha) => vivo && setMalhaBairros({ chave: chaveMalha, url, malha }));
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [uf, municipioNoBanco, chaveMalha]);
+  const malha = malhaBairros?.chave === chaveMalha ? malhaBairros : null;
   const pctTotal = totalVotosCandidato > 0 ? (votosMunicipio / totalVotosCandidato) * 100 : 0;
 
-  // Bairro = soma dos locais de votação que ficam nele.
+  // Bairro = soma dos locais de votação que ficam nele (pelo desenho, quando há malha).
   const bairros = useMemo(() => {
     if (!dados?.locais) return null;
-    const soma = new Map<string, number>();
-    for (const l of dados.locais) {
-      if (!l.bairro) continue;
-      soma.set(l.bairro, (soma.get(l.bairro) ?? 0) + l.votos);
-    }
-    return [...soma].map(([nome, votos]) => ({ nome, votos })).sort((a, b) => b.votos - a.votos);
-  }, [dados]);
+    return somarPorBairro(malha?.malha ?? null, dados.locais);
+  }, [dados, malha]);
 
   const zonas = dados?.zonas ?? [];
   const maiorZona = zonas[0]?.votos || 1;
@@ -259,17 +273,17 @@ export function DetalheMunicipioEstrategia({
         <div className="min-w-0 rounded-[20px] border border-tinta-200 bg-white p-4 sm:p-6">
           <div className="mb-4">
             <h3 className="text-base font-bold text-tinta-900">
-              {isSalvador && bairros ? "Votos por bairro em Salvador" : `Locais de votação em ${municipio}`}
+              {malha && bairros ? `Votos por bairro em ${municipio}` : `Locais de votação em ${municipio}`}
             </h3>
             <p className="text-[12px] text-tinta-500">
-              {isSalvador && bairros
-                ? "Soma dos locais de votação de cada bairro, pelo cadastro de locais do TSE."
+              {malha && bairros
+                ? malha.malha.locais ? "Soma dos locais de votação de cada bairro, pelo endereço de cada local na malha do IBGE (Censo 2022)." : "Soma dos locais de votação de cada bairro, pelo cadastro de locais do TSE."
                 : `Os ${dados.locais.length} locais onde ${nomeCandidato} teve voto, nas coordenadas do cadastro do TSE.`}{" "}
               Aproxime com o scroll ou os botões.
             </p>
           </div>
-          {isSalvador && bairros ? (
-            <BairrosSalvador bairros={bairros} ano={ano} />
+          {malha && bairros ? (
+            <BairrosSalvador bairros={bairros} locais={dados.locais} url={malha.url} ano={ano} />
           ) : (
             <MapaLocais uf={uf} municipio={municipioNoBanco ?? municipio} locais={dados.locais.map((l) => ({ ...l, lat: l.lat ?? null, lon: l.lon ?? null, eleitores: l.eleitores ?? null }))} />
           )}
