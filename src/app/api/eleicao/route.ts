@@ -17,7 +17,7 @@ import {
   partidoNoEstado,
   perfilDoEleitorado,
   quocienteDe,
-  trajetoriaDe, resumoDisputa } from "@/lib/eleicao-arquivos";
+  trajetoriaDe, resumoDisputa, locaisNaCidade } from "@/lib/eleicao-arquivos";
 
 // ============================================================================
 // API DE DADOS ELEITORAIS (TSE, BRASIL INTEIRO)
@@ -89,6 +89,15 @@ export async function GET(request: Request) {
     const { ano: anoC, chave, uf: ufC } = decodificarId(id);
     const ufCidade = ufC === "BR" ? (uf ?? "BA") : ufC;
     const aptosZona = await aptosPorZona(anoC, ufCidade, municipio);
+    // Locais de votação dos arquivos (todas as cidades geradas); sem arquivo,
+    // cai no detalhe antigo do banco (só Salvador).
+    const locaisArq = await locaisNaCidade(id, municipio, ufCidade);
+    if (locaisArq)
+      return NextResponse.json({
+        zonas: zonas.map((z) => ({ ...z, aptos: aptosZona?.[String(z.zona)] ?? null })),
+        locais: locaisArq,
+        tem_detalhe: true,
+      });
     const { data: cand } = await supabase
       .from("eleicao_candidatos")
       .select("id")

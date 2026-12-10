@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Building2, MapPin, School } from "lucide-react";
 import { Indicador } from "@/components/ui/pagina";
 import { BairrosSalvador } from "@/components/estrategia/bairros-salvador";
+import { MapaLocais } from "@/components/estrategia/mapa-locais";
 import { Barra, pct } from "@/components/estrategia/comum";
 
 // Camada 3 — o município, para o candidato que estiver aberto.
@@ -35,7 +36,18 @@ type Cidade = {
 type Detalhe = {
   zonas: { zona: number; votos: number; aptos: number | null }[];
   /** null = cidade sem detalhe por local importado. */
-  locais: { zona: number; local: string; bairro: string | null; votos: number }[] | null;
+  locais:
+    | {
+        zona: number;
+        local: string;
+        bairro: string | null;
+        votos: number;
+        endereco?: string | null;
+        lat?: number | null;
+        lon?: number | null;
+        eleitores?: number | null;
+      }[]
+    | null;
   tem_detalhe: boolean;
 };
 
@@ -68,6 +80,7 @@ export function DetalheMunicipioEstrategia({
   onVoltarEstado: () => void;
 }) {
   const [detalhe, setDetalhe] = useState<{ chave: string; dados: Detalhe | null } | null>(null);
+  const [todosLocais, setTodosLocais] = useState(false);
   const chaveAtual = `${candidatoId}_${municipioNoBanco}`;
   const carregando = detalhe?.chave !== chaveAtual;
   const dados = carregando ? null : detalhe?.dados;
@@ -119,7 +132,7 @@ export function DetalheMunicipioEstrategia({
 
   const zonas = dados?.zonas ?? [];
   const maiorZona = zonas[0]?.votos || 1;
-  const locais = dados?.locais?.slice(0, 15) ?? [];
+  const locais = (todosLocais ? dados?.locais : dados?.locais?.slice(0, 15)) ?? [];
   const maiorLocal = locais[0]?.votos || 1;
 
   return (
@@ -241,17 +254,51 @@ export function DetalheMunicipioEstrategia({
         </div>
       )}
 
-      {/* ── BAIRROS (SÓ ONDE HÁ MALHA E DETALHE POR LOCAL) ───────────── */}
-      {!carregando && isSalvador && bairros && (
-        <div className="min-w-0 rounded-2xl border border-tinta-200 bg-white p-4 shadow-sm sm:p-5">
+      {/* ── MAPA: BAIRROS (SALVADOR) OU LOCAIS DE VOTAÇÃO (QUALQUER CIDADE) ── */}
+      {!carregando && !!dados?.locais?.length && (
+        <div className="min-w-0 rounded-[20px] border border-tinta-200 bg-white p-4 sm:p-6">
           <div className="mb-4">
-            <h3 className="text-base font-bold text-tinta-900">Votos por bairro em Salvador</h3>
+            <h3 className="text-base font-bold text-tinta-900">
+              {isSalvador && bairros ? "Votos por bairro em Salvador" : `Locais de votação em ${municipio}`}
+            </h3>
             <p className="text-[12px] text-tinta-500">
-              Soma dos locais de votação de cada bairro, pelo cadastro de locais do TSE. Aproxime com o
-              scroll ou os botões.
+              {isSalvador && bairros
+                ? "Soma dos locais de votação de cada bairro, pelo cadastro de locais do TSE."
+                : `Os ${dados.locais.length} locais onde ${nomeCandidato} teve voto, nas coordenadas do cadastro do TSE.`}{" "}
+              Aproxime com o scroll ou os botões.
             </p>
           </div>
-          <BairrosSalvador bairros={bairros} ano={ano} />
+          {isSalvador && bairros ? (
+            <BairrosSalvador bairros={bairros} ano={ano} />
+          ) : (
+            <MapaLocais uf={uf} municipio={municipioNoBanco ?? municipio} locais={dados.locais.map((l) => ({ ...l, lat: l.lat ?? null, lon: l.lon ?? null, eleitores: l.eleitores ?? null }))} />
+          )}
+        </div>
+      )}
+
+      {/* ── BAIRROS EM LISTA (TODA CIDADE COM DETALHE POR LOCAL) ─────────── */}
+      {!carregando && bairros && bairros.length > 1 && (
+        <div className="min-w-0 rounded-[20px] border border-tinta-200 bg-white p-4 sm:p-6">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-tinta-900">
+            <MapPin size={15} className="text-tema" /> Votos por bairro
+          </h3>
+          <p className="mt-0.5 text-[12px] text-tinta-500">
+            Soma dos locais de votação de cada bairro, pelo bairro que o TSE registra no cadastro do local.
+          </p>
+          <div className="mt-3 grid gap-x-8 gap-y-1.5 md:grid-cols-2">
+            {bairros.slice(0, 20).map((b) => (
+              <div key={b.nome} className="flex items-center gap-3">
+                <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-tinta-700" title={b.nome}>
+                  {b.nome}
+                </span>
+                <span className="h-2.5 w-20 shrink-0 rounded bg-tinta-100 sm:w-28">
+                  <span className="block h-full rounded bg-tema" style={{ width: `${Math.max(3, (b.votos / (bairros[0]?.votos || 1)) * 100)}%` }} />
+                </span>
+                <span className="tabular w-14 shrink-0 text-right text-[12px] font-bold text-tinta-900">{b.votos.toLocaleString("pt-BR")}</span>
+              </div>
+            ))}
+          </div>
+          {bairros.length > 20 && <p className="mt-2 text-[11.5px] text-tinta-400">e mais {bairros.length - 20} bairros com voto</p>}
         </div>
       )}
 
@@ -291,6 +338,7 @@ export function DetalheMunicipioEstrategia({
           <div className="min-w-0 rounded-2xl border border-tinta-200 bg-white p-4 shadow-sm sm:p-5">
             <h3 className="flex items-center gap-2 text-sm font-bold text-tinta-900">
               <School size={15} className="text-tema" /> Locais de votação mais fortes
+              {!!dados?.locais?.length && <span className="font-normal text-tinta-400">· {dados.locais.length}</span>}
             </h3>
             {dados?.locais === null || dados?.locais === undefined ? (
               <div className="mt-3 flex items-start gap-3 rounded-xl bg-tinta-50 p-3.5 text-[12px] text-tinta-600">
@@ -298,7 +346,7 @@ export function DetalheMunicipioEstrategia({
                 <span>
                   {dados?.tem_detalhe
                     ? "Este candidato não teve voto em nenhum local de votação desta cidade."
-                    : "O detalhe por local de votação ainda não foi importado para esta cidade. Hoje ele existe para Salvador; as zonas ao lado valem para todas."}
+                    : "O detalhe por local de votação deste estado ainda não foi gerado. As zonas ao lado valem para todas as cidades."}
                 </span>
               </div>
             ) : (
@@ -309,8 +357,9 @@ export function DetalheMunicipioEstrategia({
                       <span className="block truncate text-[11.5px] font-semibold text-tinta-700" title={l.local}>
                         {l.local}
                       </span>
-                      <span className="block truncate text-[10.5px] text-tinta-400">
+                      <span className="block truncate text-[10.5px] text-tinta-400" title={l.endereco ?? undefined}>
                         {l.bairro ?? "bairro não informado"} · zona {l.zona}
+                        {l.eleitores ? ` · ${pct((l.votos / l.eleitores) * 100, 1)} dos ${l.eleitores.toLocaleString("pt-BR")} eleitores` : ""}
                       </span>
                     </span>
                     <span className="h-2.5 w-14 shrink-0 rounded bg-tinta-100 sm:w-24">
@@ -324,6 +373,15 @@ export function DetalheMunicipioEstrategia({
                     </span>
                   </div>
                 ))}
+                {(dados?.locais?.length ?? 0) > 15 && (
+                  <button
+                    type="button"
+                    onClick={() => setTodosLocais((v) => !v)}
+                    className="mt-2 rounded-full border border-tinta-200 px-3.5 py-1.5 text-[12px] font-semibold text-tinta-700 transition hover:bg-tinta-50"
+                  >
+                    {todosLocais ? "Mostrar só os 15 primeiros" : `Ver todos os ${dados?.locais?.length} locais`}
+                  </button>
+                )}
               </div>
             )}
           </div>

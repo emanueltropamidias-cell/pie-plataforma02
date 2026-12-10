@@ -885,3 +885,36 @@ export async function resumoDisputa(id: number) {
 }
 
 export type ResumoDisputa = NonNullable<Awaited<ReturnType<typeof resumoDisputa>>>;
+
+// ════════════════════════════════════════════════════════════════════════════
+// LOCAIS DE VOTAÇÃO (10/12/2026)
+//
+// Voto do candidato em cada local de votação de uma cidade, com bairro,
+// endereço, coordenadas e eleitores do local. Arquivos de
+// scripts/gerar-eleicao-locais.mjs: <ano>/locais/<UF>/<CD_MUNICIPIO>.json.
+// `null` = a cidade ainda não tem o arquivo (o estado não foi gerado).
+// ════════════════════════════════════════════════════════════════════════════
+
+type ArquivoLocais = {
+  m: string;
+  l: [zona: number, nr: number, nome: string, bairro: string | null, endereco: string | null, lat: number | null, lon: number | null, eleitores: number | null][];
+  c: Record<string, number[]>;
+};
+
+export async function locaisNaCidade(id: number, municipio: string, ufCidade?: string | null) {
+  const { ano, uf, chave } = decodificarId(id);
+  const estado = uf === "BR" ? (ufCidade && ufCidade !== "BR" ? ufCidade : null) : uf;
+  if (!estado) return null;
+  const indice = await lerDoAno<Record<string, string>>(ano, `locais/${estado}/indice.json`);
+  const cod = indice?.[municipio];
+  if (!cod) return null;
+  const arq = await lerDoAno<ArquivoLocais>(ano, `locais/${estado}/${cod}.json`);
+  if (!arq) return null;
+  const plano = arq.c[String(chave)] ?? [];
+  const locais = [];
+  for (let i = 0; i < plano.length; i += 2) {
+    const [zona, nr, nome, bairro, endereco, lat, lon, eleitores] = arq.l[plano[i]];
+    locais.push({ zona, nr, local: nome, bairro, endereco, lat, lon, eleitores, votos: plano[i + 1] });
+  }
+  return locais.sort((a, b) => b.votos - a.votos);
+}

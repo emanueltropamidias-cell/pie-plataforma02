@@ -17,7 +17,8 @@
 // cada tela, mas a cor mudaria de significado entre elas — e aí a comparação que
 // o olho faz sozinho estaria errada.
 
-const AZUL = "#0525f7";
+// Petróleo da identidade de 10/12/2026 (era o azul #0525f7 da campanha).
+const AZUL = "#004243";
 
 /** Mistura uma cor em direção ao branco. t=0 é a cor cheia, t=1 é branco. */
 function clarear(hex: string, t: number) {
@@ -26,7 +27,7 @@ function clarear(hex: string, t: number) {
   return `rgb(${m((n >> 16) & 255)}, ${m((n >> 8) & 255)}, ${m(n & 255)})`;
 }
 
-export const SEM_VOTO = "#e9ebef";
+export const SEM_VOTO = "#e6e2da";
 
 export const FAIXAS = [
   { ate: 9, cor: clarear(AZUL, 0.86), rotulo: "1 a 9" },
