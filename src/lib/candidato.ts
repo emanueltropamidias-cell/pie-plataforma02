@@ -1,4 +1,3 @@
-import { moduloAtivo } from "@/lib/modulos";
 // Quem é o candidato desta instalação.
 //
 // ── POR QUE ISTO EXISTE ─────────────────────────────────────────────────────
@@ -26,22 +25,10 @@ import { moduloAtivo } from "@/lib/modulos";
 // válidos, a tela é a mesma, o QR lê. O erro só apareceria no volume de
 // mensagens dela, semanas depois.
 //
-// Por isso ele quebra o build. Falta de configuração tem de doer na hora de
-// instalar, não no meio da campanha.
-
-function obrigatoria(nome: string, valor: string | undefined): string {
-  const v = valor?.trim();
-  if (!v)
-    throw new Error(
-      `${nome} não está configurada.\n\n` +
-        `  Esta variável não tem valor padrão de propósito: sem ela, o PIE\n` +
-        `  geraria links e QR que funcionam e mandam o eleitor para o número\n` +
-        `  de outro candidato — sem erro em lugar nenhum.\n\n` +
-        `  Formato: DDI + DDD + número, só dígitos.\n` +
-        `  Ex.: (71) 99233-0000 -> 5571992330000\n`,
-    );
-  return v;
-}
+// Por isso ele continua SEM padrão. Até 10/12/2026 a falta dele também
+// quebrava o build; deixou de quebrar quando o ManuFlow parou de usar WhatsApp
+// (ver `whatsapp` abaixo). Vazio, link nenhum tem destino — o que não manda
+// ninguém para o número errado.
 
 /**
  * Valor com padrão que a instalação pode DESLIGAR, e não só trocar.
@@ -103,15 +90,12 @@ export const CANDIDATO = {
    * Formato: DDI + DDD + número, só dígitos.
    */
   //
-  // Obrigatória só com o Atendimento ligado. Em 10/12/2026 o Emanuel decidiu
-  // que o ManuFlow não usa mais WhatsApp (`NEXT_PUBLIC_MODULOS_OCULTOS` com
-  // `atendimento`); exigir o número aí obrigaria a inventar um, e número
-  // inventado é exatamente o risco que a trava existe para impedir. Sem ele, os
-  // links de WhatsApp que sobram em páginas públicas ficam sem destino.
-  whatsapp: (moduloAtivo("atendimento")
-    ? obrigatoria("NEXT_PUBLIC_WA_NUMERO", process.env.NEXT_PUBLIC_WA_NUMERO)
-    : (process.env.NEXT_PUBLIC_WA_NUMERO ?? "")
-  ).replace(/\D/g, ""),
+  // Deixou de ser obrigatória em 10/12/2026: o Emanuel decidiu que o ManuFlow
+  // não usa mais WhatsApp, mas a aba Atendimento fica no menu. Exigir o número
+  // obrigaria a inventar um, e número inventado é justamente o risco que a
+  // trava existia para impedir (mandar eleitor para o WhatsApp de outro).
+  // Vazio, os links de WhatsApp ficam sem destino — nada vai para ninguém.
+  whatsapp: (process.env.NEXT_PUBLIC_WA_NUMERO ?? "").replace(/\D/g, ""),
 
   /**
    * A pasta da marca em `public/marca/`.
