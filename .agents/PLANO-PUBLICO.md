@@ -52,12 +52,40 @@ Propostas, a confirmar uma a uma:
   cobrança é pelo trabalho de organizar.
 `[A CONFIRMAR]`
 
+## Estrutura definida pelo Emanuel (10/12/2026)
+
+Plataforma com **menu lateral** e seis áreas, como a área logada de antes:
+
+1. **Sobre o ManuFlow**
+2. **Dados Eleitorais** — o que a Estratégia já tem: quociente, histórico/trajetória, valor do
+   voto, gastos, comparar, mapa, partido
+3. **Redes sociais dos políticos**
+4. **Quiz político**
+5. **Últimas notícias**
+6. **Notícias da minha cidade**
+
+**Público:** pessoas comuns que gostam de política, assessores, parlamentares e
+estrategistas. Toda tela precisa servir aos dois níveis: leitura rápida para o cidadão,
+profundidade (filtros, planilha) para o profissional.
+
+**Modelo:** audiência primeiro. Ver tudo é grátis; doação; planilha para baixar a R$ 67,00
+como incentivo ao projeto. Sem monetização além disso por agora.
+
+### Referências levantadas (10/12/2026)
+- Quiz: Wahl-O-Mat (Alemanha; 38 teses, concordo/neutro/discordo, "não é recomendação de
+  voto"), Bússola Eleitoral (BR; mapa de proximidade, só candidatos que responderam), Match
+  Eleitoral (Folha/Datafolha, estilo "Tinder").
+- Votações: Radar do Congresso (Congresso em Foco) e Basômetro (Estadão) — governismo de
+  cada deputado a partir das votações nominais.
+- Redes: Índice de Popularidade Digital da Quaest (0 a 100; alcance, engajamento,
+  mobilização).
+- Cidade: Atlas da Notícia (Projor) — censo de veículos locais por município e "desertos de
+  notícias".
+
 ## Decisões em aberto
 
 - O que é da campanha da Talita (CRM, lideranças, atendimento, tráfego, base, gabinete):
   **esconder** (código guardado) ou **apagar**?
-- O site público substitui a área logada atual, ou as duas convivem (público + área da
-  equipe)?
 - Doação e planilha: em nome de quem (CPF ou CNPJ)? Qual meio de pagamento?
 - Quando houver cobrança: passar a Vercel para o plano Pro (US$ 20/mês).
 
