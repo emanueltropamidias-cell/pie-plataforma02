@@ -86,8 +86,8 @@ function Proporcional({ raioX, onEscolher }: { raioX: RaioXCandidato; onEscolher
     return (
       <div className={CAIXA}>
         <SemDado>
-          Os votos por partido e as vagas de {c.ano} em {ondeDisputa(c)} ainda não foram importados. Sem eles não dá
-          para calcular o quociente — e a plataforma não estima.
+          Os votos por partido e as vagas de {c.ano} em {ondeDisputa(c)} ainda não estão disponíveis — ou o TSE ainda
+          não publicou a votação deste cargo. Sem eles não dá para calcular o quociente, e a plataforma não estima.
         </SemDado>
       </div>
     );

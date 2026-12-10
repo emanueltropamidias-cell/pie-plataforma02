@@ -2,7 +2,7 @@
 
 import {
   useCallback,
-  useEffect,
+  useEffect, useLayoutEffect,
   useRef,
   useState,
   type MouseEvent as EventoMouse,
@@ -49,7 +49,7 @@ const MAX = 14;
 const PARADO: Vista = { k: 1, x: 0, y: 0 };
 const DURACAO = 180;
 
-export function usarZoom(largura: number, altura: number) {
+export function useZoom(largura: number, altura: number) {
   const ref = useRef<SVGSVGElement | null>(null);
   const [vista, setVista] = useState<Vista>(PARADO);
   const [arrastando, setArrastando] = useState(false);
@@ -57,7 +57,9 @@ export function usarZoom(largura: number, altura: number) {
   // Espelho do estado para os listeners nativos e para a animação, que precisam
   // do valor atual sem virar dependência e reassinar o evento a cada quadro.
   const atual = useRef(vista);
-  atual.current = vista;
+  useLayoutEffect(() => {
+    atual.current = vista;
+  }, [vista]);
 
   const ponteiros = useRef<Dedos>(new Map());
   const pinca = useRef<{ dist: number } | null>(null);
@@ -140,7 +142,7 @@ export function usarZoom(largura: number, altura: number) {
         setVista(destino);
       }
     },
-    [limitar, emViewBox, largura, animar, parar],
+    [limitar, emViewBox, largura, altura, animar, parar],
   );
 
   // A roda precisa de listener nativo: o React registra wheel como passivo, e

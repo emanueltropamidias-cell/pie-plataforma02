@@ -6,10 +6,7 @@ import { geoMercator, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import type { Feature, Geometry } from "geojson";
 import {
   Globe2,
-  Users,
   Building2,
-  TrendingUp,
-  MapPin,
   ChevronRight,
   ArrowRight,
   Sparkles,
@@ -124,7 +121,7 @@ export function MapaBrasil({
 
       // Cor conforme o modo de visão
       let cor = CORES_REGIOES[regiao]?.fill || "#3b82f6";
-      let stroke = "#ffffff";
+      const stroke = "#ffffff";
 
       if (modoVisao === "bancadas") {
         // Rampa pela força da bancada federal na Câmara dos Deputados
@@ -166,17 +163,15 @@ export function MapaBrasil({
     return { paths: ps };
   }, [features, votosPorUf, maiorVoto, ufAtiva, modoVisao]);
 
-  // Ranking dos 6 maiores colégios eleitorais do Brasil
+  // Os 6 maiores colégios eleitorais, da mesma lista do resto do mapa
+  // (src/lib/estados.ts) — antes era uma cópia escrita à mão aqui dentro.
   const topEstadosBrasil = useMemo(() => {
-    return [
-      { uf: "SP", nome: "São Paulo", bancada: 70, eleitores: "34,6M" },
-      { uf: "MG", nome: "Minas Gerais", bancada: 53, eleitores: "16,3M" },
-      { uf: "RJ", nome: "Rio de Janeiro", bancada: 46, eleitores: "12,8M" },
-      { uf: "BA", nome: "Bahia", bancada: 39, eleitores: "11,2M" },
-      { uf: "RS", nome: "Rio Grande do Sul", bancada: 31, eleitores: "8,6M" },
-      { uf: "PR", nome: "Paraná", bancada: 30, eleitores: "8,4M" },
-    ];
-  }, []);
+    const nomes = new Map(features.map((f) => [f.properties.uf, f.properties.nome]));
+    return Object.entries(DADOS_ESTADOS)
+      .sort((x, y) => y[1].bancada - x[1].bancada)
+      .slice(0, 6)
+      .map(([uf, d]) => ({ uf, nome: nomes.get(uf) ?? uf, bancada: d.bancada, eleitores: d.eleitorado }));
+  }, [features]);
 
   return (
     <div className="space-y-4">
@@ -326,9 +321,13 @@ export function MapaBrasil({
                   {paths.map((p) => {
                     const estaAtivo = p.uf === ufAtiva;
                     const estaHover = p.uf === hoverUf;
+                    // Estado sem arquivo nesta eleição (ex.: o DF não vota para
+                    // prefeito): cinza e sem clique, em vez de abrir tela vazia.
+                    const semDados = !!ufsComDados && !ufsComDados.includes(p.uf);
                     let fill = p.cor;
-                    if (estaHover) fill = "#0f172a"; // Destaque nobre no hover
+                    if (estaHover && !semDados) fill = "#0f172a"; // Destaque nobre no hover
                     if (estaAtivo) fill = "#1d4ed8";
+                    if (semDados) fill = "#e2e8f0";
 
                     return (
                       <path
@@ -337,8 +336,8 @@ export function MapaBrasil({
                         fill={fill}
                         stroke="#ffffff"
                         strokeWidth={estaAtivo ? 2.5 : estaHover ? 2 : 1}
-                        className="cursor-pointer transition-all duration-200 hover:brightness-105"
-                        onClick={() => onSelecionarUf(p.uf)}
+                        className={semDados ? "cursor-not-allowed" : "cursor-pointer transition-all duration-200 hover:brightness-105"}
+                        onClick={() => !semDados && onSelecionarUf(p.uf)}
                         onMouseEnter={() => setHoverUf(p.uf)}
                         onMouseMove={(e) => {
                           const r = (
@@ -480,7 +479,7 @@ export function MapaBrasil({
             </div>
 
             <div className="space-y-2">
-              {topEstadosBrasil.map((item, i) => (
+              {topEstadosBrasil.map((item) => (
                 <button
                   key={item.uf}
                   onClick={() => onSelecionarUf(item.uf)}

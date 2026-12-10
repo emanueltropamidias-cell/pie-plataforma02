@@ -59,6 +59,7 @@ export function resultadoDe(situacao: string | null | undefined): { rotulo: stri
   if (s === "2º TURNO") return { rotulo: "Foi ao 2º turno", tom: "segundo" };
   if (s === "SUPLENTE") return { rotulo: "Suplente", tom: "suplente" };
   if (s === "NÃO ELEITO") return { rotulo: "Não eleito", tom: "nao" };
+  if (s === "APURAÇÃO PENDENTE") return { rotulo: "Votação ausente nos dados do TSE", tom: "outro" };
   if (!s || s === "#NULO" || s === "#NE") return { rotulo: "Sem resultado (candidatura sem voto válido)", tom: "anulado" };
   return { rotulo: s.charAt(0) + s.slice(1).toLowerCase(), tom: "outro" };
 }

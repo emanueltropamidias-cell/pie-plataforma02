@@ -185,8 +185,35 @@ function segundoTurnoDe(ano: number, uf: string, l: LinhaIndice, indice?: LinhaI
   return { id: codificarId(ano, uf, x[0]), situacao: x[7], votos: x[9] };
 }
 
+/** Situação usada quando a votação daquela disputa não está nos arquivos do TSE. */
+export const APURACAO_PENDENTE = "APURAÇÃO PENDENTE";
+
+// Disputas (unidade + cargo + turno) em que NENHUM candidato tem voto: o TSE
+// ainda não publicou a votação nominal. Medido em 10/12/2026: o arquivo de 2026
+// do Amapá traz governador e senador e não traz deputado — os 91 candidatos
+// apareciam como "candidatura sem voto válido", o que é falso.
+const SEM_VOTO_PROPRIO = /^(VICE|1º SUPLENTE|2º SUPLENTE)/;
+const semApuracaoCache = new WeakMap<LinhaIndice[], Set<string>>();
+const chaveDisputa = (uf: string, l: LinhaIndice) => `${l[11] ?? uf}|${l[2]}|${l[1]}`;
+function disputasSemApuracao(uf: string, indice: LinhaIndice[]) {
+  let s = semApuracaoCache.get(indice);
+  if (s) return s;
+  const comVoto = new Set<string>();
+  const todas = new Set<string>();
+  for (const x of indice) {
+    const k = chaveDisputa(uf, x);
+    todas.add(k);
+    if (x[9] > 0) comVoto.add(k);
+  }
+  s = new Set([...todas].filter((k) => !comVoto.has(k)));
+  semApuracaoCache.set(indice, s);
+  return s;
+}
+
 function paraCandidato(ano: number, uf: string, l: LinhaIndice, fotos: Set<string>, indice?: LinhaIndice[] | null) {
   const sq = String(Math.floor(l[0] / 10));
+  // Vice e suplente nunca têm voto próprio (o voto é da chapa): ficam fora.
+  const pendente = !SEM_VOTO_PROPRIO.test(l[2]) && !!indice && disputasSemApuracao(uf, indice).has(chaveDisputa(uf, l));
   return {
     id: codificarId(ano, uf, l[0]),
     ano,
@@ -199,7 +226,7 @@ function paraCandidato(ano: number, uf: string, l: LinhaIndice, fotos: Set<strin
     nome_urna: l[4],
     nome_completo: l[5],
     partido_sigla: l[6],
-    situacao: l[7],
+    situacao: pendente ? APURACAO_PENDENTE : l[7],
     // Storage primeiro (Bahia, já guardada); o resto, direto do TSE.
     foto_url: fotos.has(uf) ? `${BASE}/urna/${ano}/${uf}/${sq}.jpg` : fotoNoTse(ano, sq, l[11] ?? uf),
     total_votos: l[9],
@@ -233,7 +260,10 @@ export async function buscarCandidatos(o: {
   const q = normalizar(o.q);
   const numero = /^\d+$/.test(q) ? parseInt(q, 10) : null;
   const palavras = q.split(" ").filter(Boolean);
+  // Uma linha por candidatura: a do 1º turno, que já leva o 2º junto
+  // (`segundo_turno`). Antes quem foi ao 2º turno aparecia duas vezes na busca.
   const achados = indice.filter((l) => {
+    if (l[1] !== 1) return false;
     if (o.cargo && l[2] !== o.cargo) return false;
     if (numero !== null) return l[3] === numero;
     const texto = normalizar(`${l[4]} ${l[5]} ${l[6]} ${l[2]} ${l[8]}`);
@@ -581,6 +611,9 @@ export async function quocienteDe(id: number) {
   const arq = await lerDoAno<QuocienteArquivo>(ano, `quociente/${uf}.json`);
   const ue = arq?.[`${sgUe}|${cargo}`];
   if (!ue) return null;
+  // Sem voto nominal nenhum, o TSE ainda não publicou a apuração: as cadeiras
+  // sairiam todas zeradas. Melhor dizer que falta o dado.
+  if (!ue.partidos.some((p) => p[2] > 0)) return null;
 
   const qe = quocienteEleitoral(ue.validos, ue.vagas);
   const agremiacaoDe = new Map<string, string>();

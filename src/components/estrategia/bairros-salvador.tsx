@@ -8,7 +8,7 @@ import {
   type MalhaSalvador,
 } from "@/lib/bairros-salvador";
 import { corDoVoto, faixasPara, SEM_VOTO } from "@/lib/rampa-votos";
-import { usarZoom } from "./usar-zoom";
+import { useZoom } from "./usar-zoom";
 
 // Salvador por dentro, com fronteira de verdade.
 //
@@ -61,8 +61,9 @@ export function BairrosSalvador({
 
   const dados = useMemo(() => (malha ? cruzarBairros(malha, bairros) : null), [malha, bairros]);
   const faixas = useMemo(() => faixasPara(dados?.maior ?? 0), [dados]);
-  const zoom = usarZoom(malha?.w ?? 900, malha?.h ?? 699);
+  const zoom = useZoom(malha?.w ?? 900, malha?.h ?? 699);
   const { k, x: vx, y: vy } = zoom.vista;
+  const { ref: refSvg, arrastando, arrastar, transform, escala } = zoom;
   const larguraMapa = malha?.w ?? 900;
   const alturaMapa = malha?.h ?? 699;
 
@@ -172,14 +173,14 @@ export function BairrosSalvador({
         <ControlesZoom zoom={zoom} />
 
         <svg
-          ref={zoom.ref}
+          ref={refSvg}
           viewBox={`0 0 ${malha.w} ${malha.h}`}
           className={`block h-auto w-full touch-none select-none ${
-            zoom.arrastando ? "cursor-grabbing" : "cursor-grab"
+            arrastando ? "cursor-grabbing" : "cursor-grab"
           }`}
-          {...zoom.arrastar}
+          {...arrastar}
         >
-          <g transform={zoom.transform}>
+          <g transform={transform}>
             {/* Traço por vector-effect, não por conta em JS: assim a espessura
                 do contorno não depende da escala, e os 163 bairros ficam com
                 props constantes durante a animação do zoom — quem se mexe a cada
@@ -235,17 +236,17 @@ export function BairrosSalvador({
                 número. */}
             {rotulos.map((b) => {
               const semVoto = b.votos === null;
-              const halo = zoom.escala(b.fonte * 0.32);
+              const halo = escala(b.fonte * 0.32);
               return (
                 <g key={`r-${b.nome}`} pointerEvents="none">
                   <text
                     x={b.cx}
-                    y={semVoto ? b.cy : b.cy - zoom.escala(b.fonte * 0.42)}
+                    y={semVoto ? b.cy : b.cy - escala(b.fonte * 0.42)}
                     textAnchor="middle"
                     dominantBaseline="middle"
                     fill={semVoto ? "#67707e" : "#16202e"}
                     style={{
-                      fontSize: zoom.escala(b.fonte),
+                      fontSize: escala(b.fonte),
                       fontWeight: 700,
                       paintOrder: "stroke",
                       stroke: "#ffffff",
@@ -257,12 +258,12 @@ export function BairrosSalvador({
                   {!semVoto && (
                     <text
                       x={b.cx}
-                      y={b.cy + zoom.escala(b.fonte * 0.72)}
+                      y={b.cy + escala(b.fonte * 0.72)}
                       textAnchor="middle"
                       dominantBaseline="middle"
                       fill="#16202e"
                       style={{
-                        fontSize: zoom.escala(b.fonte * 1.02),
+                        fontSize: escala(b.fonte * 1.02),
                         fontWeight: 800,
                         paintOrder: "stroke",
                         stroke: "#ffffff",
@@ -278,7 +279,7 @@ export function BairrosSalvador({
           </g>
         </svg>
 
-        {tip && !zoom.arrastando && (
+        {tip && !arrastando && (
           <div
             className="pointer-events-none absolute z-10 hidden max-w-[220px] rounded-lg bg-tinta-900 px-2.5 py-1.5 text-[11.5px] text-white shadow-lg sm:block"
             style={{ left: tip.x + 12, top: tip.y + 12 }}
@@ -367,7 +368,7 @@ export function BairrosSalvador({
 }
 
 /** Botões de zoom, para quem não tem roda de mouse. */
-export function ControlesZoom({ zoom }: { zoom: ReturnType<typeof usarZoom> }) {
+export function ControlesZoom({ zoom }: { zoom: ReturnType<typeof useZoom> }) {
   const botao =
     "flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-tinta-600 shadow-sm ring-1 ring-tinta-200 transition-colors hover:bg-white hover:text-tinta-900 disabled:opacity-40";
   return (
