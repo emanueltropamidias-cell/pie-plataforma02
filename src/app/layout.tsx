@@ -1,25 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Sora } from "next/font/google";
+import { Inter_Tight } from "next/font/google";
 import "./globals.css";
 import { SITE } from "@/lib/site";
 
-// DUAS FONTES, CADA UMA NO SEU PAPEL (identidade ManuFlow, 20/10/2026).
+// UMA FONTE SÓ: INTER TIGHT (identidade aprovada em 10/12/2026).
 //
-// Inter no corpo: feita para tela, legível em 12px, com dígitos de largura
-// fixa para as colunas de votos alinharem. Sora nos títulos e nos números
-// grandes: geométrica, dá a cara de produto que a plataforma passou a ter
-// quando deixou de ser de uma campanha só. Antes era IBM Plex em tudo.
-const inter = Inter({
+// Grotesca fechada, a mesma família no corpo e nos títulos: o contraste vem do
+// peso (400 a 800), não de trocar de letra. Mantém os dígitos de largura fixa
+// que as colunas de votos precisam. Substituiu Inter + Sora.
+const interTight = Inter_Tight({
   variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const sora = Sora({
-  variable: "--fonte-titulo",
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -50,7 +42,7 @@ export const metadata: Metadata = {
 // Cor das barras do navegador no celular (topo/rodapé) = navy da marca,
 // pra não ficar aquela faixa branca nas safe areas.
 export const viewport: Viewport = {
-  themeColor: "#0a1430",
+  themeColor: "#e4e1da",
 };
 
 export default function RootLayout({
@@ -63,15 +55,17 @@ export default function RootLayout({
       lang="pt-BR"
       translate="no"
       suppressHydrationWarning
-      className={`${inter.variable} ${sora.variable} h-full antialiased`}
+      className={`${interTight.variable} h-full antialiased`}
     >
       <head>
         {/* Aplica o tema guardado ANTES da primeira pintura. Sem isso a tela
             aparece no padrão e pisca para a escolha da pessoa. */}
         <script
           dangerouslySetInnerHTML={{
-            // Modo escuro é o padrão; "claro" só se a pessoa escolheu.
-            __html: `try{var d=document.documentElement;var m=localStorage.getItem('pie_tema_modo');d.setAttribute('data-tema',m==='claro'?'claro':'escuro');var c=localStorage.getItem('pie_tema_cor');if(c)d.style.setProperty('--tema',c)}catch(e){document.documentElement.setAttribute('data-tema','escuro')}`,
+            // Claro (papel e petróleo) é o padrão; "escuro" só se a pessoa escolheu.
+            // Chaves novas (mf_*): quem tinha o azul e o escuro antigos guardados
+            // recomeça na identidade nova.
+            __html: `try{var d=document.documentElement;var m=localStorage.getItem('mf_tema_modo');d.setAttribute('data-tema',m==='escuro'?'escuro':'claro');var c=localStorage.getItem('mf_tema_cor');if(c)d.style.setProperty('--tema',c)}catch(e){document.documentElement.setAttribute('data-tema','claro')}`,
           }}
         />
       </head>

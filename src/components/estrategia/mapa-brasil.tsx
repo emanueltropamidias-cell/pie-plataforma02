@@ -1,53 +1,30 @@
 "use client";
 
-import { DADOS_ESTADOS } from "@/lib/estados";
 import { useEffect, useMemo, useState } from "react";
 import { geoMercator, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import type { Feature, Geometry } from "geojson";
-import {
-  Globe2,
-  Building2,
-  ChevronRight,
-  ArrowRight,
-  Sparkles,
-  Layers,
-} from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
-type EstadoFeature = Feature<
-  Geometry,
-  {
-    codarea: string;
-    uf: string;
-    nome: string;
-    regiao: string;
-  }
->;
+// A votação de um candidato nacional (presidente), estado a estado.
+//
+// ── REESCRITO EM 10/12/2026 ─────────────────────────────────────────────────
+//
+// Era um painel de "inteligência geopolítica": macrorregiões em cinco cores
+// saturadas, bancadas federais e eleitorado digitados à mão, cartões de
+// Congresso e uma dica de navegação. Nada disso falava do candidato aberto, e
+// os números à mão envelheciam. Agora é só o voto dele: mapa de calor em
+// petróleo (a cor da marca) e a lista dos estados, os dois clicáveis para
+// descer ao mapa municipal.
 
-const W = 680;
-const H = 640;
+type EstadoFeature = Feature<Geometry, { uf: string; nome: string; regiao: string }>;
 
+const W = 600;
+const H = 580;
 
-// Paleta de gradientes moderna por macrorregião
-const CORES_REGIOES: Record<string, { fill: string; stroke: string; label: string }> = {
-  Norte: { fill: "#059669", stroke: "#047857", label: "Norte" },
-  Nordeste: { fill: "#d97706", stroke: "#b45309", label: "Nordeste" },
-  "Centro-Oeste": { fill: "#7c3aed", stroke: "#6d28d9", label: "Centro-Oeste" },
-  Sudeste: { fill: "#2563eb", stroke: "#1d4ed8", label: "Sudeste" },
-  Sul: { fill: "#db2777", stroke: "#be185d", label: "Sul" },
-};
+// Petróleo do claro ao escuro: 5 classes por quintil dos estados com voto.
+const RAMPA = ["#cfe2e0", "#9cc5c3", "#5f9e9b", "#2a6f6d", "#004243"];
 
-// Ajuste manual fino para estados pequenos onde a sigla fica melhor posicionada
-const AJUSTE_SIGLA: Record<string, { dx: number; dy: number }> = {
-  DF: { dx: 18, dy: -2 },
-  RN: { dx: 6, dy: -4 },
-  PB: { dx: 8, dy: 0 },
-  PE: { dx: 10, dy: 2 },
-  AL: { dx: 14, dy: 0 },
-  SE: { dx: 12, dy: 4 },
-  ES: { dx: 8, dy: 0 },
-  RJ: { dx: 10, dy: 4 },
-  SC: { dx: 0, dy: 0 },
-};
+const fmt = (n: number) => n.toLocaleString("pt-BR");
 
 export function MapaBrasil({
   ufAtiva,
@@ -60,464 +37,164 @@ export function MapaBrasil({
   ufsComDados?: string[];
   onSelecionarUf: (uf: string) => void;
 }) {
-  const [features, setFeatures] = useState<EstadoFeature[]>([]);
-  const [carregando, setCarregando] = useState(true);
-  const [hoverUf, setHoverUf] = useState<string | null>(null);
-  const [modoVisao, setModoVisao] = useState<"regioes" | "bancadas" | "votos">("regioes");
-  const [tip, setTip] = useState<{
-    x: number;
-    y: number;
-    nome: string;
-    uf: string;
-    votos: number;
-    regiao: string;
-    bancada: number;
-    eleitorado: string;
-    municipios: number;
-  } | null>(null);
+  const [features, setFeatures] = useState<EstadoFeature[] | null>(null);
+  const [tip, setTip] = useState<{ x: number; y: number; uf: string; nome: string } | null>(null);
 
   useEffect(() => {
-    let ativo = true;
+    let vivo = true;
     fetch("/brasil-estados.json")
       .then((r) => r.json())
-      .then((data) => {
-        if (ativo && data?.features) {
-          setFeatures(data.features);
-        }
-      })
-      .catch((err) => console.error("Erro ao carregar mapa do Brasil:", err))
-      .finally(() => ativo && setCarregando(false));
+      .then((g) => vivo && setFeatures(g?.features ?? []))
+      .catch(() => vivo && setFeatures([]));
     return () => {
-      ativo = false;
+      vivo = false;
     };
   }, []);
 
-  const maiorVoto = useMemo(() => {
-    if (!votosPorUf) return 0;
-    const vals = Object.values(votosPorUf);
-    return vals.length ? Math.max(...vals) : 0;
-  }, [votosPorUf]);
+  const votos = useMemo(() => votosPorUf ?? {}, [votosPorUf]);
+  const total = useMemo(() => Object.values(votos).reduce((s, v) => s + v, 0), [votos]);
 
-  // Projeção com centróides exatos para as siglas
-  const { paths } = useMemo(() => {
-    if (!features.length) return { paths: [] };
+  // Cortes pelos quintis dos estados com voto: em votos absolutos, São Paulo
+  // sozinho levaria a cor mais escura e o resto do país ficaria claro igual.
+  const cortes = useMemo(() => {
+    const v = Object.values(votos).filter((x) => x > 0).sort((a, b) => a - b);
+    if (!v.length) return [];
+    return [0.2, 0.4, 0.6, 0.8].map((p) => v[Math.min(v.length - 1, Math.floor(p * v.length))]);
+  }, [votos]);
+  const classe = (n: number) => {
+    let i = 0;
+    while (i < cortes.length && n > cortes[i]) i++;
+    return i;
+  };
+
+  const desenho = useMemo(() => {
+    if (!features?.length) return null;
     const fc = { type: "FeatureCollection", features } as unknown as GeoPermissibleObjects;
-    const pathGenerator = geoPath(geoMercator().fitSize([W, H], fc));
-
-    const ps = features.map((f) => {
-      const uf = f.properties.uf;
-      const nome = f.properties.nome;
-      const regiao = f.properties.regiao;
-      const votos = votosPorUf?.[uf] ?? 0;
-      const d = pathGenerator(f as unknown as GeoPermissibleObjects) || "";
-      const [cx, cy] = pathGenerator.centroid(f as unknown as GeoPermissibleObjects);
-
-      const dadosGeo = DADOS_ESTADOS[uf] || {
-        bancada: 8,
-        eleitorado: "—",
-        municipios: 100,
-        capital: "—",
-      };
-
-      // Cor conforme o modo de visão
-      let cor = CORES_REGIOES[regiao]?.fill || "#3b82f6";
-      const stroke = "#ffffff";
-
-      if (modoVisao === "bancadas") {
-        // Rampa pela força da bancada federal na Câmara dos Deputados
-        if (dadosGeo.bancada >= 40) cor = "#1e3a8a"; // Super bancadas (SP, MG, RJ)
-        else if (dadosGeo.bancada >= 25) cor = "#2563eb"; // Grandes (BA, RS, PR, PE)
-        else if (dadosGeo.bancada >= 15) cor = "#60a5fa"; // Médias
-        else cor = "#93c5fd"; // Bancadas padrão (8 a 12)
-      } else if (modoVisao === "votos") {
-        if (votos > 0 && maiorVoto > 0) {
-          const p = votos / maiorVoto;
-          if (p > 0.6) cor = "#1d4ed8";
-          else if (p > 0.2) cor = "#2563eb";
-          else cor = "#60a5fa";
-        } else {
-          cor = "#e2e8f0"; // Neutro elegante
-        }
-      }
-
-      if (uf === ufAtiva) {
-        cor = "#0f172a"; // Destaque executivo escuro
-      }
-
-      const ajuste = AJUSTE_SIGLA[uf] || { dx: 0, dy: 0 };
-
-      return {
-        uf,
-        nome,
-        regiao,
-        votos,
-        d,
-        cx: cx + ajuste.dx,
-        cy: cy + ajuste.dy,
-        cor,
-        stroke,
-        ...dadosGeo,
-      };
+    const p = geoPath(geoMercator().fitSize([W, H], fc));
+    return features.map((f) => {
+      const [cx, cy] = p.centroid(f as unknown as GeoPermissibleObjects);
+      return { uf: f.properties.uf, nome: f.properties.nome, d: p(f as unknown as GeoPermissibleObjects) || "", cx, cy };
     });
-
-    return { paths: ps };
-  }, [features, votosPorUf, maiorVoto, ufAtiva, modoVisao]);
-
-  // Os 6 maiores colégios eleitorais, da mesma lista do resto do mapa
-  // (src/lib/estados.ts) — antes era uma cópia escrita à mão aqui dentro.
-  const topEstadosBrasil = useMemo(() => {
-    const nomes = new Map(features.map((f) => [f.properties.uf, f.properties.nome]));
-    return Object.entries(DADOS_ESTADOS)
-      .sort((x, y) => y[1].bancada - x[1].bancada)
-      .slice(0, 6)
-      .map(([uf, d]) => ({ uf, nome: nomes.get(uf) ?? uf, bancada: d.bancada, eleitores: d.eleitorado }));
   }, [features]);
 
+  const nomes = useMemo(() => new Map((desenho ?? []).map((e) => [e.uf, e.nome])), [desenho]);
+  const ranking = useMemo(
+    () =>
+      Object.entries(votos)
+        .filter(([uf, v]) => v > 0 && nomes.has(uf))
+        .sort((a, b) => b[1] - a[1]),
+    [votos, nomes],
+  );
+  const maior = ranking[0]?.[1] ?? 1;
+  const semDados = (uf: string) => !!ufsComDados && !ufsComDados.includes(uf);
+
   return (
-    <div className="space-y-4">
-      {/* ── BARRA SUPERIOR DE INTELIGÊNCIA NACIONAL ─────────────────── */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_20px_rgb(0,0,0,0.02)] sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <div className="relative min-w-0 rounded-[20px] border border-tinta-200 bg-white p-4 sm:p-6 xl:col-span-8">
+        <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 border border-blue-200/60 flex items-center gap-1">
-                <Globe2 size={12} /> Camada Nacional · 27 UFs
-              </span>
-              <span className="text-[11px] font-medium text-slate-400">
-                513 Deputados Federais · 81 Senadores
-              </span>
-            </div>
-            <h2 className="mt-1 text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
-              Mapa Político e Eleitoral do Brasil
-            </h2>
-            <p className="text-[12px] text-slate-500">
-              <span className="sm:hidden">Toque em qualquer estado para descer à malha municipal.</span>
-              <span className="hidden sm:inline">Clique em qualquer estado para descer à malha municipal. Passe o cursor para ver os dados geopolíticos.</span>
-            </p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-500">Brasil · por estado</p>
+            <h3 className="mt-1 text-[17px] font-bold tracking-[-0.02em] text-tinta-900">Votos em cada estado</h3>
+            <p className="mt-0.5 text-[12.5px] text-tinta-500">Clique num estado para ver cidade por cidade.</p>
           </div>
-
-          {/* Seletor de Modo de Visualização do Mapa */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 hidden items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 sm:flex">
-              <Layers size={12} /> Visão:
-            </span>
-            <div className="grid w-full grid-cols-3 rounded-xl border border-slate-200 bg-slate-50/80 p-1 text-[11.5px] sm:inline-flex sm:w-auto sm:text-[12px]">
-              <button
-                onClick={() => setModoVisao("regioes")}
-                className={`rounded-lg px-2 py-1.5 font-semibold leading-tight transition sm:px-2.5 sm:py-1 ${
-                  modoVisao === "regioes"
-                    ? "bg-white text-blue-700 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Macrorregiões
-              </button>
-              <button
-                onClick={() => setModoVisao("bancadas")}
-                className={`rounded-lg px-2 py-1.5 font-semibold leading-tight transition sm:px-2.5 sm:py-1 ${
-                  modoVisao === "bancadas"
-                    ? "bg-white text-blue-700 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Bancadas Federais
-              </button>
-              <button
-                onClick={() => setModoVisao("votos")}
-                className={`rounded-lg px-2 py-1.5 font-semibold leading-tight transition sm:px-2.5 sm:py-1 ${
-                  modoVisao === "votos"
-                    ? "bg-white text-blue-700 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Calor de Votos
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Legenda visual elegante */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-[11px]">
-          {modoVisao === "regioes" ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-slate-600 font-medium">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#059669]" /> Norte (7 estados)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#d97706]" /> Nordeste (9 estados)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#7c3aed]" /> Centro-Oeste (3 + DF)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#2563eb]" /> Sudeste (4 estados)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#db2777]" /> Sul (3 estados)
-              </span>
-            </div>
-          ) : modoVisao === "bancadas" ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-slate-600 font-medium">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#1e3a8a]" /> Bancadas Máximas (40+ dep)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#2563eb]" /> Bancadas Grandes (25 a 39)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#60a5fa]" /> Bancadas Médias (15 a 24)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#93c5fd]" /> Bancadas Base (8 a 12)
-              </span>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-slate-600 font-medium">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#1d4ed8]" /> Alta Votação
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#60a5fa]" /> Votação Moderada
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#e2e8f0]" /> Sem Votos
-              </span>
+          {cortes.length > 0 && (
+            <div className="flex items-center gap-1.5 text-[11px] text-tinta-500">
+              menos
+              {RAMPA.map((c) => (
+                <span key={c} className="h-2.5 w-5 rounded-sm" style={{ background: c }} />
+              ))}
+              mais
             </div>
           )}
-
-          <span className="text-slate-400 font-medium">
-            27 UFs · 5.570 Municípios
-          </span>
         </div>
+
+        {!desenho ? (
+          <div className="h-[360px] animate-pulse rounded-2xl bg-tinta-100" />
+        ) : (
+          <div className="relative mx-auto max-w-[600px]">
+            <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Votos por estado">
+              {desenho.map((e) => {
+                const ativo = e.uf === ufAtiva;
+                const v = votos[e.uf] ?? 0;
+                // Estado sem arquivo nesta eleição: cinza e sem clique.
+                const bloqueado = semDados(e.uf);
+                return (
+                  <path
+                    key={e.uf}
+                    d={e.d}
+                    fill={bloqueado || !v ? "var(--tinta-100)" : RAMPA[classe(v)]}
+                    stroke={ativo ? "var(--tinta-900)" : "var(--card)"}
+                    strokeWidth={ativo ? 2.2 : 1.2}
+                    className={bloqueado ? "cursor-not-allowed" : "cursor-pointer transition-opacity hover:opacity-85"}
+                    onClick={() => !bloqueado && onSelecionarUf(e.uf)}
+                    onMouseMove={(ev) => {
+                      const r = (ev.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect();
+                      setTip({ x: ev.clientX - r.left, y: ev.clientY - r.top, uf: e.uf, nome: e.nome });
+                    }}
+                    onMouseLeave={() => setTip(null)}
+                  />
+                );
+              })}
+              <g className="pointer-events-none select-none">
+                {desenho.map((e) => (
+                  <text
+                    key={e.uf}
+                    x={e.cx}
+                    y={e.cy}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    className="text-[10px] font-semibold"
+                    fill={classe(votos[e.uf] ?? 0) >= 2 && (votos[e.uf] ?? 0) > 0 ? "#ffffff" : "#3b3a35"}
+                  >
+                    {e.uf}
+                  </text>
+                ))}
+              </g>
+            </svg>
+            {tip && (
+              <div
+                className="pointer-events-none absolute z-10 rounded-lg bg-tinta-900 px-2.5 py-1.5 text-[11.5px] text-tinta-50 shadow-lg [@media(hover:none)]:hidden"
+                style={{ left: Math.min(tip.x + 12, 420), top: tip.y + 12 }}
+              >
+                <div className="font-bold">{tip.nome}</div>
+                <div className="tabular text-tinta-300">
+                  {fmt(votos[tip.uf] ?? 0)} votos
+                  {total
+                    ? ` · ${(((votos[tip.uf] ?? 0) / total) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% do total`
+                    : ""}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* ── CORPO PRINCIPAL: MAPA CARTOGRÁFICO + PAINEL LATERAL ─────── */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        
-        {/* COLUNA ESQUERDA (65%): O MAPA CARTOGRÁFICO COM AS SIGLAS */}
-        <div className="xl:col-span-8 rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgb(0,0,0,0.02)] relative min-w-0 overflow-hidden flex flex-col items-center justify-center p-3 sm:min-h-[580px]">
-          
-          {carregando && (
-            <div className="flex h-[300px] items-center justify-center text-[13px] text-slate-400 sm:h-[420px]">
-              Carregando mapa cartográfico nacional...
-            </div>
-          )}
-
-          {!carregando && (
-            <div className="relative w-full max-w-[620px]">
-              <svg
-                viewBox={`0 0 ${W} ${H}`}
-                className="block h-auto w-full filter drop-shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
-              >
-                {/* Definições de Gradientes e Filtros */}
-                <defs>
-                  <filter id="map-shadow" x="-5%" y="-5%" width="115%" height="115%">
-                    <feDropShadow dx="0" dy="2" stdDeviation="2" floodOpacity="0.12" />
-                  </filter>
-                </defs>
-
-                {/* Polígonos dos 27 Estados com Contorno Nítido */}
-                <g filter="url(#map-shadow)">
-                  {paths.map((p) => {
-                    const estaAtivo = p.uf === ufAtiva;
-                    const estaHover = p.uf === hoverUf;
-                    // Estado sem arquivo nesta eleição (ex.: o DF não vota para
-                    // prefeito): cinza e sem clique, em vez de abrir tela vazia.
-                    const semDados = !!ufsComDados && !ufsComDados.includes(p.uf);
-                    let fill = p.cor;
-                    if (estaHover && !semDados) fill = "#0f172a"; // Destaque nobre no hover
-                    if (estaAtivo) fill = "#1d4ed8";
-                    if (semDados) fill = "#e2e8f0";
-
-                    return (
-                      <path
-                        key={p.uf}
-                        d={p.d}
-                        fill={fill}
-                        stroke="#ffffff"
-                        strokeWidth={estaAtivo ? 2.5 : estaHover ? 2 : 1}
-                        className={semDados ? "cursor-not-allowed" : "cursor-pointer transition-all duration-200 hover:brightness-105"}
-                        onClick={() => !semDados && onSelecionarUf(p.uf)}
-                        onMouseEnter={() => setHoverUf(p.uf)}
-                        onMouseMove={(e) => {
-                          const r = (
-                            e.currentTarget.ownerSVGElement as SVGSVGElement
-                          ).getBoundingClientRect();
-                          setTip({
-                            x: e.clientX - r.left,
-                            y: e.clientY - r.top,
-                            nome: p.nome,
-                            uf: p.uf,
-                            votos: p.votos,
-                            regiao: p.regiao,
-                            bancada: p.bancada,
-                            eleitorado: p.eleitorado,
-                            municipios: p.municipios,
-                          });
-                        }}
-                        onMouseLeave={() => {
-                          setHoverUf(null);
-                          setTip(null);
-                        }}
-                      />
-                    );
-                  })}
-                </g>
-
-                {/* Siglas dos Estados gravadas no Centroide de cada Polígono */}
-                <g className="pointer-events-none select-none">
-                  {paths.map((p) => (
-                    <text
-                      key={`sigla-${p.uf}`}
-                      x={p.cx}
-                      y={p.cy}
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      className="font-black text-[10px] sm:text-[11px] fill-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)] tracking-wider"
-                    >
-                      {p.uf}
-                    </text>
-                  ))}
-                </g>
-              </svg>
-
-              {/* Tooltip Executivo Flutuante (Glassmorphism Escuro) */}
-              {tip && (
-                <div
-                  className="pointer-events-none absolute z-30 min-w-[210px] [@media(hover:none)]:hidden rounded-xl bg-slate-900/95 p-3 text-[12px] text-white shadow-2xl backdrop-blur-md border border-slate-700/60"
-                  style={{ left: tip.x + 14, top: tip.y - 10 }}
-                >
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                    <div>
-                      <div className="font-extrabold text-[13.5px] leading-tight">
-                        {tip.nome}
-                      </div>
-                      <span className="text-[10.5px] text-slate-400">
-                        Região {tip.regiao}
-                      </span>
-                    </div>
-                    <span className="rounded bg-blue-600 px-1.5 py-0.5 font-mono text-[11px] font-black uppercase text-white shadow-xs">
-                      {tip.uf}
-                    </span>
-                  </div>
-
-                  <div className="mt-2 space-y-1 text-[11.5px]">
-                    <div className="flex items-center justify-between text-slate-300">
-                      <span>Bancada Federal:</span>
-                      <b className="text-white">{tip.bancada} Deputados</b>
-                    </div>
-                    <div className="flex items-center justify-between text-slate-300">
-                      <span>Eleitorado:</span>
-                      <b className="text-white">{tip.eleitorado} eleitores</b>
-                    </div>
-                    <div className="flex items-center justify-between text-slate-300">
-                      <span>Municípios:</span>
-                      <b className="text-white">{tip.municipios} cidades</b>
-                    </div>
-                    {tip.votos > 0 && (
-                      <div className="flex items-center justify-between text-emerald-400 pt-1 border-t border-slate-800/80">
-                        <span>Votos computados:</span>
-                        <b>{tip.votos.toLocaleString("pt-BR")}</b>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-2.5 flex items-center justify-center gap-1 rounded-lg bg-blue-600/30 py-1 text-[10.5px] font-bold text-blue-300 border border-blue-500/30">
-                    <span>Clique para abrir o estado</span>
-                    <ArrowRight size={11} />
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* COLUNA DIREITA (35%): PAINEL DE INTELIGÊNCIA GEOPOLÍTICA */}
-        <div className="min-w-0 xl:col-span-4 space-y-4">
-          
-          {/* Card Resumo do Congresso Nacional */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <h3 className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
-                <Building2 size={15} className="text-blue-600" />
-                Poder Legislativo Nacional
-              </h3>
-              <span className="text-[11px] font-bold text-slate-400 font-mono">513 · 81</span>
-            </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-xl bg-slate-50 p-2.5 border border-slate-100">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Câmara Federal
+      <div className="min-w-0 rounded-[20px] border border-tinta-200 bg-white p-5 xl:col-span-4">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-500">Onde teve mais voto</p>
+        <div className="mt-3 space-y-0.5">
+          {ranking.slice(0, 10).map(([uf, v], i) => (
+            <button
+              key={uf}
+              type="button"
+              onClick={() => onSelecionarUf(uf)}
+              className="group flex w-full flex-col gap-1.5 rounded-xl p-2 text-left transition hover:bg-tinta-50"
+            >
+              <span className="flex min-w-0 items-center justify-between gap-2 text-[13px]">
+                <span className="flex min-w-0 items-center gap-2 font-semibold text-tinta-800">
+                  <span className="tabular w-4 shrink-0 text-[11px] text-tinta-400">{i + 1}</span>
+                  <span className="truncate group-hover:underline">{nomes.get(uf)}</span>
                 </span>
-                <span className="text-lg font-black text-slate-900">513</span>
-                <span className="text-[10.5px] text-slate-500 block">Deputados</span>
-              </div>
-
-              <div className="rounded-xl bg-slate-50 p-2.5 border border-slate-100">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Senado Federal
+                <span className="flex shrink-0 items-center gap-1">
+                  <span className="tabular font-bold text-tinta-900">{fmt(v)}</span>
+                  <ChevronRight size={13} className="text-tinta-300 group-hover:text-tinta-600" />
                 </span>
-                <span className="text-lg font-black text-slate-900">81</span>
-                <span className="text-[10.5px] text-slate-500 block">3 por Estado</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Ranking dos Maiores Colégios Eleitorais com Botão Clicável */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
-            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div>
-                <h3 className="text-[13px] font-bold text-slate-900">
-                  Maiores Forças Eleitorais
-                </h3>
-                <p className="text-[11px] text-slate-400">
-                  Os 6 maiores colégios eleitorais do país
-                </p>
-              </div>
-              <span className="text-[11px] font-medium text-blue-600 font-bold">Top 6</span>
-            </div>
-
-            <div className="space-y-2">
-              {topEstadosBrasil.map((item) => (
-                <button
-                  key={item.uf}
-                  onClick={() => onSelecionarUf(item.uf)}
-                  className="group flex w-full items-center justify-between rounded-xl border border-slate-100 p-2.5 text-left transition hover:border-blue-200 hover:bg-blue-50/40"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 font-mono text-[11px] font-bold text-slate-700 group-hover:bg-blue-600 group-hover:text-white transition">
-                      {item.uf}
-                    </span>
-                    <div>
-                      <span className="block font-semibold text-[12.5px] text-slate-900 group-hover:text-blue-700">
-                        {item.nome}
-                      </span>
-                      <span className="block text-[11px] text-slate-400">
-                        {item.eleitores} eleitores
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700 group-hover:bg-blue-100 group-hover:text-blue-800">
-                      {item.bancada} dep.
-                    </span>
-                    <ChevronRight size={14} className="text-slate-300 group-hover:text-blue-600 transition" />
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Dica de Ação Rápida */}
-          <div className="rounded-xl border border-blue-200/60 bg-blue-50/50 p-3.5 text-[11.5px] text-blue-900 flex items-start gap-2.5">
-            <Sparkles size={16} className="text-blue-600 shrink-0 mt-0.5" />
-            <p className="leading-relaxed">
-              <b>Navegação Instantânea:</b> Tocando ou clicando em qualquer estado do mapa ou da lista, o painel abre na hora a malha completa com todos os municípios e o raio-x daquele estado.
-            </p>
-          </div>
-
+              </span>
+              <span className="block h-1.5 overflow-hidden rounded-full bg-tinta-100">
+                <span className="block h-full rounded-full bg-tema" style={{ width: `${(v / maior) * 100}%` }} />
+              </span>
+            </button>
+          ))}
+          {!ranking.length && <p className="text-[12.5px] text-tinta-500">Sem votos por estado nesta eleição.</p>}
         </div>
       </div>
     </div>

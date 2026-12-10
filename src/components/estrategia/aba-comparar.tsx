@@ -72,7 +72,7 @@ export function AbaComparar({ raioX, ufMapa }: { raioX: RaioXCandidato; ufMapa: 
               <button
                 key={x}
                 onClick={() => setAno(x)}
-                className={`rounded-lg px-3 py-1.5 font-bold transition ${ano === x ? "bg-white text-blue-700 shadow-sm" : "text-tinta-600"}`}
+                className={`rounded-lg px-3 py-1.5 font-bold transition ${ano === x ? "bg-tinta-800 text-white" : "text-tinta-600"}`}
               >
                 {x}
               </button>
@@ -210,7 +210,7 @@ function Comparacao({ a, b, uf }: { a: RaioXCandidato; b: RaioXCandidato; uf: st
             teve voto; no sentido contrário, <b>{pct(dados.sobreposicaoB, 0)}</b>.
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-            <Lista titulo={`Mais forte: ${a.candidato.nome_urna}`} tom="text-blue-700" linhas={dados.fortesA.map((l) => ({ m: l.municipio, x: l.a, y: l.b }))} />
+            <Lista titulo={`Mais forte: ${a.candidato.nome_urna}`} tom="text-tema" linhas={dados.fortesA.map((l) => ({ m: l.municipio, x: l.a, y: l.b }))} />
             <Lista titulo={`Mais forte: ${b.candidato.nome_urna}`} tom="text-amber-700" linhas={dados.fortesB.map((l) => ({ m: l.municipio, x: l.a, y: l.b }))} />
           </div>
         </div>

@@ -11,7 +11,7 @@ import { Check, Moon, Palette, Sun } from "lucide-react";
 //
 // ── MODO ESCURO E CLARO (identidade ManuFlow, 20/10/2026) ────────────────────
 //
-// Escuro com vidro é o padrão; claro com menu preto é a alternativa. O modo
+// Claro (papel e petróleo, 10/12/2026) é o padrão; escuro com vidro é a alternativa. O modo
 // substituiu a antiga opção "Fundo do menu" (grafite/preto/claro): cada modo
 // já traz o menu que combina com ele, e menu claro em cima de conteúdo escuro
 // não era uma combinação que alguém deveria precisar evitar sozinho.
@@ -22,18 +22,19 @@ import { Check, Moon, Palette, Sun } from "lucide-react";
 // A cor de destaque: o que se clica e o que está selecionado. Nada mais.
 // A primeira é a da marca e é o padrão.
 export const CORES = [
-  { id: "marca", nome: "Azul ManuFlow", hex: "#3B6CFF" },
+  { id: "marca", nome: "Petróleo", hex: "#004243" },
+  { id: "ardosia", nome: "Ardósia", hex: "#24394C" },
+  { id: "azul", nome: "Azul", hex: "#3B6CFF" },
   { id: "violeta", nome: "Violeta", hex: "#7C5CFF" },
   { id: "esmeralda", nome: "Esmeralda", hex: "#0F9F5B" },
   { id: "rosa", nome: "Rosa", hex: "#DB2777" },
   { id: "ambar", nome: "Âmbar", hex: "#D97706" },
   { id: "ciano", nome: "Ciano", hex: "#0891B2" },
   { id: "laranja", nome: "Laranja", hex: "#EA580C" },
-  { id: "grafite", nome: "Grafite", hex: "#52535C" },
 ] as const;
 
-const CHAVE_COR = "pie_tema_cor";
-const CHAVE_MODO = "pie_tema_modo";
+const CHAVE_COR = "mf_tema_cor";
+const CHAVE_MODO = "mf_tema_modo";
 
 export type Modo = "escuro" | "claro";
 
@@ -46,14 +47,14 @@ export function aplicarTema(hex: string, modo: Modo) {
 export function SeletorTema({ recolhido = false }: { recolhido?: boolean }) {
   const [aberto, setAberto] = useState(false);
   const [cor, setCor] = useState<string>(CORES[0].hex);
-  const [modo, setModo] = useState<Modo>("escuro");
+  const [modo, setModo] = useState<Modo>("claro");
   const caixa = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
       const c = localStorage.getItem(CHAVE_COR);
       if (c) setCor(c);
-      setModo(localStorage.getItem(CHAVE_MODO) === "claro" ? "claro" : "escuro");
+      setModo(localStorage.getItem(CHAVE_MODO) === "escuro" ? "escuro" : "claro");
     } catch {
       /* navegador sem armazenamento: fica no padrão */
     }
@@ -126,8 +127,8 @@ export function SeletorTema({ recolhido = false }: { recolhido?: boolean }) {
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             {(
               [
+                { id: "claro", nome: "Claro", Icone: Sun, amostra: "linear-gradient(90deg,#e4e1da 0 30%,#f3f1ec 30%)" },
                 { id: "escuro", nome: "Escuro", Icone: Moon, amostra: "linear-gradient(135deg,#080b14,#1a2240)" },
-                { id: "claro", nome: "Claro", Icone: Sun, amostra: "linear-gradient(90deg,#0b0d12 0 30%,#f6f4f0 30%)" },
               ] as const
             ).map((m) => (
               <button

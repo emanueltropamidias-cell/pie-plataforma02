@@ -59,7 +59,7 @@ export default async function AppLayout({
   return (
     <div className="area-app fundo-app flex h-dvh bg-tinta-50">
       <AppSidebar userEmail={user.email} papel={perfil?.role ?? undefined} />
-      <main className="h-dvh min-w-0 flex-1 overflow-y-auto pt-14 md:pt-0">
+      <main className="folha-app h-dvh min-w-0 flex-1 overflow-y-auto pt-14 md:pt-0">
         {children}
       </main>
     </div>

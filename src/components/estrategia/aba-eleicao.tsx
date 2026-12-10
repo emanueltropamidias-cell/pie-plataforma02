@@ -129,7 +129,7 @@ function Proporcional({ raioX, onEscolher }: { raioX: RaioXCandidato; onEscolher
               {q.agremiacoes.map((a) => {
                 const minha = a.nome === q.chapa.nome;
                 return (
-                  <tr key={a.nome} className={`border-b border-tinta-100 ${minha ? "bg-blue-50" : ""}`}>
+                  <tr key={a.nome} className={`border-b border-tinta-100 ${minha ? "bg-tinta-100" : ""}`}>
                     <td className="py-2 pr-2">
                       <span className="block font-semibold text-tinta-800">{a.nome}</span>
                       {a.partidos.length > 1 && <span className="block text-[10.5px] text-tinta-500">{a.partidos.join(", ")}</span>}
@@ -266,7 +266,7 @@ function Simulador({ q }: { q: Quociente }) {
                 onClick={() => alternar(a.nome)}
                 aria-pressed={marcado}
                 className={`rounded-lg border px-2.5 py-1 text-[11.5px] font-semibold transition ${
-                  marcado ? "border-blue-300 bg-blue-50 text-blue-700" : "border-tinta-200 text-tinta-700 hover:bg-tinta-50"
+                  marcado ? "border-tema bg-tinta-100 text-tema" : "border-tinta-200 text-tinta-700 hover:bg-tinta-50"
                 }`}
               >
                 {a.nome} <span className="font-normal text-tinta-500">({a.cadeiras})</span>
@@ -290,7 +290,7 @@ function Simulador({ q }: { q: Quociente }) {
               {resultado.linhas.map((l) => {
                 const dif = l.simulado - l.oficial;
                 return (
-                  <tr key={l.nome} className={`border-b border-tinta-100 ${l.nome.includes(" + ") ? "bg-blue-50" : ""}`}>
+                  <tr key={l.nome} className={`border-b border-tinta-100 ${l.nome.includes(" + ") ? "bg-tinta-100" : ""}`}>
                     <td className="py-2 pr-2 font-semibold text-tinta-800">{l.nome}</td>
                     <td className="tabular py-2 pr-2 text-right text-tinta-600">{fmt(l.votos)}</td>
                     <td className="tabular py-2 pr-2 text-right text-tinta-700">{l.oficial}</td>
@@ -368,7 +368,7 @@ function Majoritaria({ raioX, onEscolher, ufMapa }: { raioX: RaioXCandidato; onE
           <button
             key={x.id}
             onClick={() => onEscolher(x)}
-            className={`flex w-full min-w-0 items-center gap-3 rounded-xl p-2 text-left transition hover:bg-tinta-50 ${x.id === c.id ? "bg-blue-50" : ""}`}
+            className={`flex w-full min-w-0 items-center gap-3 rounded-xl p-2 text-left transition hover:bg-tinta-50 ${x.id === c.id ? "bg-tinta-100" : ""}`}
           >
             <span className="tabular w-5 shrink-0 text-[11px] font-bold text-tinta-400">{i + 1}</span>
             <FotoUrna src={x.foto_url} nome={x.nome_urna} tamanho={40} />

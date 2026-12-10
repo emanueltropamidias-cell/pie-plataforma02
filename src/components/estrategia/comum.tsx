@@ -85,14 +85,14 @@ export function useExtra<T>(candidatoId: number, extra: string) {
 export function Titulo({ icone, sobre, titulo, nota }: { icone?: ReactNode; sobre: string; titulo: string; nota?: ReactNode }) {
   return (
     <div className="mb-3 border-b border-tinta-100 pb-3">
-      <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-tema">
+      <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-500">
         {icone}
         {sobre}
       </span>
-      <h2 className="text-[15px] font-extrabold text-tinta-900 sm:text-base">{titulo}</h2>
+      <h2 className="mt-1 text-[17px] font-bold tracking-[-0.02em] text-tinta-900">{titulo}</h2>
       {nota && <p className="mt-0.5 text-[12px] text-tinta-500">{nota}</p>}
     </div>
   );
 }
 
-export const CAIXA = "min-w-0 rounded-2xl border border-tinta-200 bg-white p-4 shadow-[0_1px_2px_rgba(22,32,46,0.04)] sm:p-5";
+export const CAIXA = "min-w-0 rounded-[20px] border border-tinta-200 bg-white p-5 sm:p-6";

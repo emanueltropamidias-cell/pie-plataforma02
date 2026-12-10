@@ -1,7 +1,5 @@
 import { candidaturaInicial, cobertura as lerCobertura, raioX as raioXDoArquivo } from "@/lib/eleicao-arquivos";
 import { PainelEstrategiaEleitoral } from "@/components/estrategia/painel-estrategia-eleitoral";
-import Link from "next/link";
-import { AtSign } from "lucide-react";
 
 // Central de Estratégia e Inteligência Eleitoral.
 //
@@ -40,17 +38,7 @@ export default async function CentralEstrategia({
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-3 py-4 sm:px-8 sm:py-8">
-      {/* Redes sociais dos políticos (Dossiê do mandato, 22/11/2026). */}
-      <div className="mb-3 flex justify-end">
-        <Link
-          href="/estrategia/redes"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-tinta-200 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-tinta-700 transition-colors hover:border-tinta-300 hover:text-tema"
-        >
-          <AtSign size={14} /> Redes sociais dos deputados
-        </Link>
-      </div>
-
+    <div className="mx-auto max-w-[1360px] px-4 py-5 sm:px-8 sm:py-9">
       {/* ── PAINEL VISUAL DE DADOS ELEITORAIS E MAPA DE CALOR ──────── */}
       <div>
         {raioX ? (
@@ -60,7 +48,7 @@ export default async function CentralEstrategia({
             abaInicial={params.aba}
           />
         ) : (
-          <div className="rounded-2xl border border-tinta-200 bg-white p-8 text-center text-tinta-500">
+          <div className="rounded-[20px] border border-tinta-200 bg-white p-8 text-center text-tinta-500">
             Carregando dados eleitorais...
           </div>
         )}

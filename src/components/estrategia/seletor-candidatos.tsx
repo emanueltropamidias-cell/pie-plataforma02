@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Download, Search, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ondeDisputa } from "@/lib/eleicao";
@@ -89,6 +89,7 @@ export function SeletorCandidatos({
   idAtual,
   onEscolher,
   onOpcoes,
+  filtros,
 }: {
   ano: number;
   uf: string;
@@ -100,6 +101,8 @@ export function SeletorCandidatos({
   onEscolher: (c: CandidatoBusca) => void;
   /** Cargos e partidos que existem neste estado e eleição — alimentam os filtros. */
   onOpcoes?: (o: { cargos: Lista["cargos"]; partidos: Lista["partidos"]; resultados: ContagemResultados }) => void;
+  /** Filtros de partido e resultado, que moram junto da lista (10/12/2026). */
+  filtros?: ReactNode;
 }) {
   const [aberto, setAberto] = useState(false);
   const [q, setQ] = useState("");
@@ -164,11 +167,11 @@ export function SeletorCandidatos({
   const visiveis = aberto ? candidatos : candidatos.slice(0, 8);
 
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_20px_rgb(0,0,0,0.02)] sm:p-5">
+    <section className="rounded-[20px] border border-tinta-200 bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-600">
-            <Users size={13} /> Escolher candidato
+          <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-500">
+            <Users size={13} /> Todos os candidatos
           </span>
           <h2 className="text-[15px] font-extrabold text-slate-900 sm:text-base">
             {carregando ? "Carregando…" : `${total.toLocaleString("pt-BR")} candidatos`}{" "}
@@ -180,14 +183,15 @@ export function SeletorCandidatos({
             </span>
           </h2>
         </div>
-        <div className="flex w-full items-center gap-2 sm:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          {filtros}
           <div className="relative w-full sm:w-64">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Filtrar por nome, número ou cidade"
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-8 pr-3 text-[12.5px] outline-none transition focus:border-blue-500 focus:bg-white sm:h-9"
+              className="h-10 w-full rounded-full border border-tinta-200 bg-tinta-50 pl-8 pr-3 text-[12.5px] outline-none transition focus:border-tema focus:bg-white sm:h-9"
             />
           </div>
           {/* A lista inteira com os filtros da tela, não só a página carregada. */}
@@ -227,15 +231,15 @@ export function SeletorCandidatos({
             <button
               key={c.id}
               onClick={() => onEscolher(c)}
-              className={`${!aberto && i >= 4 ? "max-sm:hidden " : ""}flex min-w-0 items-center gap-3 rounded-xl border p-2.5 text-left transition ${
-                ativo ? "border-blue-500 bg-blue-50/60" : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+              className={`${!aberto && i >= 4 ? "max-sm:hidden " : ""}flex min-w-0 items-center gap-3 rounded-2xl border p-2.5 text-left transition ${
+                ativo ? "border-tema bg-tinta-50" : "border-tinta-200 hover:border-tinta-300 hover:bg-tinta-50"
               }`}
             >
               <FotoUrna src={c.foto_url} nome={c.nome_urna} tamanho={60} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
                   <span className="truncate text-[12.5px] font-bold text-slate-900">{c.nome_urna}</span>
-                  {ativo && <Check size={13} className="shrink-0 text-blue-600" />}
+                  {ativo && <Check size={13} className="shrink-0 text-tema" />}
                 </span>
                 <span className="block truncate text-[11px] text-slate-500">
                   {c.partido_sigla} · {c.numero} · {c.cargo.toLowerCase()}
@@ -290,7 +294,7 @@ export function SeletorCandidatos({
           {aberto && candidatos.length < total && (
             <button
               onClick={maisCandidatos}
-              className="rounded-xl bg-blue-600 px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-blue-700"
+              className="rounded-full bg-tinta-800 px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:opacity-90"
             >
               Carregar mais ({(total - candidatos.length).toLocaleString("pt-BR")} restantes)
             </button>

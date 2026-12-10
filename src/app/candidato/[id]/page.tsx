@@ -144,7 +144,7 @@ export default async function PaginaCandidato({ params }: Params) {
                     <li key={t.id}>
                       <Link
                         href={`/candidato/${t.id}`}
-                        className={`flex min-w-0 items-center gap-3 rounded-xl border p-2.5 text-[12.5px] transition hover:bg-tinta-50 ${t.id === c.id ? "border-blue-300 bg-blue-50" : "border-tinta-200"}`}
+                        className={`flex min-w-0 items-center gap-3 rounded-xl border p-2.5 text-[12.5px] transition hover:bg-tinta-50 ${t.id === c.id ? "border-tema bg-tinta-100" : "border-tinta-200"}`}
                       >
                         <span className="tabular w-10 shrink-0 font-bold">{t.ano}</span>
                         <span className="min-w-0 flex-1 truncate">

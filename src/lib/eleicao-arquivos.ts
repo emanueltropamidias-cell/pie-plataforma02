@@ -307,7 +307,9 @@ export async function listarCandidatos(o: {
   const fonte = o.cargo === "PRESIDENTE" && geral ? "BR" : o.uf;
   const indice = (await lerIndice(o.ano, fonte)) ?? [];
   const fotos = await ufsComFoto(o.ano);
-  const primeiroTurno = indice.filter((l) => l[1] === 1);
+  // Vice e suplente ficam fora: não têm voto próprio (vai para o titular) e
+  // dobravam a contagem — "28 candidatos a presidente" em 2026, com 14 vices.
+  const primeiroTurno = indice.filter((l) => l[1] === 1 && !SEM_VOTO_PROPRIO.test(l[2]));
   const doCargo = primeiroTurno.filter((l) => !o.cargo || l[2] === o.cargo);
   const contar = (ls: LinhaIndice[], i: number) => {
     const m = new Map<string, number>();
@@ -324,7 +326,7 @@ export async function listarCandidatos(o: {
   const porPagina = o.porPagina ?? 48;
   const pagina = Math.max(0, o.pagina ?? 0);
   // Cargos do estado + presidente (do índice nacional) na eleição geral.
-  const doEstado = fonte === o.uf ? primeiroTurno : ((await lerIndice(o.ano, o.uf)) ?? []).filter((l) => l[1] === 1);
+  const doEstado = fonte === o.uf ? primeiroTurno : ((await lerIndice(o.ano, o.uf)) ?? []).filter((l) => l[1] === 1 && !SEM_VOTO_PROPRIO.test(l[2]));
   const cargos = contar(doEstado.filter((l) => l[9] > 0), 2);
   if (geral && o.uf !== "BR" && !cargos.some((c) => c.valor === "PRESIDENTE")) {
     const br = ((await lerIndice(o.ano, "BR")) ?? []).filter((l) => l[1] === 1 && l[2] === "PRESIDENTE" && l[9] > 0);
@@ -818,3 +820,68 @@ export async function partidoNoEstado(ano: number, uf: string, cargo: string, tu
       .sort((a, b) => b.votos - a.votos),
   };
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// O RESULTADO DA DISPUTA (10/12/2026)
+//
+// O que a tela de Dados Eleitorais abre antes de qualquer candidato: quem
+// ganhou, por quanto, e onde cada um venceu. Só para cargo majoritário
+// (presidente, governador, senador, prefeito) — no proporcional o resultado é
+// o quociente, que já tem aba própria.
+//
+// O mapa compara os finalistas: os dois do 2º turno, ou os quatro mais votados
+// quando a disputa acabou no 1º. Quinto colocado não vence em lugar nenhum de
+// estado ou país inteiro na prática, e cada finalista é um arquivo a mais.
+// ════════════════════════════════════════════════════════════════════════════
+
+const CARGOS_MAJORITARIOS = new Set(["PRESIDENTE", "GOVERNADOR", "SENADOR", "PREFEITO"]);
+
+export async function resumoDisputa(id: number) {
+  const achado = await linhaPorId(id);
+  if (!achado) return null;
+  const { ano, uf, l, indice } = achado;
+  if (!CARGOS_MAJORITARIOS.has(l[2])) return null;
+  const ue = l[11] ?? uf;
+  const daDisputa = (turno: number) =>
+    indice
+      .filter((x) => x[1] === turno && x[2] === l[2] && (x[11] ?? uf) === ue)
+      .sort((a, b) => b[9] - a[9]);
+  const t1 = daDisputa(1);
+  const t2 = daDisputa(2).filter((x) => x[9] > 0);
+  const fotos = await ufsComFoto(ano);
+  const somar = (ls: LinhaIndice[]) => ls.reduce((s, x) => s + x[9], 0);
+
+  // Onde cada finalista venceu: estado (presidente) ou município (o resto).
+  // Prefeito é uma cidade só: não há mapa.
+  const finalistas = t2.length ? t2 : t1.filter((x) => x[9] > 0).slice(0, 4);
+  let regioes: { nivel: "uf" | "municipio"; uf: string; votos: Record<string, number[]> } | null = null;
+  if (!MUNICIPAIS.has(l[2]) && finalistas.length >= 2) {
+    const arquivos = await Promise.all(finalistas.map((x) => votosDe(ano, uf, x)));
+    const nivel = uf === "BR" ? "uf" : "municipio";
+    const votos: Record<string, number[]> = {};
+    arquivos.forEach((a, i) => {
+      const fonte = nivel === "uf" ? (a?.votos ?? {}) : { [uf]: a?.votos[uf] ?? {} };
+      for (const [u, porMun] of Object.entries(fonte))
+        for (const [m, v] of Object.entries(porMun)) {
+          const k = nivel === "uf" ? u : m;
+          (votos[k] ??= finalistas.map(() => 0))[i] += v;
+        }
+    });
+    regioes = { nivel, uf, votos };
+  }
+
+  return {
+    ano,
+    uf,
+    cargo: l[2],
+    unidade: l[8],
+    primeiro: t1.map((x) => paraCandidato(ano, uf, x, fotos, indice)),
+    segundo: t2.map((x) => paraCandidato(ano, uf, x, fotos, indice)),
+    validos: { primeiro: somar(t1), segundo: somar(t2) },
+    /** Ids dos finalistas, na ordem das colunas de `regioes.votos`. */
+    finalistas: finalistas.map((x) => codificarId(ano, uf, x[0])),
+    regioes,
+  };
+}
+
+export type ResumoDisputa = NonNullable<Awaited<ReturnType<typeof resumoDisputa>>>;

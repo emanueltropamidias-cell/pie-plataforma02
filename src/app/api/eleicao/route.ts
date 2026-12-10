@@ -17,8 +17,7 @@ import {
   partidoNoEstado,
   perfilDoEleitorado,
   quocienteDe,
-  trajetoriaDe,
-} from "@/lib/eleicao-arquivos";
+  trajetoriaDe, resumoDisputa } from "@/lib/eleicao-arquivos";
 
 // ============================================================================
 // API DE DADOS ELEITORAIS (TSE, BRASIL INTEIRO)
@@ -63,6 +62,11 @@ export async function GET(request: Request) {
     const leitor = { quociente: quocienteDe, contas: contasDe, trajetoria: trajetoriaDe, ficha: fichaDe }[extra];
     if (!leitor) return NextResponse.json({ erro: "extra desconhecido" }, { status: 400 });
     return NextResponse.json({ dados: await leitor(id) });
+  }
+
+  // O resultado da disputa do candidato: vencedor, turnos e mapa.
+  if (Number.isFinite(id) && sp.get("disputa") === "1") {
+    return NextResponse.json({ dados: await resumoDisputa(id) });
   }
 
   // Um partido num cargo do estado: votos por cidade e ranking dos partidos.

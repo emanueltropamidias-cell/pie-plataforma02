@@ -1,25 +1,16 @@
 "use client";
 
-import { useState, useEffect, useTransition, type ReactNode } from "react";
+import { useState, useEffect, useRef, useTransition } from "react";
 import Link from "next/link";
 import {
   Search,
   Check,
-  MapPin,
-  Building2,
-  Globe2,
-  ChevronRight,
-  TrendingUp,
-  Award,
-  Users2,
-  Compass,
   Sparkles,
   Map as IconeMapa,
   Scale,
   GitCompare,
   History,
   Wallet,
-  Percent,
   ExternalLink,
   Download,
   Flag,
@@ -40,6 +31,7 @@ import { nomeDeArquivo, planilha } from "@/lib/planilha";
 import { UF_INICIAL } from "@/lib/site";
 import UFS from "@/lib/ufs.json";
 import APELIDOS_MUNICIPIOS from "@/lib/municipios-apelidos.json";
+import { ResumoDisputaEleicao } from "@/components/estrategia/resumo-disputa";
 import { FotoUrna, ROTULO_RESULTADO, SeletorCandidatos, type ContagemResultados } from "@/components/estrategia/seletor-candidatos";
 
 // Central de Estratégia: os dados do TSE de 2022, 2024 e 2026, Brasil inteiro.
@@ -98,7 +90,7 @@ const MUNICIPAIS = new Set(["PREFEITO", "VEREADOR"]);
 type Aba = "mapa" | "eleicao" | "partido" | "comparar" | "trajetoria" | "gastos" | "perguntar";
 
 const ABAS: { id: Aba; rotulo: string; icone: typeof IconeMapa }[] = [
-  { id: "mapa", rotulo: "Mapa", icone: IconeMapa },
+  { id: "mapa", rotulo: "Votos", icone: IconeMapa },
   { id: "eleicao", rotulo: "Eleição", icone: Scale },
   { id: "partido", rotulo: "Partido", icone: Flag },
   { id: "comparar", rotulo: "Comparar", icone: GitCompare },
@@ -113,8 +105,16 @@ const MEDIDAS: { id: MedidaMapa; rotulo: string }[] = [
   { id: "validos", rotulo: "% válidos" },
 ];
 
-const SELECT =
-  "h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-[12px] font-semibold text-slate-700 outline-none transition hover:border-slate-300 focus:border-blue-500 sm:h-9 sm:w-auto";
+// Seletor sem moldura, dentro da pílula de filtros ("em Bahia", "para Governador").
+const SELECT = "h-10 min-w-0 flex-1 cursor-pointer bg-transparent text-[12.5px] font-semibold text-tinta-900 outline-none sm:h-9 sm:flex-none";
+const SELECT_LISTA =
+  "h-10 min-w-0 flex-1 rounded-full border border-tinta-200 bg-white px-3 text-[12.5px] font-semibold text-tinta-700 outline-none transition hover:border-tinta-300 focus:border-tema sm:h-9 sm:flex-none";
+
+// "Eleições na Bahia", "no Rio de Janeiro", "em São Paulo".
+const PREPOSICAO: Record<string, string> = Object.fromEntries([
+  ...["BA", "PB"].map((u) => [u, "na"]),
+  ...["BR", "AC", "AP", "AM", "CE", "DF", "ES", "MA", "MT", "MS", "PA", "PR", "PI", "RJ", "RN", "RS", "TO"].map((u) => [u, "no"]),
+]);
 
 export function PainelEstrategiaEleitoral({
   candidatoInicial,
@@ -127,6 +127,8 @@ export function PainelEstrategiaEleitoral({
   abaInicial?: string;
 }) {
   const [raioX, setRaioX] = useState<RaioXCandidato>(candidatoInicial);
+  // Escolher alguém no resumo da disputa leva a tela até o candidato.
+  const refCandidato = useRef<HTMLElement>(null);
 
   // Filtros
   const [anoFiltro, setAnoFiltro] = useState<number>(raioX.candidato.ano || 2022);
@@ -230,6 +232,7 @@ export function PainelEstrategiaEleitoral({
       if (cand.uf === "BR" && ufFiltro !== "BR") p.set("uf", ufFiltro);
       const res = await fetch(`/api/eleicao?${p}`);
       abrirRaioX(await res.json(), undefined, cand.uf === "BR" ? ufFiltro : undefined);
+      refCandidato.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
       console.error("Erro ao carregar raio-x do candidato:", err);
     }
@@ -383,154 +386,55 @@ export function PainelEstrategiaEleitoral({
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
+  // A disputa do candidato aberto (majoritário): o resumo só recarrega quando
+  // ela muda, não a cada candidato escolhido dentro dela.
+  const majoritario = !CARGOS_PROPORCIONAIS.has(c.cargo);
+  const chaveDisputa = `${c.ano}|${c.uf}|${c.cargo}|${c.nm_ue}`;
+  const nomeLugar = ufFiltro === "BR" ? "Brasil" : (UFS.find((u) => u.uf === ufFiltro)?.nome ?? ufFiltro);
+
   return (
     <div className="space-y-5">
-      {/* ── 1. CABEÇALHO: CANDIDATO + FILTROS ──────────────────────────── */}
-      <header className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_20px_rgb(0,0,0,0.02)] sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <FotoUrna
-              key={c.id}
-              src={fotoDoCandidato(c)}
-              nome={c.nome_urna}
-              tamanho={88}
-              className="border-2 shadow-sm"
-            />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="rounded-md border border-blue-200/60 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
-                  {c.partido_sigla} · {c.numero}
-                </span>
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                  {c.cargo} · {ondeDisputa(c)}
-                </span>
-                <SeloResultado situacao={c.situacao} segundo={c.segundo_turno} />
-              </div>
-              <h1 className="mt-1 break-words text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
-                {c.nome_urna}
-              </h1>
-              <p className="text-[12px] text-slate-500">
-                Eleição {c.ano}
-                {c.turno === 2 ? " · 2º turno" : ""} ·{" "}
-                <b className="font-semibold text-slate-800">{fmt(c.total_votos)}</b> votos válidos
-                {c.uf === "BR" ? " no Brasil" : ""}
-                {c.segundo_turno && (
-                  <>
-                    {" "}no 1º turno e <b className="font-semibold text-slate-800">{fmt(c.segundo_turno.votos)}</b> no 2º
-                  </>
-                )}
-                {pctValidos !== null && c.uf !== "BR" && <> · <b className="font-semibold text-slate-800">{pct(pctValidos)}</b> dos válidos</>}
-                {" · "}
-                <Link href={`/candidato/${c.id}`} target="_blank" className="inline-flex items-center gap-0.5 font-semibold text-blue-700 hover:underline">
-                  página pública <ExternalLink size={11} />
-                </Link>
-              </p>
-              {/* Troca de turno. O id do 1º turno é o do 2º menos um (o turno é o
-                  último dígito — src/lib/eleicao-arquivos.ts, codificarId). */}
-              {(c.segundo_turno || c.turno === 2) && (
-                <div className="mt-2 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Turno">
-                  {[1, 2].map((t) => {
-                    const ativo = c.turno === t;
-                    const alvo = t === 1 ? (c.turno === 2 ? c.id - 1 : c.id) : (c.segundo_turno?.id ?? c.id);
-                    return (
-                      <button
-                        key={t}
-                        type="button"
-                        aria-pressed={ativo}
-                        disabled={ativo}
-                        onClick={() => selecionarCandidato({ ...c, id: alvo })}
-                        className={`rounded-md px-3 py-1 text-[12px] font-semibold transition-colors ${
-                          ativo ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"
-                        }`}
-                      >
-                        {t}º turno
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+      {/* ── 1. TÍTULO E FILTROS ─────────────────────────────────────────── */}
+      <header className="flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-tinta-500">Dados eleitorais · fonte TSE</p>
+          <h1 className="mt-1.5 text-[32px] font-bold leading-[1.05] tracking-[-0.035em] text-tinta-900 sm:text-[40px]">
+            Eleições {PREPOSICAO[ufFiltro] ?? "em"} {nomeLugar}
+          </h1>
+        </div>
+
+        {/* No celular cada controle ocupa a linha inteira: lado a lado, os 16px
+            que o celular força nos campos cortavam o texto dos seletores. */}
+        <div className="grid grid-cols-1 gap-1.5 rounded-[18px] border border-tinta-200 bg-white p-1.5 sm:flex sm:w-fit sm:flex-wrap sm:items-center sm:rounded-full">
+          <div className="grid grid-cols-3 gap-0.5 rounded-full bg-tinta-50 p-0.5 sm:inline-flex" role="group" aria-label="Ano da eleição">
+            {ANOS.map((ano) => (
+              <button
+                key={ano}
+                type="button"
+                aria-pressed={anoFiltro === ano}
+                onClick={() => trocarEleicao(ano, "TODOS")}
+                className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors ${
+                  anoFiltro === ano ? "bg-tema text-white" : "text-tinta-500 hover:text-tinta-900"
+                }`}
+              >
+                {ano}
+              </button>
+            ))}
           </div>
 
-          {/* Controles de navegação, filtros e busca.
-              No celular cada controle ocupa a linha inteira: soltos em
-              flex-wrap, cada um ficava do tamanho do próprio texto e a pilha
-              parecia montada ao acaso; lado a lado, o 16px que o celular
-              força nos campos cortava "Todos os cargos" no meio. */}
-          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
-            <div className="flex min-w-0 items-center overflow-x-auto rounded-xl border border-slate-200 bg-slate-50/80 p-1 text-[12px] sm:inline-flex">
-              <button
-                onClick={() => {
-                  setCamada("brasil");
-                  setMunicipioSelecionado(null);
-                  setAba("mapa");
-                }}
-                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold transition sm:py-1 ${
-                  camada === "brasil" && aba === "mapa" ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Globe2 size={13} />
-                Brasil
-              </button>
-              <ChevronRight size={13} className="shrink-0 text-slate-300" />
-              <button
-                onClick={() => {
-                  setCamada("estado");
-                  setMunicipioSelecionado(null);
-                  setAba("mapa");
-                }}
-                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold transition sm:py-1 ${
-                  camada === "estado" && aba === "mapa" ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <MapPin size={13} />
-                {ufMapa}
-              </button>
-              {municipioSelecionado && (
-                <>
-                  <ChevronRight size={13} className="shrink-0 text-slate-300" />
-                  <button
-                    onClick={() => {
-                      setCamada("municipio");
-                      setAba("mapa");
-                    }}
-                    className={`flex min-w-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold transition sm:py-1 ${
-                      camada === "municipio" && aba === "mapa" ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    <Building2 size={13} className="shrink-0" />
-                    <span className="truncate">{municipioSelecionado}</span>
-                  </button>
-                </>
-              )}
-            </div>
-
-            <div className="grid grid-cols-3 rounded-xl border border-slate-200 bg-slate-50/80 p-1 text-[12px] sm:inline-flex">
-              {ANOS.map((ano) => (
-                <button
-                  key={ano}
-                  onClick={() => trocarEleicao(ano, "TODOS")}
-                  className={`flex items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition sm:py-1 ${
-                    anoFiltro === ano
-                      ? ano === 2026
-                        ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm"
-                        : "bg-blue-600 text-white shadow-sm"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  {ano}
-                </button>
-              ))}
-            </div>
-
+          <label className="flex min-w-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] text-tinta-500">
+            em
             <select value={ufFiltro} onChange={(e) => transitarParaEstado(e.target.value)} className={SELECT}>
               {ESTADOS_BR.map((e) => (
                 <option key={e.uf} value={e.uf}>
-                  {e.nome} {e.uf !== "BR" ? `(${e.uf})` : ""}
+                  {e.uf === "BR" ? "Brasil" : e.nome}
                 </option>
               ))}
             </select>
+          </label>
 
+          <label className="flex min-w-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] text-tinta-500">
+            para
             <select
               value={cargosDaTela.some((o) => o.valor === cargoFiltro) ? cargoFiltro : "TODOS"}
               onChange={(e) => trocarEleicao(anoFiltro, e.target.value)}
@@ -542,82 +446,308 @@ export function PainelEstrategiaEleitoral({
                 </option>
               ))}
             </select>
+          </label>
 
-            <select value={partidoFiltro} onChange={(e) => trocarPartido(e.target.value)} className={SELECT}>
-              <option value="TODOS">Todos os partidos ({opcoes.partidos.length})</option>
-              {[...opcoes.partidos]
-                .sort((a, b) => a.valor.localeCompare(b.valor, "pt-BR"))
-                .map((p) => (
-                  <option key={p.valor} value={p.valor}>
-                    {p.valor} ({p.n})
-                  </option>
-                ))}
-            </select>
-
-            <select value={resultadoFiltro} onChange={(e) => setResultadoFiltro(e.target.value)} className={SELECT} aria-label="Resultado">
-              <option value="TODOS">Todos os resultados</option>
-              {(Object.keys(ROTULO_RESULTADO) as (keyof ContagemResultados)[])
-                .filter((r) => opcoes.resultados[r] > 0 || resultadoFiltro === r)
-                .map((r) => (
-                  <option key={r} value={r}>
-                    {ROTULO_RESULTADO[r]} ({opcoes.resultados[r]})
-                  </option>
-                ))}
-            </select>
-
-            <div className="relative w-full sm:w-64">
-              <div className="relative">
-                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={busca}
-                  onChange={(e) => setBusca(e.target.value)}
-                  onFocus={() => sugestoes.length > 0 && setMenuAberto(true)}
-                  placeholder="Pesquisar candidato..."
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-3 text-[12.5px] outline-none transition focus:border-blue-500 focus:bg-white sm:h-9"
-                />
-              </div>
-              {menuAberto && sugestoes.length > 0 && (
-                <div className="absolute left-0 right-0 top-11 z-50 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                  {sugestoes.map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={() => selecionarCandidato(s)}
-                      className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-slate-50"
-                    >
-                      <FotoUrna src={fotoDoCandidato(s)} nome={s.nome_urna} tamanho={40} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <span className="truncate text-[12.5px] font-bold text-slate-900">{s.nome_urna}</span>
-                          <span className="shrink-0 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
-                            {s.partido_sigla} · {s.numero}
-                          </span>
-                        </div>
-                        <span className="block truncate text-[11px] text-slate-500">
-                          {s.cargo} · {ondeDisputa(s)} · {s.ano}
+          <div className="relative w-full sm:w-60">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-tinta-400" />
+            <input
+              type="text"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              onFocus={() => sugestoes.length > 0 && setMenuAberto(true)}
+              placeholder="Buscar candidato"
+              className="h-10 w-full rounded-full bg-tinta-50 pl-8 pr-3 text-[12.5px] outline-none transition focus:bg-tinta-100 sm:h-9"
+            />
+            {menuAberto && sugestoes.length > 0 && (
+              <div className="absolute right-0 top-11 z-50 max-h-80 w-full min-w-[300px] overflow-y-auto rounded-2xl border border-tinta-200 bg-white p-1.5 shadow-[0_16px_40px_rgba(22,32,31,0.14)]">
+                {sugestoes.map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={() => selecionarCandidato(s)}
+                    className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-tinta-50"
+                  >
+                    <FotoUrna src={fotoDoCandidato(s)} nome={s.nome_urna} tamanho={40} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate text-[13px] font-semibold text-tinta-900">{s.nome_urna}</span>
+                        <span className="shrink-0 text-[11px] text-tinta-500">
+                          {s.partido_sigla} · {s.numero}
                         </span>
                       </div>
-                      {s.id === c.id && <Check size={14} className="shrink-0 text-blue-600" />}
-                    </button>
-                  ))}
-                </div>
-              )}
+                      <span className="block truncate text-[11.5px] text-tinta-500">
+                        {s.cargo.toLowerCase()} · {ondeDisputa(s)} · {s.ano}
+                      </span>
+                    </div>
+                    {s.id === c.id && <Check size={14} className="shrink-0 text-tema" />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* ── 2. O RESULTADO DA DISPUTA (só majoritário) ──────────────────── */}
+      {majoritario && (
+        <ResumoDisputaEleicao candidatoId={c.id} chaveDisputa={chaveDisputa} idAtual={c.id} onEscolher={selecionarCandidato} />
+      )}
+
+      {/* ── 3. O CANDIDATO ABERTO ───────────────────────────────────────── */}
+      <section ref={refCandidato} className="scroll-mt-4 space-y-4">
+        <div className="flex flex-col gap-4 rounded-[20px] border border-tinta-200 bg-white p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
+            <FotoUrna key={c.id} src={fotoDoCandidato(c)} nome={c.nome_urna} tamanho={72} />
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-500">
+                {c.cargo.toLowerCase()} · {ondeDisputa(c)} · {c.ano}
+                {c.turno === 2 ? " · 2º turno" : ""}
+              </p>
+              <h2 className="mt-1 break-words text-[24px] font-bold leading-tight tracking-[-0.03em] text-tinta-900 sm:text-[28px]">
+                {c.nome_urna}
+              </h2>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12.5px] text-tinta-500">
+                <span className="font-semibold text-tinta-700">
+                  {c.partido_sigla} · {c.numero}
+                </span>
+                <SeloResultado situacao={c.situacao} segundo={c.segundo_turno} />
+                <span>
+                  <b className="tabular font-semibold text-tinta-900">{fmt(c.total_votos)}</b> votos
+                  {c.uf === "BR" ? " no Brasil" : ""}
+                  {c.segundo_turno && (
+                    <>
+                      {" "}no 1º turno e <b className="tabular font-semibold text-tinta-900">{fmt(c.segundo_turno.votos)}</b> no 2º
+                    </>
+                  )}
+                  {pctValidos !== null && c.uf !== "BR" && (
+                    <>
+                      {" "}· <b className="font-semibold text-tinta-900">{pct(pctValidos)}</b> dos válidos
+                    </>
+                  )}
+                </span>
+              </div>
             </div>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {/* Troca de turno. O id do 1º turno é o do 2º menos um (o turno é o
+                último dígito — src/lib/eleicao-arquivos.ts, codificarId). */}
+            {(c.segundo_turno || c.turno === 2) && (
+              <div className="inline-flex rounded-full border border-tinta-200 bg-tinta-50 p-0.5" role="group" aria-label="Turno">
+                {[1, 2].map((t) => {
+                  const ativo = c.turno === t;
+                  const alvo = t === 1 ? (c.turno === 2 ? c.id - 1 : c.id) : (c.segundo_turno?.id ?? c.id);
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      aria-pressed={ativo}
+                      disabled={ativo}
+                      onClick={() => selecionarCandidato({ ...c, id: alvo })}
+                      className={`rounded-full px-3.5 py-1 text-[12px] font-semibold transition-colors ${
+                        ativo ? "bg-tinta-800 text-white" : "text-tinta-500 hover:text-tinta-900"
+                      }`}
+                    >
+                      {t}º turno
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <Link
+              href={`/candidato/${c.id}`}
+              target="_blank"
+              className="inline-flex items-center gap-1.5 rounded-full border border-tinta-200 px-3.5 py-1.5 text-[12px] font-semibold text-tinta-700 transition-colors hover:border-tinta-300 hover:text-tinta-900"
+            >
+              Página pública <ExternalLink size={12} />
+            </Link>
           </div>
         </div>
 
-        {partidoFiltro !== "TODOS" && (
-          <div className="mt-3 flex items-center justify-end border-t border-slate-100 pt-2.5 text-[11.5px]">
+        <nav className="flex gap-1 overflow-x-auto rounded-full border border-tinta-200 bg-white p-1" aria-label="Análises do candidato">
+          {ABAS.map(({ id, rotulo, icone: Icone }) => (
             <button
-              onClick={() => setPartidoFiltro("TODOS")}
-              className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
+              key={id}
+              onClick={() => {
+                setAba(id);
+                try {
+                  const url = new URL(window.location.href);
+                  url.searchParams.set("aba", id);
+                  window.history.replaceState(null, "", url);
+                } catch {
+                  /* sem window */
+                }
+              }}
+              aria-current={aba === id ? "page" : undefined}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors ${
+                aba === id ? "bg-tinta-800 text-white" : "text-tinta-500 hover:bg-tinta-50 hover:text-tinta-900"
+              }`}
             >
-              Filtro partidário: {partidoFiltro} ✕
+              <Icone size={14} />
+              {id === "eleicao" ? (CARGOS_PROPORCIONAIS.has(c.cargo) ? "Quociente" : "Disputa") : rotulo}
             </button>
-          </div>
-        )}
-      </header>
+          ))}
+        </nav>
 
+        {aba === "eleicao" && <AbaEleicao key={c.id} raioX={raioX} onEscolher={selecionarCandidato} ufMapa={ufMapa} />}
+        {aba === "partido" && <AbaPartido key={`${c.id}|${ufMapa}`} raioX={raioX} ufMapa={ufMapa} onAbrirMunicipio={transitarParaMunicipio} />}
+        {aba === "comparar" && <AbaComparar key={`${c.id}|${ufMapa}`} raioX={raioX} ufMapa={ufMapa} />}
+        {aba === "trajetoria" && <AbaTrajetoria key={c.id} raioX={raioX} onEscolher={selecionarCandidato} />}
+        {aba === "gastos" && <AbaGastos key={c.id} raioX={raioX} />}
+        {aba === "perguntar" && <AbaPerguntar raioX={raioX} />}
+
+        {/* MAPA DO CANDIDATO: BRASIL → ESTADO → MUNICÍPIO */}
+        {aba === "mapa" &&
+          (camada === "brasil" ? (
+            <MapaBrasil
+              ufAtiva={ufMapa}
+              votosPorUf={raioX.votos_por_uf ?? { [c.uf]: c.total_votos }}
+              ufsComDados={ufsDoAno}
+              onSelecionarUf={transitarParaEstado}
+            />
+          ) : camada === "municipio" && municipioSelecionado ? (
+            <DetalheMunicipioEstrategia
+              municipio={municipioSelecionado}
+              municipioNoBanco={municipioNoBanco}
+              candidatoId={c.id}
+              ano={c.ano}
+              uf={ufMapa}
+              votosMunicipio={municipioNoBanco ? raioX.votos_por_municipio[municipioNoBanco] || 0 : 0}
+              posicaoRanking={posicaoNoRanking}
+              totalVotosCandidato={votosNoMapa}
+              nomeCandidato={c.nome_urna}
+              cargo={c.cargo}
+              turno={c.turno}
+              onVoltarEstado={() => setCamada("estado")}
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+              <div className="min-w-0 rounded-[20px] border border-tinta-200 bg-white p-4 xl:col-span-8 sm:p-6">
+                <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-500">
+                      {municipal ? `${c.nm_ue} · ${c.ano}` : `${ufMapa} · ${c.ano}`}
+                    </p>
+                    <h3 className="mt-1 text-[17px] font-bold tracking-[-0.02em] text-tinta-900">
+                      {medida === "votos" ? "Votos" : medida === "eleitorado" ? "Fatia do eleitorado" : "Fatia dos votos válidos"} por município
+                    </h3>
+                    {c.uf === "BR" && (
+                      <button
+                        type="button"
+                        onClick={() => setCamada("brasil")}
+                        className="mt-1 text-[12px] font-semibold text-tema hover:underline"
+                      >
+                        ← Ver o Brasil inteiro
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={baixarVotosPorCidade}
+                      title="Baixar os votos por cidade em planilha (abre no Excel)"
+                      className="flex items-center gap-1.5 rounded-full border border-tinta-200 px-3 py-1.5 text-[12px] font-semibold text-tinta-600 transition hover:bg-tinta-50"
+                    >
+                      <Download size={13} /> Planilha
+                    </button>
+                    <div className="grid grid-cols-3 rounded-full border border-tinta-200 bg-tinta-50 p-0.5 text-[12px]" role="group" aria-label="Medida do mapa">
+                      {MEDIDAS.map((m) => (
+                        <button
+                          key={m.id}
+                          onClick={() => setMedida(m.id)}
+                          disabled={m.id !== "votos" && !base}
+                          title={m.id !== "votos" && !base ? "Eleitorado desta eleição ainda não importado" : undefined}
+                          className={`rounded-full px-3 py-1 font-semibold transition disabled:opacity-40 ${
+                            medida === m.id ? "bg-tinta-800 text-white" : "text-tinta-500 hover:text-tinta-900"
+                          }`}
+                        >
+                          {m.rotulo}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <MapaVotos
+                  uf={ufMapa}
+                  votosPorMunicipio={raioX.votos_por_municipio}
+                  base={base}
+                  medida={medida}
+                  ano={c.ano}
+                  onAbrirMunicipio={transitarParaMunicipio}
+                />
+              </div>
+
+              {/* NÚMEROS E REDUTOS */}
+              <div className="min-w-0 space-y-4 xl:col-span-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <Metrica rotulo="Votos" valor={fmt(totalVotos)} nota={c.uf === "BR" ? `em ${ufMapa}` : `em ${cidadesComVoto} ${cidadesComVoto === 1 ? "cidade" : "cidades"}`} />
+                  <Metrica
+                    rotulo="Dos válidos"
+                    valor={pctValidos !== null ? pct(pctValidos) : "—"}
+                    nota={pctValidos !== null ? (municipal ? `do cargo em ${c.nm_ue}` : `do cargo em ${ufMapa}`) : "eleitorado não importado"}
+                  />
+                  {municipal ? (
+                    <Metrica
+                      rotulo="Do eleitorado"
+                      valor={pctEleitorado !== null ? pct(pctEleitorado, 2) : "—"}
+                      nota={tot?.aptos ? `${fmt(tot.aptos)} eleitores aptos` : "eleitorado não importado"}
+                    />
+                  ) : (
+                    <Metrica rotulo="Concentração" valor={pct(concentracao, 0)} nota="nos 10 maiores municípios" />
+                  )}
+                  {municipal ? (
+                    <Metrica
+                      rotulo="Comparecimento"
+                      valor={tot?.aptos ? pct((tot.comparecimento / tot.aptos) * 100) : "—"}
+                      nota="dos eleitores aptos votaram"
+                    />
+                  ) : (
+                    <Metrica
+                      rotulo="Presença"
+                      valor={presenca !== null ? pct(presenca, 0) : "—"}
+                      nota={`${cidadesComVoto} de ${municipiosDaUfMapa} municípios de ${ufMapa}`}
+                    />
+                  )}
+                </div>
+
+                <div className="rounded-[20px] border border-tinta-200 bg-white p-5">
+                  <div className="mb-3 flex items-center justify-between">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-500">
+                      {municipal ? "Zonas e cidade" : "Principais redutos"}
+                    </p>
+                    <span className="text-[11px] text-tinta-400">Top 5</span>
+                  </div>
+                  <div className="space-y-1">
+                    {top5.map((m, i) => {
+                      const b = base?.[m.municipio];
+                      return (
+                        <button
+                          key={m.municipio}
+                          onClick={() => transitarParaMunicipio(m.municipio)}
+                          className="group flex w-full flex-col gap-1.5 rounded-xl p-2 text-left transition hover:bg-tinta-50"
+                        >
+                          <div className="flex min-w-0 items-center justify-between text-[13px]">
+                            <span className="flex min-w-0 items-center gap-2 font-semibold text-tinta-800">
+                              <span className="tabular shrink-0 text-[11px] text-tinta-400">{i + 1}</span>
+                              <span className="truncate group-hover:underline">{m.municipio}</span>
+                            </span>
+                            <span className="shrink-0 pl-2 text-right">
+                              <span className="tabular block font-bold text-tinta-900">{fmt(m.votos)}</span>
+                              {b?.aptos ? <span className="block text-[10.5px] text-tinta-500">{pct((m.votos / b.aptos) * 100, 2)} do eleitorado</span> : null}
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-tinta-100">
+                            <div className="h-full rounded-full bg-tema" style={{ width: `${(m.votos / maiorVotoTopo) * 100}%` }} />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+      </section>
+
+      {/* ── 4. TODOS OS CANDIDATOS, COM PARTIDO E RESULTADO ─────────────── */}
       <SeletorCandidatos
         ano={anoFiltro}
         uf={ufFiltro}
@@ -627,201 +757,41 @@ export function PainelEstrategiaEleitoral({
         idAtual={c.id}
         onEscolher={selecionarCandidato}
         onOpcoes={setOpcoes}
+        filtros={
+          <>
+            <select value={partidoFiltro} onChange={(e) => trocarPartido(e.target.value)} className={SELECT_LISTA} aria-label="Partido">
+              <option value="TODOS">Todos os partidos ({opcoes.partidos.length})</option>
+              {[...opcoes.partidos]
+                .sort((a, b) => a.valor.localeCompare(b.valor, "pt-BR"))
+                .map((p) => (
+                  <option key={p.valor} value={p.valor}>
+                    {p.valor} ({p.n})
+                  </option>
+                ))}
+            </select>
+            <select value={resultadoFiltro} onChange={(e) => setResultadoFiltro(e.target.value)} className={SELECT_LISTA} aria-label="Resultado">
+              <option value="TODOS">Todos os resultados</option>
+              {(Object.keys(ROTULO_RESULTADO) as (keyof ContagemResultados)[])
+                .filter((r) => opcoes.resultados[r] > 0 || resultadoFiltro === r)
+                .map((r) => (
+                  <option key={r} value={r}>
+                    {ROTULO_RESULTADO[r]} ({opcoes.resultados[r]})
+                  </option>
+                ))}
+            </select>
+          </>
+        }
       />
-
-      {/* ── 2. ABAS ────────────────────────────────────────────────────── */}
-      <nav className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-[0_4px_20px_rgb(0,0,0,0.02)]" aria-label="Análises do candidato">
-        {ABAS.map(({ id, rotulo, icone: Icone }) => (
-          <button
-            key={id}
-            onClick={() => {
-              setAba(id);
-              try {
-                const url = new URL(window.location.href);
-                url.searchParams.set("aba", id);
-                window.history.replaceState(null, "", url);
-              } catch {
-                /* sem window */
-              }
-            }}
-            aria-current={aba === id ? "page" : undefined}
-            className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold transition ${
-              aba === id ? "bg-tema text-white shadow-sm" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-            }`}
-          >
-            <Icone size={14} />
-            {id === "eleicao" ? (CARGOS_PROPORCIONAIS.has(c.cargo) ? "Quociente" : "Disputa") : rotulo}
-          </button>
-        ))}
-      </nav>
-
-      {aba === "eleicao" && <AbaEleicao key={c.id} raioX={raioX} onEscolher={selecionarCandidato} ufMapa={ufMapa} />}
-      {aba === "partido" && <AbaPartido key={`${c.id}|${ufMapa}`} raioX={raioX} ufMapa={ufMapa} onAbrirMunicipio={transitarParaMunicipio} />}
-      {aba === "comparar" && <AbaComparar key={`${c.id}|${ufMapa}`} raioX={raioX} ufMapa={ufMapa} />}
-      {aba === "trajetoria" && <AbaTrajetoria key={c.id} raioX={raioX} onEscolher={selecionarCandidato} />}
-      {aba === "gastos" && <AbaGastos key={c.id} raioX={raioX} />}
-      {aba === "perguntar" && <AbaPerguntar raioX={raioX} />}
-
-      {/* ── 3. MAPA: BRASIL → ESTADO → MUNICÍPIO ──────────────────────── */}
-      {aba === "mapa" &&
-        (camada === "brasil" ? (
-          <MapaBrasil
-            ufAtiva={ufMapa}
-            votosPorUf={raioX.votos_por_uf ?? { [c.uf]: c.total_votos }}
-            ufsComDados={ufsDoAno}
-            onSelecionarUf={transitarParaEstado}
-          />
-        ) : camada === "municipio" && municipioSelecionado ? (
-          <DetalheMunicipioEstrategia
-            municipio={municipioSelecionado}
-            municipioNoBanco={municipioNoBanco}
-            candidatoId={c.id}
-            ano={c.ano}
-            uf={ufMapa}
-            votosMunicipio={municipioNoBanco ? raioX.votos_por_municipio[municipioNoBanco] || 0 : 0}
-            posicaoRanking={posicaoNoRanking}
-            totalVotosCandidato={votosNoMapa}
-            nomeCandidato={c.nome_urna}
-            cargo={c.cargo}
-            turno={c.turno}
-            onVoltarEstado={() => setCamada("estado")}
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-            {/* COLUNA ESQUERDA: MAPA */}
-            <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-3 shadow-[0_4px_20px_rgb(0,0,0,0.02)] xl:col-span-8 sm:p-5">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
-                    {municipal ? `${c.nm_ue} · ${c.ano}` : `${ufMapa} · ${c.ano}`}
-                  </span>
-                  <h2 className="text-[15px] font-extrabold text-slate-900 sm:text-base">
-                    {medida === "votos" ? "Votos" : medida === "eleitorado" ? "Fatia do eleitorado" : "Fatia dos votos válidos"} por município
-                  </h2>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={baixarVotosPorCidade}
-                  title="Baixar os votos por cidade em planilha (abre no Excel)"
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-2.5 py-1.5 text-[11.5px] font-bold text-slate-600 transition hover:bg-slate-50"
-                >
-                  <Download size={13} /> Planilha
-                </button>
-                <div className="grid grid-cols-3 rounded-xl border border-slate-200 bg-slate-50/80 p-1 text-[11.5px]" role="group" aria-label="Medida do mapa">
-                  {MEDIDAS.map((m) => (
-                    <button
-                      key={m.id}
-                      onClick={() => setMedida(m.id)}
-                      disabled={m.id !== "votos" && !base}
-                      title={m.id !== "votos" && !base ? "Eleitorado desta eleição ainda não importado" : undefined}
-                      className={`rounded-lg px-2.5 py-1 font-bold transition disabled:opacity-40 ${
-                        medida === m.id ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      {m.rotulo}
-                    </button>
-                  ))}
-                </div>
-                </div>
-              </div>
-              <MapaVotos
-                uf={ufMapa}
-                votosPorMunicipio={raioX.votos_por_municipio}
-                base={base}
-                medida={medida}
-                ano={c.ano}
-                onAbrirMunicipio={transitarParaMunicipio}
-              />
-            </div>
-
-            {/* COLUNA DIREITA: NÚMEROS E REDUTOS */}
-            <div className="min-w-0 space-y-4 xl:col-span-4">
-              <div className="grid grid-cols-2 gap-2.5">
-                <Metrica rotulo="Votos" icone={<Award size={14} className="text-blue-600" />} valor={fmt(totalVotos)} nota={c.uf === "BR" ? `em ${ufMapa}` : `em ${cidadesComVoto} ${cidadesComVoto === 1 ? "cidade" : "cidades"}`} />
-                <Metrica
-                  rotulo="Dos válidos"
-                  icone={<Percent size={14} className="text-emerald-600" />}
-                  valor={pctValidos !== null ? pct(pctValidos) : "—"}
-                  nota={pctValidos !== null ? (municipal ? `do cargo em ${c.nm_ue}` : `do cargo em ${ufMapa}`) : "eleitorado não importado"}
-                />
-                {municipal ? (
-                  <Metrica
-                    rotulo="Do eleitorado"
-                    icone={<Users2 size={14} className="text-purple-600" />}
-                    valor={pctEleitorado !== null ? pct(pctEleitorado, 2) : "—"}
-                    nota={tot?.aptos ? `${fmt(tot.aptos)} eleitores aptos` : "eleitorado não importado"}
-                  />
-                ) : (
-                  <Metrica rotulo="Concentração" icone={<TrendingUp size={14} className="text-emerald-600" />} valor={pct(concentracao, 0)} nota="nos 10 maiores municípios" />
-                )}
-                {municipal ? (
-                  <Metrica
-                    rotulo="Comparecimento"
-                    icone={<Compass size={14} className="text-purple-600" />}
-                    valor={tot?.aptos ? pct((tot.comparecimento / tot.aptos) * 100) : "—"}
-                    nota="dos eleitores aptos votaram"
-                  />
-                ) : (
-                  <Metrica
-                    rotulo="Presença"
-                    icone={<Compass size={14} className="text-purple-600" />}
-                    valor={presenca !== null ? pct(presenca, 0) : "—"}
-                    nota={`${cidadesComVoto} de ${municipiosDaUfMapa} municípios de ${ufMapa}`}
-                  />
-                )}
-              </div>
-
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
-                <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
-                  <h3 className="text-[13px] font-bold text-slate-900">{municipal ? "Zonas e cidade" : "Principais redutos"}</h3>
-                  <span className="text-[11px] font-medium text-slate-400">Top 5</span>
-                </div>
-                <div className="space-y-2.5">
-                  {top5.map((m, i) => {
-                    const b = base?.[m.municipio];
-                    return (
-                      <button
-                        key={m.municipio}
-                        onClick={() => transitarParaMunicipio(m.municipio)}
-                        className="group flex w-full flex-col gap-1 rounded-xl p-2 text-left transition hover:bg-slate-50"
-                      >
-                        <div className="flex min-w-0 items-center justify-between text-[12.5px]">
-                          <span className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-800 group-hover:text-blue-600">
-                            <span className="shrink-0 text-[11px] font-bold text-slate-400">#{i + 1}</span>
-                            <span className="truncate">{m.municipio}</span>
-                          </span>
-                          <span className="shrink-0 pl-2 text-right">
-                            <span className="block font-mono font-bold text-slate-700">{fmt(m.votos)}</span>
-                            {b?.aptos ? <span className="block text-[10.5px] text-slate-500">{pct((m.votos / b.aptos) * 100, 2)} do eleitorado</span> : null}
-                          </span>
-                        </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                          <div
-                            className="h-full rounded-full bg-blue-600 transition-all duration-300 group-hover:bg-blue-700"
-                            style={{ width: `${(m.votos / maiorVotoTopo) * 100}%` }}
-                          />
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
     </div>
   );
 }
 
-function Metrica({ rotulo, icone, valor, nota }: { rotulo: string; icone: ReactNode; valor: string; nota: string }) {
+function Metrica({ rotulo, valor, nota }: { rotulo: string; valor: string; nota: string }) {
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-sm">
-      <div className="flex items-center justify-between text-slate-400">
-        <span className="text-[10.5px] font-bold uppercase tracking-wider">{rotulo}</span>
-        {icone}
-      </div>
-      <div className="mt-1 text-xl font-extrabold text-slate-900">{valor}</div>
-      <p className="mt-0.5 text-[11px] text-slate-500">{nota}</p>
+    <div className="min-w-0 rounded-[20px] border border-tinta-200 bg-white p-4">
+      <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-tinta-500">{rotulo}</p>
+      <p className="tabular mt-1.5 truncate text-[22px] font-bold leading-none tracking-[-0.03em] text-tinta-900">{valor}</p>
+      <p className="mt-1.5 text-[11.5px] text-tinta-500">{nota}</p>
     </div>
   );
 }

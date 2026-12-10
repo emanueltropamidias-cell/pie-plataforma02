@@ -166,11 +166,11 @@ function Conteudo({
                     setIndo(item.href);
                     onNav?.();
                   }}
-                  className={`flex items-center gap-2.5 rounded-lg py-2 text-[13px] transition-colors ${
+                  className={`flex items-center gap-2.5 rounded-xl py-2.5 text-[13.5px] transition-colors ${
                     recolhido ? "justify-center px-0" : "px-2.5"
                   } ${
                     ativo || indoPara
-                      ? "bg-barra-ativo font-semibold text-barra-texto"
+                      ? "bg-barra-ativo font-semibold text-barra-ativo-texto"
                       : "font-medium text-barra-suave hover:bg-barra-hover hover:text-barra-texto"
                   }`}
                 >
@@ -275,7 +275,7 @@ export function AppSidebar({
 
       {/* Barra fixa (computador) */}
       <aside
-        className={`sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-barra-traco bg-barra px-4 py-5 text-barra-texto transition-[width] duration-200 md:flex ${
+        className={`sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-barra-traco bg-barra px-3.5 py-5 text-barra-texto transition-[width] duration-200 md:flex ${
           recolhido ? "w-[76px]" : "w-64"
         }`}
       >

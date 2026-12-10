@@ -178,7 +178,8 @@
      #4c8df6 era um azul de template — o mesmo de qualquer painel pronto. O da
      marca é este, e ele é forte o bastante para aparecer pouco: fica no que se
      clica e no que está selecionado, em mais nada. */
-  --tema: #3b6cff; /* azul elétrico da identidade ManuFlow (20/10/2026) */
+  --fonte-titulo: var(--font-sans);
+  --tema: #004243; /* petróleo (identidade aprovada em 10/12/2026) */
 
   /* BARRA DE GRAFITE.
      A barra era o tema puxado para o escuro, ou seja, uma placa azul de 260px
@@ -193,6 +194,7 @@
   --barra-ativo: rgba(255, 255, 255, 0.07);
   --barra-hover: rgba(255, 255, 255, 0.04);
   --barra-traco: rgba(255, 255, 255, 0.08);
+  --barra-ativo-texto: var(--barra-texto);
 }
 
 :root[data-barra="escuro"] {
@@ -238,6 +240,7 @@
   --color-barra-hover: var(--barra-hover);
   --color-barra-traco: var(--barra-traco);
   --color-barra-realce: var(--barra-realce);
+  --color-barra-ativo-texto: var(--barra-ativo-texto);
 }
 
 @layer base {
@@ -501,29 +504,99 @@
   --barra-realce: #8fa8ff;
 }
 
-/* Modo claro: menu preto, conteúdo em papel levemente quente. */
+/* ── MODO CLARO — PAPEL E PETRÓLEO (padrão desde 10/12/2026) ────────────────
+   Aprovado na prévia 4: fundo greige que não é branco, folha um tom acima,
+   cartões quase brancos, borda fina e quente, cantos arredondados. Menu claro
+   e transparente sobre o próprio fundo, item ativo em bloco petróleo. Sem
+   sombra e sem gradiente: a hierarquia vem do tom e do peso da letra. */
 :root[data-tema="claro"] {
-  --barra-fundo: #0b0d12;
-  --barra-texto: #e8ecf6;
-  --barra-suave: rgba(232, 236, 246, 0.6);
-  --barra-fraca: rgba(232, 236, 246, 0.34);
-  --barra-ativo: #1a2340;
-  --barra-hover: rgba(255, 255, 255, 0.05);
-  --barra-traco: rgba(255, 255, 255, 0.08);
-  --barra-realce: #9db0ff;
+  --barra-fundo: #e4e1da;
+  --barra-texto: #16201f;
+  --barra-suave: #4f5654;
+  --barra-fraca: #8a8d88;
+  --barra-ativo: #004243;
+  --barra-ativo-texto: #ffffff;
+  --barra-hover: rgba(0, 66, 67, 0.07);
+  --barra-traco: transparent;
+  --barra-realce: #004243;
 }
 :root[data-tema="claro"] .area-app {
-  --tinta-50: #f6f4f0;
+  --background: #e4e1da;
+  --foreground: #16201f;
+  --card: #fbfaf7;
+  --popover: #fbfaf7;
+  --muted: #ebe8e1;
+  --muted-foreground: #6f6b63;
+  --secondary: #ebe8e1;
+  --accent: #ebe8e1;
+  --border: #d9d5cd;
+  --input: #cfcac0;
+  --ring: rgba(0, 66, 67, 0.35);
+  --radius: 0.75rem;
+  --tinta-50: #f3f1ec;
+  --color-slate-50: #f3f1ec;
+  --color-zinc-50: #f3f1ec;
+  --color-gray-50: #f3f1ec;
+  --tinta-100: #ebe8e1;
+  --color-slate-100: #ebe8e1;
+  --color-zinc-100: #ebe8e1;
+  --color-gray-100: #ebe8e1;
+  --tinta-200: #d9d5cd;
+  --color-slate-200: #d9d5cd;
+  --color-zinc-200: #d9d5cd;
+  --color-gray-200: #d9d5cd;
+  --tinta-300: #c4bfb4;
+  --color-slate-300: #c4bfb4;
+  --color-zinc-300: #c4bfb4;
+  --color-gray-300: #c4bfb4;
+  --tinta-400: #9a958b;
+  --color-slate-400: #9a958b;
+  --color-zinc-400: #9a958b;
+  --color-gray-400: #9a958b;
+  --tinta-500: #6f6b63;
+  --color-slate-500: #6f6b63;
+  --color-zinc-500: #6f6b63;
+  --color-gray-500: #6f6b63;
+  --tinta-600: #535049;
+  --color-slate-600: #535049;
+  --color-zinc-600: #535049;
+  --color-gray-600: #535049;
+  --tinta-700: #3b3a35;
+  --color-slate-700: #3b3a35;
+  --color-zinc-700: #3b3a35;
+  --color-gray-700: #3b3a35;
+  --tinta-800: #24394c;
+  --color-slate-800: #24394c;
+  --color-zinc-800: #24394c;
+  --color-gray-800: #24394c;
+  --tinta-900: #16201f;
+  --color-slate-900: #16201f;
+  --color-zinc-900: #16201f;
+  --color-gray-900: #16201f;
+}
+:root[data-tema="claro"] .area-app .bg-white {
+  background-color: #fbfaf7;
 }
 :root[data-tema="claro"] .area-app.fundo-app,
 :root[data-tema="claro"] .area-app .fundo-app {
-  background: #f6f4f0;
+  background: #e4e1da;
+}
+/* A folha: o conteúdo descansa num plano um tom acima do fundo, com canto
+   largo. No celular ela ocupa a tela toda, sem moldura. */
+@media (min-width: 768px) {
+  :root[data-tema="claro"] .area-app .folha-app {
+    margin: 12px 12px 12px 0;
+    height: calc(100dvh - 24px);
+    border: 1px solid #d9d5cd;
+    border-radius: 24px;
+    background: #f3f1ec;
+  }
 }
 
-/* Títulos em Sora dentro do app. */
+/* Títulos com a mesma Inter Tight, mais fechada. */
 .area-app :is(h1, h2, h3) {
   font-family: var(--fonte-titulo), var(--font-sans);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 
 /* ── Tons das centrais (src/components/ui/central.tsx) ─────────────────────

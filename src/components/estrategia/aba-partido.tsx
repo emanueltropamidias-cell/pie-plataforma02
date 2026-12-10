@@ -133,7 +133,7 @@ export function AbaPartido({
                   <button
                     key={m.id}
                     onClick={() => setMedida(m.id)}
-                    className={`rounded-lg px-2.5 py-1 font-bold transition ${medida === m.id ? "bg-white text-blue-700 shadow-sm" : "text-tinta-600"}`}
+                    className={`rounded-lg px-2.5 py-1 font-bold transition ${medida === m.id ? "bg-tinta-800 text-white" : "text-tinta-600"}`}
                   >
                     {m.rotulo}
                   </button>
@@ -168,7 +168,7 @@ export function AbaPartido({
                 <button
                   key={p.sigla}
                   onClick={() => setSigla(p.sigla)}
-                  className={`block w-full rounded-lg px-1.5 py-1 text-left ${p.sigla === sigla ? "bg-blue-50" : "hover:bg-tinta-50"}`}
+                  className={`block w-full rounded-lg px-1.5 py-1 text-left ${p.sigla === sigla ? "bg-tinta-100" : "hover:bg-tinta-50"}`}
                 >
                   <span className="flex items-center justify-between gap-2 text-[12px]">
                     <span className="font-semibold text-tinta-800">{p.sigla}</span>

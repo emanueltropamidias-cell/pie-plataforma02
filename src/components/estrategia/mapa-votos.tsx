@@ -42,7 +42,8 @@ const H = 800;
 // Rampa sequencial de um matiz só, do claro ao escuro (5 classes). Em modo
 // escuro ela continua legível porque o fundo do mapa é o cinza do tema e a
 // classe mais clara ainda se distingue do "sem voto".
-const RAMPA = ["#c7d7fe", "#93b4fd", "#5b8cf7", "#2f5fe0", "#1b3a9c"];
+// Petróleo, a cor da marca (10/12/2026); antes era azul.
+const RAMPA = ["#cfe2e0", "#9cc5c3", "#5f9e9b", "#2a6f6d", "#004243"];
 const SEM_VOTO = "var(--tinta-100)";
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
@@ -197,7 +198,7 @@ export function MapaVotos({
             onChange={(e) => buscar(e.target.value)}
             list={`mun-estrategia-${ufUpper}`}
             placeholder="Abrir município…"
-            className="h-10 w-full rounded-lg border border-tinta-200 bg-white pl-9 pr-3 text-[13px] outline-none focus:border-tema sm:h-9"
+            className="h-10 w-full rounded-full border border-tinta-200 bg-white pl-9 pr-3 text-[13px] outline-none focus:border-tema sm:h-9"
           />
           <datalist id={`mun-estrategia-${ufUpper}`}>
             {desenho?.map((p) => <option key={p.k} value={p.nome} />)}
@@ -214,7 +215,7 @@ export function MapaVotos({
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-lg bg-tinta-50">
+      <div className="relative overflow-hidden rounded-2xl bg-tinta-50">
         {(carregando || !desenho) && (
           <div className="flex h-[280px] items-center justify-center text-[13px] text-tinta-400 sm:h-[380px]">
             {carregando ? "Carregando o mapa…" : "Malha do estado indisponível."}

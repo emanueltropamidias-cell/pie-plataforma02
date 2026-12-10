@@ -51,7 +51,7 @@ export function AbaTrajetoria({ raioX, onEscolher }: { raioX: RaioXCandidato; on
               <span className={`absolute -left-[21px] top-4 h-2.5 w-2.5 rounded-full ${x.id === c.id ? "bg-tema" : "bg-tinta-300"}`} />
               <button
                 onClick={() => onEscolher(x)}
-                className={`flex w-full min-w-0 items-center gap-3 rounded-xl border p-2.5 text-left transition ${x.id === c.id ? "border-blue-300 bg-blue-50" : "border-tinta-200 hover:bg-tinta-50"}`}
+                className={`flex w-full min-w-0 items-center gap-3 rounded-xl border p-2.5 text-left transition ${x.id === c.id ? "border-tema bg-tinta-100" : "border-tinta-200 hover:bg-tinta-50"}`}
               >
                 <FotoUrna src={x.foto_url} nome={x.nome_urna} tamanho={44} />
                 <span className="min-w-0 flex-1">
