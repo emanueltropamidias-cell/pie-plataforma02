@@ -33,13 +33,14 @@
 //
 // A chave do candidato é a mesma do outro gerador: SQ_CANDIDATO * 10 + turno.
 
+import { fileURLToPath } from "node:url";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { execSync } from "node:child_process";
 import { streamCsvDoZip } from "./tse-csv.mjs";
 import UFS from "../src/lib/ufs.json" with { type: "json" };
 
-const RAIZ = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CACHE = resolve(RAIZ, ".cache/tse");
 const args = process.argv.slice(2);
 const arg = (n, p) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3).trim() ?? p;

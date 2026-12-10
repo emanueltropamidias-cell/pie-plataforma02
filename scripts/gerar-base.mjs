@@ -38,12 +38,13 @@
 // execução. É o mesmo recurso que o `pg_dump` usa, e é por isso que funções vêm
 // antes de tabelas aqui.
 
+import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import pg from "pg";
 import { escolherBanco } from "./banco.mjs";
 
-const RAIZ = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 
 const { conexao } = escolherBanco({ raiz: RAIZ });

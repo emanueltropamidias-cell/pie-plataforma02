@@ -14,6 +14,7 @@
 // ligados pelo mesmo par — o sequencial se repete no 2º turno, então sem o
 // turno os votos das duas rodadas seriam somados.
 
+import { fileURLToPath } from "node:url";
 import { mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import pg from "pg";
@@ -21,7 +22,7 @@ import { escolherBanco } from "./banco.mjs";
 import { garantirArquivo as baixar, streamCsvDoZip } from "./tse-csv.mjs";
 import UFS from "../src/lib/ufs.json" with { type: "json" };
 
-const RAIZ = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CACHE_DIR = resolve(RAIZ, ".cache/tse");
 mkdirSync(CACHE_DIR, { recursive: true });
 

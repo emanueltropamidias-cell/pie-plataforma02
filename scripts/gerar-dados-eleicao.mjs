@@ -15,12 +15,13 @@
 //
 // O que se ganha é o que importa: cada instalação passa a ler os SEUS números.
 
+import { fileURLToPath } from "node:url";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import pg from "pg";
 import { escolherBanco } from "./banco.mjs";
 
-const RAIZ = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const { conexao, candidato } = escolherBanco({ raiz: RAIZ });
 const c = new pg.Client(conexao);
 await c.connect();

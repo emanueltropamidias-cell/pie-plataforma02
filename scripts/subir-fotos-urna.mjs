@@ -21,12 +21,13 @@
 //   node scripts/subir-fotos-urna.mjs --ano=2022 --uf=BA --pasta=public/urna
 //   node scripts/subir-fotos-urna.mjs ... --confirmo      (sobe e grava)
 
+import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import pg from "pg";
 import { escolherBanco } from "./banco.mjs";
 
-const RAIZ = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const arg = (n, p) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3).trim() ?? p;
 

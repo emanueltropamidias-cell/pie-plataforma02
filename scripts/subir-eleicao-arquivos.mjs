@@ -8,11 +8,12 @@
 // quais anos e estados oferecer — contado aqui, uma vez, e não a cada
 // abertura de página (ver a migração 0059 sobre o que isso custou).
 
+import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { resolve, dirname, relative, join } from "node:path";
 import { escolherBanco } from "./banco.mjs";
 
-const RAIZ = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const arg = (n, p) =>
   args

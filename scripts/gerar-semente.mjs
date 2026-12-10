@@ -33,12 +33,13 @@
 // As três que entram não têm dono, não têm texto de campanha e não apontam
 // para arquivo nenhum. É a linha: semente é o que é IGUAL entre candidatos.
 
+import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import pg from "pg";
 import { escolherBanco } from "./banco.mjs";
 
-const RAIZ = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SEMEAR = ["municipios_ba", "tags", "departamentos"];
 
 const { conexao } = escolherBanco({ raiz: RAIZ });

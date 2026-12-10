@@ -36,13 +36,14 @@
 // A chave do candidato é SQ_CANDIDATO * 10 + turno: o sequencial se repete no
 // 2º turno, e o número cabe inteiro num `number` do JavaScript.
 
+import { fileURLToPath } from "node:url";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { execSync } from "node:child_process";
 import { garantirArquivo, streamCsvDoZip } from "./tse-csv.mjs";
 import UFS from "../src/lib/ufs.json" with { type: "json" };
 
-const RAIZ = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CACHE = resolve(RAIZ, ".cache/tse");
 const args = process.argv.slice(2);
 const arg = (n, p) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3).trim() ?? p;

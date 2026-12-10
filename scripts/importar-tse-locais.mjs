@@ -22,6 +22,7 @@
 // No fim, a soma por local de cada candidato é comparada com o total dele na
 // cidade em `eleicao_votos_municipio`. Diferença aparece na tela, não some.
 
+import { fileURLToPath } from "node:url";
 import { mkdirSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
@@ -29,7 +30,7 @@ import pg from "pg";
 import { escolherBanco } from "./banco.mjs";
 import { garantirArquivo, streamCsvDoZip } from "./tse-csv.mjs";
 
-const RAIZ = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CACHE_DIR = resolve(RAIZ, ".cache/tse");
 mkdirSync(CACHE_DIR, { recursive: true });
 
