@@ -1,72 +1,63 @@
-// A rampa de cor do voto, usada igual no mapa de bairros e na lista de locais.
+// A rampa de cor do voto: a MESMA em todos os mapas (estado, país, bairros,
+// locais), para a cor querer dizer a mesma coisa em qualquer tela.
 //
-// UMA COR SÓ, clareada. A versão anterior caminhava de matiz — creme, salmão,
-// rosa, azul — e ficava puxando a atenção para a cor em vez do voto. Agora segue
-// o mesmo registro do mapa da Bahia: parte do azul da marca (#0525f7) e clareia
-// em direção ao branco conforme o voto cai. Mais votos, azul mais cheio; menos
-// votos, azul mais lavado. Fica claro, calmo e dentro da marca, e como é matiz
-// único a leitura por intensidade é imediata — e também mais segura para quem
-// enxerga cor de forma diferente, porque o que separa as faixas é a claridade,
-// não o tom.
-//
-// "não consta" fica num cinza neutro de propósito: não é azul lavado nenhum, é
-// ausência de dado. Assim não se confunde com a faixa mais baixa de voto.
-//
-// A escala é ABSOLUTA e a mesma nas duas telas: 40 votos pintam da mesma cor num
-// bairro e num local de votação. Faixa por quantil daria mais contraste dentro de
-// cada tela, mas a cor mudaria de significado entre elas — e aí a comparação que
-// o olho faz sozinho estaria errada.
+// Lima → petróleo, aprovada em 10/12/2026 numa prévia com o mapa real de BH.
+// A anterior (petróleo clareado em direção ao branco) parava num tom lavado e
+// tinha pouca distância entre as faixas: no celular não se distinguia nada.
+// Esta varia a claridade de ponta a ponta — do lima quase branco ao petróleo
+// cheio — e o matiz acompanha, o que separa as faixas também para quem enxerga
+// cor de forma diferente. Continua dentro da marca: o lima é o realce e o
+// petróleo, a cor da identidade.
+export const RAMPA_VOTOS = ["#eef6b4", "#b4de8c", "#5bbb87", "#14857a", "#003f40"];
 
-// Petróleo da identidade de 10/12/2026 (era o azul #0525f7 da campanha).
-const AZUL = "#004243";
-
-/** Mistura uma cor em direção ao branco. t=0 é a cor cheia, t=1 é branco. */
-function clarear(hex: string, t: number) {
-  const n = parseInt(hex.slice(1), 16);
-  const m = (c: number) => Math.round(c + (255 - c) * t);
-  return `rgb(${m((n >> 16) & 255)}, ${m((n >> 8) & 255)}, ${m(n & 255)})`;
-}
-
-export const SEM_VOTO = "#e6e2da";
-
-export const FAIXAS = [
-  { ate: 9, cor: clarear(AZUL, 0.86), rotulo: "1 a 9" },
-  { ate: 29, cor: clarear(AZUL, 0.7), rotulo: "10 a 29" },
-  { ate: 79, cor: clarear(AZUL, 0.52), rotulo: "30 a 79" },
-  { ate: Infinity, cor: clarear(AZUL, 0.34), rotulo: "80+" },
-];
+/**
+ * Bairro sem voto. Nas malhas das capitais (bairro pela coordenada do local)
+ * quer dizer "sem local de votação"; em Salvador (bairro pelo nome do TSE),
+ * "não consta". Nunca é zero voto: quem mora ali vota no vizinho. Por isso vai
+ * listrado na tela, e não num tom que pareça a primeira faixa.
+ */
+export const SEM_VOTO = "#f4f2ed";
+export const SEM_VOTO_LISTRA = "#d6d1c7";
+/** O listrado em CSS, para a legenda. */
+export const SEM_VOTO_CSS = `repeating-linear-gradient(45deg, ${SEM_VOTO_LISTRA} 0 1.5px, ${SEM_VOTO} 1.5px 5px)`;
 
 export type Faixa = { ate: number; cor: string; rotulo: string };
 
-/** Arredonda para um número "de legenda": 1, 2 ou 5 vezes uma potência de 10. */
+/** Arredonda para um número "de legenda" com dois algarismos significativos. */
 function redondo(n: number) {
   const p = 10 ** Math.floor(Math.log10(Math.max(n, 1)));
-  return [1, 2, 5, 10].map((m) => m * p).find((v) => v >= n) ?? n;
+  const m = n / p;
+  return Math.max(1, Math.round((m < 2 ? Math.round(m * 10) / 10 : Math.round(m * 2) / 2) * p));
 }
 
 /**
- * As faixas para uma tela cujo maior número é `maior`.
- *
- * A escala absoluta acima serve a quem tem dezenas de votos por bairro.
- * Com a camada municipal aberta para qualquer candidato, o
- * prefeito de Salvador tem milhares por bairro, e tudo cairia em "80+": um
- * mapa de uma cor só. Até 160 a escala continua a absoluta; acima, os cortes
- * acompanham o maior número, e a legenda diz quais são.
+ * Faixas por quintil dos valores com voto: cada faixa fica com mais ou menos a
+ * mesma quantidade de bairros, e o mapa usa a escala inteira em vez de pintar
+ * quase tudo na primeira cor. A legenda diz os cortes.
  */
-export function faixasPara(maior: number): Faixa[] {
-  if (maior <= 160) return FAIXAS;
-  const [a, b, c] = [0.08, 0.25, 0.5].map((f) => redondo(maior * f));
-  const n = (v: number) => v.toLocaleString("pt-BR");
-  return [
-    { ate: a, cor: FAIXAS[0].cor, rotulo: `até ${n(a)}` },
-    { ate: b, cor: FAIXAS[1].cor, rotulo: `${n(a + 1)} a ${n(b)}` },
-    { ate: c, cor: FAIXAS[2].cor, rotulo: `${n(b + 1)} a ${n(c)}` },
-    { ate: Infinity, cor: FAIXAS[3].cor, rotulo: `${n(c + 1)}+` },
-  ];
+export function faixasPara(valores: number[]): Faixa[] {
+  const v = valores.filter((x) => x > 0).sort((a, b) => a - b);
+  if (!v.length) return [];
+  const q = [0.2, 0.4, 0.6, 0.8].map((f) => redondo(v[Math.floor(f * (v.length - 1))]));
+  const cortes = [...new Set(q)].filter((c) => c < v[v.length - 1]);
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  const cores = RAMPA_VOTOS.slice(RAMPA_VOTOS.length - cortes.length - 1);
+  return cores.map((cor, i) => ({
+    ate: i < cortes.length ? cortes[i] : Infinity,
+    cor,
+    rotulo:
+      cortes.length === 0
+        ? "com voto"
+        : i === 0
+          ? `até ${n(cortes[0])}`
+          : i === cortes.length
+            ? `acima de ${n(cortes[i - 1])}`
+            : `${n(cortes[i - 1] + 1)} a ${n(cortes[i])}`,
+  }));
 }
 
-/** A cor de um número de votos. Zero é cinza, e cinza aqui quer dizer zero. */
-export function corDoVoto(votos: number, faixas: Faixa[] = FAIXAS) {
-  if (votos <= 0) return SEM_VOTO;
+/** A cor de um número de votos. Sem voto é o fundo de "sem voto". */
+export function corDoVoto(votos: number, faixas: Faixa[]) {
+  if (votos <= 0 || !faixas.length) return SEM_VOTO;
   return (faixas.find((f) => votos <= f.ate) ?? faixas[faixas.length - 1]).cor;
 }

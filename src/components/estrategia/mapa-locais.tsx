@@ -6,6 +6,7 @@ import type { Feature, Geometry } from "geojson";
 import { chave } from "@/lib/eleicao";
 import APELIDOS_MUNICIPIOS from "@/lib/municipios-apelidos.json";
 import { ControlesZoom } from "./bairros-salvador";
+import { RAMPA_VOTOS } from "@/lib/rampa-votos";
 import { useZoom } from "./usar-zoom";
 
 // Os locais de votação da cidade como pontos sobre o contorno do município
@@ -32,7 +33,8 @@ type MunFeature = Feature<Geometry, { name?: string; nome?: string }>;
 
 const W = 800;
 const H = 640;
-const RAMPA = ["#9cc5c3", "#5f9e9b", "#2a6f6d", "#004243"];
+// As quatro faixas mais fortes da rampa única: a mais clara some sobre o fundo.
+const RAMPA = RAMPA_VOTOS.slice(1);
 
 export function MapaLocais({ uf, municipio, locais }: { uf: string; municipio: string; locais: LocalNoMapa[] }) {
   const [contorno, setContorno] = useState<{ chave: string; f: MunFeature | null } | null>(null);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useId, useMemo, useState, type MouseEvent } from "react";
 import { Minus, Plus, Maximize2, X } from "lucide-react";
 import {
   carregarMalhaBairros,
@@ -8,7 +8,7 @@ import {
   cruzarBairros,
   type MalhaSalvador,
 } from "@/lib/bairros-salvador";
-import { corDoVoto, faixasPara, SEM_VOTO } from "@/lib/rampa-votos";
+import { corDoVoto, faixasPara, SEM_VOTO, SEM_VOTO_CSS, SEM_VOTO_LISTRA } from "@/lib/rampa-votos";
 import { useZoom } from "./usar-zoom";
 
 // Salvador por dentro, com fronteira de verdade.
@@ -73,10 +73,26 @@ export function BairrosSalvador({
     [malha, locais, porNome],
   );
   const dados = useMemo(() => (malha ? cruzarBairros(malha, bairros) : null), [malha, bairros]);
-  const faixas = useMemo(() => faixasPara(dados?.maior ?? 0), [dados]);
+  const faixas = useMemo(() => faixasPara(dados?.pintados.map((b) => b.votos) ?? []), [dados]);
+  // Nas malhas das capitais o bairro vem da coordenada do local: bairro sem voto
+  // é bairro sem local de votação. Em Salvador (pelo nome do TSE), "não consta".
+  const rotuloSem = malha?.locais ? "sem local de votação" : "não consta";
+  const idListra = `listra-${useId().replace(/:/g, "")}`;
+
   const zoom = useZoom(malha?.w ?? 900, malha?.h ?? 699);
   const { k, x: vx, y: vy } = zoom.vista;
   const { ref: refSvg, arrastando, arrastar, transform, escala } = zoom;
+
+  // Unidades do desenho por pixel de tela: a letra é medida em pixels, para não
+  // virar pó no celular (900 de largura cabendo em 360 px dava letra de 2 px).
+  const [larguraTela, setLarguraTela] = useState(0);
+  useEffect(() => {
+    const el = refSvg.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setLarguraTela(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [malha, refSvg]);
   const larguraMapa = malha?.w ?? 900;
   const alturaMapa = malha?.h ?? 699;
 
@@ -105,8 +121,10 @@ export function BairrosSalvador({
       })),
     ];
     const areaMax = crus.reduce((m, t) => Math.max(m, t.area), 1);
+    // Corpo de 11 a 14 px na tela, convertido para unidades do desenho.
+    const porPx = larguraTela > 0 ? larguraMapa / larguraTela : 1;
     const candidatos = crus
-      .map((t) => ({ ...t, fonte: 5 + 6 * Math.sqrt(t.area / areaMax) }))
+      .map((t) => ({ ...t, fonte: (11 + 3 * Math.sqrt(t.area / areaMax)) * porPx }))
       .sort((a, b) => b.area - a.area);
 
     // Colisão em coordenadas de tela (já com zoom): aproximar afasta os centros
@@ -116,8 +134,8 @@ export function BairrosSalvador({
     for (const b of candidatos) {
       const sx = k * b.cx + vx;
       const sy = k * b.cy + vy;
-      if (sx < 16 || sx > larguraMapa - 16 || sy < 16 || sy > alturaMapa - 16) continue;
-      const larg = Math.min(b.nome.length, 22) * b.fonte * 0.5;
+      if (sx < 16 * porPx || sx > larguraMapa - 16 * porPx || sy < 12 * porPx || sy > alturaMapa - 12 * porPx) continue;
+      const larg = Math.min(b.nome.length, 24) * b.fonte * 0.56 + 4 * porPx;
       const alt = b.fonte * (b.votos !== null ? 2.2 : 1.2);
       const caixa = { x0: sx - larg / 2, x1: sx + larg / 2, y0: sy - alt / 2, y1: sy + alt / 2 };
       const bate = caixas.some(
@@ -128,7 +146,7 @@ export function BairrosSalvador({
       postos.push(b);
     }
     return postos;
-  }, [dados, k, vx, vy, larguraMapa, alturaMapa]);
+  }, [dados, k, vx, vy, larguraMapa, alturaMapa, larguraTela]);
 
   if (erro) {
     return (
@@ -167,9 +185,9 @@ export function BairrosSalvador({
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="h-3 w-3 rounded-sm ring-1 ring-inset ring-black/10"
-                style={{ background: SEM_VOTO }}
+                style={{ background: SEM_VOTO_CSS }}
               />
-              não consta
+              {rotuloSem}
             </span>
             {faixas.map((f) => (
               <span key={f.rotulo} className="inline-flex items-center gap-1.5">
@@ -193,6 +211,12 @@ export function BairrosSalvador({
           }`}
           {...arrastar}
         >
+          <defs>
+            <pattern id={idListra} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" fill={SEM_VOTO} />
+              <rect width="1.6" height="6" fill={SEM_VOTO_LISTRA} />
+            </pattern>
+          </defs>
           <g transform={transform}>
             {/* Traço por vector-effect, não por conta em JS: assim a espessura
                 do contorno não depende da escala, e os 163 bairros ficam com
@@ -205,7 +229,7 @@ export function BairrosSalvador({
               return (
                 <g
                   key={b.nome}
-                  fill={SEM_VOTO}
+                  fill={`url(#${idListra})`}
                   stroke={aceso === b.nome ? "#16202e" : "#ffffff"}
                   strokeWidth={aceso === b.nome ? 2.4 : 0.9}
                   vectorEffect="non-scaling-stroke"
@@ -300,7 +324,7 @@ export function BairrosSalvador({
             <div className="font-bold">{tip.alvo.nome}</div>
             <div className="tabular text-white/70">
               {tip.alvo.votos === null
-                ? "não consta na apuração"
+                ? rotuloSem
                 : `${tip.alvo.votos.toLocaleString("pt-BR")} votos em ${ano}`}
             </div>
             {tip.alvo.nomes.length > 1 && (
@@ -319,12 +343,14 @@ export function BairrosSalvador({
             <p className="text-[13px] font-bold leading-tight">{fixo.nome}</p>
             <p className="tabular mt-0.5 text-[11.5px] text-white/70">
               {fixo.votos === null
-                ? "não consta na apuração"
+                ? rotuloSem
                 : `${fixo.votos.toLocaleString("pt-BR")} votos em ${ano}`}
             </p>
             {fixo.votos === null && (
               <p className="mt-1 text-[11px] leading-snug text-white/50">
-                Nenhuma linha cita este bairro — não é o mesmo que zero voto.
+                {malha.locais
+                  ? "Quem mora aqui vota num local de um bairro vizinho — não é o mesmo que zero voto."
+                  : "Nenhuma linha cita este bairro — não é o mesmo que zero voto."}
                 {fixo.vizinhanca !== undefined && fixo.vizinhanca >= 20 && (
                   <>
                     {" "}

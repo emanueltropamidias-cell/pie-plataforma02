@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { geoMercator, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import type { Feature, Geometry } from "geojson";
+import { RAMPA_VOTOS } from "@/lib/rampa-votos";
 import { ChevronRight } from "lucide-react";
 
 // A votação de um candidato nacional (presidente), estado a estado.
@@ -21,8 +22,8 @@ type EstadoFeature = Feature<Geometry, { uf: string; nome: string; regiao: strin
 const W = 600;
 const H = 580;
 
-// Petróleo do claro ao escuro: 5 classes por quintil dos estados com voto.
-const RAMPA = ["#cfe2e0", "#9cc5c3", "#5f9e9b", "#2a6f6d", "#004243"];
+// A rampa única do voto (src/lib/rampa-votos.ts): 5 classes por quintil dos estados com voto.
+const RAMPA = RAMPA_VOTOS;
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
 

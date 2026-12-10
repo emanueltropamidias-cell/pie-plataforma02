@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { geoMercator, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import type { Feature, Geometry } from "geojson";
 import APELIDOS_MUNICIPIOS from "@/lib/municipios-apelidos.json";
 import { MapPinned, Search } from "lucide-react";
 import { carregarIndiceBairros } from "@/lib/bairros-salvador";
+import { RAMPA_VOTOS } from "@/lib/rampa-votos";
 import { chave } from "@/lib/eleicao";
 
 // Mapa de calor da votação de um candidato, município a município.
@@ -44,7 +45,7 @@ const H = 800;
 // escuro ela continua legível porque o fundo do mapa é o cinza do tema e a
 // classe mais clara ainda se distingue do "sem voto".
 // Petróleo, a cor da marca (10/12/2026); antes era azul.
-const RAMPA = ["#cfe2e0", "#9cc5c3", "#5f9e9b", "#2a6f6d", "#004243"];
+const RAMPA = RAMPA_VOTOS;
 const SEM_VOTO = "var(--tinta-100)";
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
@@ -94,6 +95,17 @@ export function MapaVotos({
 
   const ufUpper = (uf || "BA").toUpperCase();
   const carregando = malha?.uf !== ufUpper;
+
+  // Pino da capital medido em pixels de tela, para não sumir no celular.
+  const refSvg = useRef<SVGSVGElement | null>(null);
+  const [porPx, setPorPx] = useState(1);
+  useEffect(() => {
+    const el = refSvg.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => el.clientWidth && setPorPx(W / el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
 
   // Cidades deste estado que abrem com mapa de bairros (as capitais).
   const [comBairros, setComBairros] = useState<{ uf: string; nomes: string[] } | null>(null);
@@ -257,7 +269,7 @@ export function MapaVotos({
           </div>
         )}
         {!carregando && desenho && (
-          <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`Mapa de votos em ${ufUpper}`}>
+          <svg ref={refSvg} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`Mapa de votos em ${ufUpper}`}>
             {desenho.map((p) => {
               const ativo = sel === p.k;
               return (
@@ -280,7 +292,7 @@ export function MapaVotos({
             {destaques.map((p) => (
               <g
                 key={`pino-${p.k}`}
-                transform={`translate(${p.cx} ${p.cy})`}
+                transform={`translate(${p.cx} ${p.cy}) scale(${Math.max(1, porPx * 0.85)})`}
                 className="cursor-pointer"
                 onClick={() => abrir(p.k, p.nome)}
               >
@@ -290,7 +302,7 @@ export function MapaVotos({
                   <animate attributeName="opacity" values="0.45;0;0.45" dur="2.4s" repeatCount="indefinite" />
                 </circle>
                 <circle r={6.5} fill="var(--tema)" stroke="#fff" strokeWidth={2} />
-                <g transform={`translate(${p.cx > W * 0.65 ? -(p.nome.length * 6.4 + 29) : 11} -11)`}>
+                <g transform={`translate(${p.cx > W * 0.55 ? -(p.nome.length * 6.4 + 29) : 11} -11)`}>
                   <rect x={0} y={-10} width={p.nome.length * 6.4 + 18} height={20} rx={10} fill="var(--tema)" />
                   <text x={9} y={4} fontSize={11} fontWeight={700} fill="#fff">
                     {p.nome}
