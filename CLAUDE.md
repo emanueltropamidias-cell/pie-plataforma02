@@ -12,4 +12,6 @@ Não copiar conteúdo para cá; editar lá.
 @.agents/rules/04-dominio-pie.md
 @.agents/rules/05-passagem-de-bastao.md
 @.agents/rules/05-manuflow.md
+@.agents/rules/06-vlaeg.md
+@.agents/PLANO-PUBLICO.md
 @.agents/DIARIO.md

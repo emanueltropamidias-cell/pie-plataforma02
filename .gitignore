@@ -52,6 +52,8 @@ next-env.d.ts
 # as regras de trabalho SAO nossas e vao para o repositorio
 !.agents/rules/
 !.agents/DIARIO.md
+!.agents/PLANO-PUBLICO.md
+!.agents/vlaeg/
 
 # lixo do CLI do Supabase
 supabase/.temp/
