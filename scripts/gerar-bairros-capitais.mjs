@@ -25,7 +25,19 @@ import { fileURLToPath } from "node:url";
 import { geoMercator, geoPath, geoContains } from "d3-geo";
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SHP = resolve(RAIZ, ".cache/ibge/BR_bairros_CD2022");
+const IBGE = resolve(RAIZ, ".cache/ibge");
+
+// Capitais sem bairro oficial no IBGE usam a divisão que a prefeitura e o
+// próprio IBGE usam no lugar (mesmo Censo 2022, pasta distritos/ ou subdistritos/):
+// São Paulo → 96 distritos · Brasília → 33 regiões administrativas ·
+// Goiânia → 64 unidades territoriais de planejamento.
+// São Luís, Rio Branco e Palmas não têm divisão nenhuma e ficam com o mapa de pontos.
+const FONTE_PADRAO = { arq: "BR_bairros_CD2022", campo: "NM_BAIRRO", unidade: "bairro" };
+const FONTES = {
+  SP: { arq: "BR_distritos_CD2022", campo: "NM_DIST", unidade: "distrito" },
+  DF: { arq: "BR_subdistritos_CD2022", campo: "NM_SUBDIST", unidade: "região administrativa" },
+  GO: { arq: "BR_subdistritos_CD2022", campo: "NM_SUBDIST", unidade: "região", limpar: /^U\.T\.P\.\s*/ },
+};
 
 const CAPITAIS = {
   AC: "RIO BRANCO", AL: "MACEIÓ", AM: "MANAUS", AP: "MACAPÁ", BA: "SALVADOR", CE: "FORTALEZA",
@@ -65,14 +77,14 @@ function lerDbf(arq) {
   return regs;
 }
 
-function lerShp(arq) {
-  const b = readFileSync(arq);
-  const fim = b.readUInt32BE(24) * 2;
-  const formas = [];
-  for (let p = 100; p < fim; ) {
-    const tam = b.readUInt32BE(p + 4) * 2;
+// Uma forma só, pelo índice (.shx): o .shp de distritos tem 336 MB e ler tudo
+// para memória como pares de número não cabe.
+function lerForma(shp, shx, i) {
+  const p = shx.readUInt32BE(100 + i * 8) * 2;
+  {
     const c = p + 8;
-    const tipo = b.readInt32LE(c);
+    const tipo = shp.readInt32LE(c);
+    const b = shp;
     if (tipo === 5 || tipo === 15) {
       const nPartes = b.readInt32LE(c + 36);
       const nPontos = b.readInt32LE(c + 40);
@@ -85,11 +97,23 @@ function lerShp(arq) {
         for (let k = s; k < e; k++) anel.push([b.readDoubleLE(base + k * 16), b.readDoubleLE(base + k * 16 + 8)]);
         return anel;
       });
-      formas.push(aneis);
-    } else formas.push(null);
-    p += 8 + tam;
+      return aneis;
+    }
+    return null;
   }
-  return formas;
+}
+
+const malhas = new Map();
+function malha(arq) {
+  if (!malhas.has(arq)) {
+    console.log(`Lendo ${arq} do IBGE…`);
+    malhas.set(arq, {
+      atributos: lerDbf(resolve(IBGE, `${arq}.dbf`)),
+      shp: readFileSync(resolve(IBGE, `${arq}.shp`)),
+      shx: readFileSync(resolve(IBGE, `${arq}.shx`)),
+    });
+  }
+  return malhas.get(arq);
 }
 
 /** Anéis do shapefile → MultiPolygon: horário abre polígono, anti-horário é buraco. */
@@ -103,10 +127,6 @@ function paraGeo(aneis) {
   return { type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: polis } };
 }
 
-console.log("Lendo a malha de bairros do IBGE…");
-const atributos = lerDbf(`${SHP}.dbf`);
-const formas = lerShp(`${SHP}.shp`);
-console.log(`${atributos.length} bairros · campos: ${Object.keys(atributos[0]).join(", ")}`);
 
 const SAIDA = resolve(RAIZ, "public/bairros");
 const arqIndice = resolve(SAIDA, "indice.json");
@@ -117,14 +137,21 @@ indice.BA = { ...(indice.BA ?? {}), SALVADOR: "/salvador-bairros.json" };
 
 for (const uf of ufs) {
   const cidade = CAPITAIS[uf];
-  const doMun = atributos
-    .map((a, i) => ({ a, f: formas[i] }))
-    .filter(({ a, f }) => f && a.CD_MUN.startsWith(COD_UF[uf]) && chave(a.NM_MUN) === chave(cidade));
-  if (!doMun.length) {
+  const fonte = FONTES[uf] ?? FONTE_PADRAO;
+  const m = malha(fonte.arq);
+  const doMun = [];
+  m.atributos.forEach((a, i) => {
+    if (a.CD_MUN.startsWith(COD_UF[uf]) && chave(a.NM_MUN) === chave(cidade)) {
+      const f = lerForma(m.shp, m.shx, i);
+      if (f) doMun.push({ a, f });
+    }
+  });
+  if (doMun.length < 2) {
     console.log(`${uf} ${cidade}: o IBGE não tem bairros desta cidade`);
     continue;
   }
-  const feats = doMun.map(({ a, f }) => ({ ...paraGeo(f), properties: { nome: a.NM_BAIRRO } }));
+  const nomeDe = (a) => (fonte.limpar ? a[fonte.campo].replace(fonte.limpar, "") : a[fonte.campo]);
+  const feats = doMun.map(({ a, f }) => ({ ...paraGeo(f), properties: { nome: nomeDe(a) } }));
   const fc = { type: "FeatureCollection", features: feats };
 
   // Largura fixa de 900, altura pela proporção da cidade (como Salvador).
@@ -157,7 +184,16 @@ for (const uf of ufs) {
 
   // Locais de votação → bairro, pela coordenada, nos três anos.
   const locais = {};
-  let semCoord = 0, fora = 0, total = 0;
+  let semCoord = 0, fora = 0, total = 0, porNome = 0;
+  // Sem coordenada (Manaus, Belém, Macapá, Porto Velho, Boa Vista não têm
+  // nenhuma), o bairro sai do nome que o TSE escreve — se for igual ao do
+  // desenho, ignorando acento, caixa e qualificativo ("(VENDA NOVA - PARTE)").
+  const porChaveNome = new Map(feats.map((f) => [chave(f.properties.nome), f.properties.nome]));
+  const nomeTseParaDesenho = (b) => {
+    if (!b) return null;
+    const k = chave(b), enxuto = chave(b.replace(/\s*\(.*\)\s*$/, "").replace(/\s+-\s+PARTE.*$/i, ""));
+    return porChaveNome.get(k) ?? porChaveNome.get(enxuto) ?? null;
+  };
   for (const ano of [2022, 2024, 2026]) {
     const pasta = resolve(RAIZ, ".cache/eleicao-arquivos", String(ano), "locais", uf);
     if (!existsSync(resolve(pasta, "indice.json"))) continue;
@@ -165,25 +201,27 @@ for (const uf of ufs) {
     const nomeTse = Object.keys(idx).find((n) => chave(n) === chave(cidade));
     if (!nomeTse) continue;
     const arq = JSON.parse(readFileSync(resolve(pasta, `${idx[nomeTse]}.json`), "utf8"));
-    for (const [zona, nr, , , , lat, lon] of arq.l) {
+    for (const [zona, nr, , bairroTse, , lat, lon] of arq.l) {
       const k = `${zona}_${nr}`;
       if (locais[k]) continue;
       total++;
-      if (lat === null || lon === null) { semCoord++; continue; }
-      const dentro = feats.find((f) => geoContains(f, [lon, lat]));
-      if (dentro) locais[k] = dentro.properties.nome;
+      const dentro = lat !== null && lon !== null ? feats.find((f) => geoContains(f, [lon, lat])) : null;
+      if (dentro) { locais[k] = dentro.properties.nome; continue; }
+      const pelo = nomeTseParaDesenho(bairroTse);
+      if (pelo) { locais[k] = pelo; porNome++; continue; }
+      if (lat === null || lon === null) semCoord++;
       else fora++;
     }
   }
 
   mkdirSync(resolve(SAIDA, uf), { recursive: true });
   const nomeArq = chave(cidade).replace(/ /g, "-");
-  const json = JSON.stringify({ w: W, h: H, bairros, locais });
+  const json = JSON.stringify({ w: W, h: H, unidade: fonte.unidade, bairros, locais });
   writeFileSync(resolve(SAIDA, uf, `${nomeArq}.json`), json);
   indice[uf] = { ...(indice[uf] ?? {}), [cidade]: `/bairros/${uf}/${nomeArq}.json` };
   console.log(
-    `${uf} ${cidade}: ${bairros.length} bairros, ${(json.length / 1024).toFixed(0)} KB · locais: ${total}, ` +
-      `${Object.keys(locais).length} no mapa, ${semCoord} sem coordenada, ${fora} fora dos bairros`,
+    `${uf} ${cidade}: ${bairros.length} × ${fonte.unidade}, ${(json.length / 1024).toFixed(0)} KB · locais: ${total}, ` +
+      `${Object.keys(locais).length} no mapa (${porNome} pelo nome), ${semCoord} sem coordenada nem nome, ${fora} fora dos bairros`,
   );
 }
 writeFileSync(arqIndice, JSON.stringify(indice));

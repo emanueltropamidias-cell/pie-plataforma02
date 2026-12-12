@@ -6,6 +6,7 @@ import {
   carregarMalhaBairros,
   somarPorBairro,
   cruzarBairros,
+  unidadeDe,
   type MalhaSalvador,
 } from "@/lib/bairros-salvador";
 import { corDoVoto, faixasPara, SEM_VOTO, SEM_VOTO_CSS, SEM_VOTO_LISTRA } from "@/lib/rampa-votos";
@@ -378,7 +379,7 @@ export function BairrosSalvador({
       )}
 
       <p className="mt-2 text-[11px] leading-relaxed text-tinta-400">
-        {pintados.length} bairros pintados, somando{" "}
+        {pintados.length} {unidadeDe(malha).varios} com voto no mapa, somando{" "}
         <b className="text-tinta-600">{votosNoMapa.toLocaleString("pt-BR")}</b> votos.
       </p>
       {/* O cadastro de locais do TSE usa nomes que a malha oficial não tem

@@ -56,7 +56,7 @@ const coord = (s) => {
 await streamCsvDoZip(zipLocais, csvLocais, (c, h) => {
   if (c[h.indexOf("SG_UF")] !== uf) return;
   const turno = parseInt(c[h.indexOf("NR_TURNO")], 10) || 1;
-  const k = `${c[h.indexOf("CD_MUNICIPIO")]}_${parseInt(c[h.indexOf("NR_ZONA")], 10)}_${parseInt(c[h.indexOf("NR_LOCAL_VOTACAO")], 10)}`;
+  const k = `${parseInt(c[h.indexOf("CD_MUNICIPIO")], 10)}_${parseInt(c[h.indexOf("NR_ZONA")], 10)}_${parseInt(c[h.indexOf("NR_LOCAL_VOTACAO")], 10)}`;
   let l = locais.get(k);
   if (!l) {
     l = {
@@ -107,7 +107,9 @@ const linha = (c, h) => {
   const kLocal = `${zona}_${nr}`;
   let i = atual.pos.get(kLocal);
   if (i === undefined) {
-    const l = locais.get(`${cod}_${kLocal}`);
+    // Código do município sem zero à esquerda: o cadastro de locais grava "02550"
+    // e o arquivo de seções "2550" — sem isso o Norte inteiro ficava sem endereço.
+    const l = locais.get(`${parseInt(cod, 10)}_${kLocal}`);
     if (!l) semCadastro++;
     i = atual.lista.length;
     atual.pos.set(kLocal, i);

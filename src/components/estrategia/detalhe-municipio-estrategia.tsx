@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Building2, MapPin, School, Search } from "lucide-react";
 import { Indicador } from "@/components/ui/pagina";
 import { BairrosSalvador } from "@/components/estrategia/bairros-salvador";
-import { carregarIndiceBairros, carregarMalhaBairros, somarPorBairro, type MalhaSalvador } from "@/lib/bairros-salvador";
+import { carregarIndiceBairros, carregarMalhaBairros, somarPorBairro, unidadeDe, type MalhaSalvador } from "@/lib/bairros-salvador";
 import { MapaLocais } from "@/components/estrategia/mapa-locais";
 import { Barra, pct } from "@/components/estrategia/comum";
 
@@ -137,6 +137,7 @@ export function DetalheMunicipioEstrategia({
     };
   }, [uf, municipioNoBanco, chaveMalha]);
   const malha = malhaBairros?.chave === chaveMalha ? malhaBairros : null;
+  const un = unidadeDe(malha?.malha);
   const pctTotal = totalVotosCandidato > 0 ? (votosMunicipio / totalVotosCandidato) * 100 : 0;
 
   // Bairro = soma dos locais de votação que ficam nele (pelo desenho, quando há malha).
@@ -284,11 +285,11 @@ export function DetalheMunicipioEstrategia({
         <div className="min-w-0 rounded-[20px] border border-tinta-200 bg-white p-4 sm:p-6">
           <div className="mb-4">
             <h3 className="text-base font-bold text-tinta-900">
-              {malha && bairros ? `Votos por bairro em ${municipio}` : `Locais de votação em ${municipio}`}
+              {malha && bairros ? `Votos por ${un.um} em ${municipio}` : `Locais de votação em ${municipio}`}
             </h3>
             <p className="text-[12px] text-tinta-500">
               {malha && bairros
-                ? malha.malha.locais ? "Soma dos locais de votação de cada bairro, pelo endereço de cada local na malha do IBGE (Censo 2022)." : "Soma dos locais de votação de cada bairro, pelo cadastro de locais do TSE."
+                ? malha.malha.locais ? `Soma dos locais de votação de cada ${un.um}, pelo endereço de cada local na malha do IBGE (Censo 2022).` : "Soma dos locais de votação de cada bairro, pelo cadastro de locais do TSE."
                 : `Os ${dados.locais.length} locais onde ${nomeCandidato} teve voto, nas coordenadas do cadastro do TSE.`}{" "}
               Aproxime com o scroll ou os botões.
             </p>
@@ -305,14 +306,14 @@ export function DetalheMunicipioEstrategia({
       {!carregando && bairros && bairros.length > 1 && (
         <div className="min-w-0 rounded-[20px] border border-tinta-200 bg-white p-4 sm:p-6">
           <h3 className="flex items-center gap-2 text-sm font-bold text-tinta-900">
-            <MapPin size={15} className="text-tema" /> Votos por bairro
+            <MapPin size={15} className="text-tema" /> Votos por {un.um}
           </h3>
           <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[12px] text-tinta-500">
-              {bairros.length} bairros com voto · soma dos locais de votação de cada bairro
+              {bairros.length} {un.varios} com voto · soma dos locais de votação de cada {un.um}
               {malha?.malha.locais ? ", pelo endereço do local na malha do IBGE." : ", pelo bairro do cadastro do TSE."}
             </p>
-            <BuscaLista valor={buscaBairro} onMudar={setBuscaBairro} placeholder="Buscar bairro…" />
+            <BuscaLista valor={buscaBairro} onMudar={setBuscaBairro} placeholder={`Buscar ${un.um}…`} />
           </div>
           <div className="mt-3 grid max-h-[340px] gap-x-8 gap-y-1.5 overflow-y-auto overscroll-contain pr-2 md:grid-cols-2">
             {bairrosVistos.length === 0 && <p className="text-[12px] text-tinta-400">Nenhum bairro com esse nome.</p>}

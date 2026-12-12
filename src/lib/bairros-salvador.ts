@@ -52,7 +52,25 @@ export type MalhaSalvador = {
    * coordenada do local. Dispensa casar o nome que o TSE escreve.
    */
   locais?: Record<string, string>;
+  /**
+   * O que é cada polígono. Capital sem bairro oficial usa outra divisão do
+   * IBGE: São Paulo, "distrito"; Brasília, "região administrativa"; Goiânia,
+   * "região". Ausente = "bairro".
+   */
+  unidade?: string;
 };
+
+const PLURAL: Record<string, string> = {
+  bairro: "bairros",
+  distrito: "distritos",
+  região: "regiões",
+  "região administrativa": "regiões administrativas",
+};
+/** Nome da divisão no singular e no plural, para os textos da tela. */
+export function unidadeDe(malha: MalhaSalvador | null | undefined) {
+  const um = malha?.unidade ?? "bairro";
+  return { um, varios: PLURAL[um] ?? `${um}s` };
+}
 
 const URL_MALHA = "/salvador-bairros.json";
 
