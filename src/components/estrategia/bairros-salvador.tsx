@@ -41,18 +41,32 @@ type Alvo = { nome: string; votos: number | null; nomes: string[]; vizinhanca?: 
 // calculado pela área do bairro. `votos` null é bairro que não consta.
 type Rotulo = { nome: string; cx: number; cy: number; area: number; votos: number | null; fonte: number };
 
+/**
+ * Outra leitura do número de cada bairro (a aba Evolução pinta ganho e perda):
+ * cor, legenda e formato do número saem daqui em vez da rampa de votos.
+ */
+export type PinturaBairros = {
+  cor: (valor: number) => string;
+  legenda: { cor: string; rotulo: string }[];
+  formatar: (valor: number) => string;
+  titulo: string;
+  rodape: string;
+};
+
 /** Votação por bairro de quem a camada municipal tiver aberto — qualquer candidato, qualquer eleição. */
 export function BairrosSalvador({
   bairros: porNome,
   locais,
   ano = 2022,
   url = "/salvador-bairros.json",
+  pintura,
 }: {
   bairros: { nome: string; votos: number }[];
   /** Com locais e malha que sabe onde cada um fica, o bairro sai da coordenada. */
   locais?: { zona: number; nr?: number; bairro: string | null; votos: number }[];
   ano?: number;
   url?: string;
+  pintura?: PinturaBairros;
 }) {
   const [malha, setMalha] = useState<MalhaSalvador | null>(null);
   const [erro, setErro] = useState(false);
@@ -180,7 +194,7 @@ export function BairrosSalvador({
             legenda mora, em vez de comer altura acima do mapa. */}
         <div className="left-4 top-4 z-[1] px-3 pt-3 sm:absolute sm:rounded-lg sm:bg-white/85 sm:p-2.5 sm:shadow-sm sm:ring-1 sm:ring-black/5 sm:backdrop-blur">
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-tinta-500">
-            Votos em {ano}
+            {pintura ? pintura.titulo : `Votos em ${ano}`}
           </p>
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] text-tinta-500 sm:max-w-[132px] sm:flex-col sm:items-start sm:gap-1">
             <span className="inline-flex items-center gap-1.5">
@@ -190,7 +204,7 @@ export function BairrosSalvador({
               />
               {rotuloSem}
             </span>
-            {faixas.map((f) => (
+            {(pintura ? pintura.legenda : faixas).map((f) => (
               <span key={f.rotulo} className="inline-flex items-center gap-1.5">
                 <span
                   className="h-3 w-3 rounded-sm ring-1 ring-inset ring-black/10"
@@ -251,7 +265,7 @@ export function BairrosSalvador({
               return (
                 <g
                   key={b.nome}
-                  fill={corDoVoto(b.votos, faixas)}
+                  fill={pintura ? pintura.cor(b.votos) : corDoVoto(b.votos, faixas)}
                   stroke={aceso === b.nome ? "#16202e" : "#ffffff"}
                   strokeWidth={aceso === b.nome ? 2.4 : 0.9}
                   vectorEffect="non-scaling-stroke"
@@ -308,7 +322,7 @@ export function BairrosSalvador({
                         strokeWidth: halo,
                       }}
                     >
-                      {b.votos!.toLocaleString("pt-BR")}
+                      {pintura ? pintura.formatar(b.votos!) : b.votos!.toLocaleString("pt-BR")}
                     </text>
                   )}
                 </g>
@@ -326,7 +340,9 @@ export function BairrosSalvador({
             <div className="tabular text-white/70">
               {tip.alvo.votos === null
                 ? rotuloSem
-                : `${tip.alvo.votos.toLocaleString("pt-BR")} votos em ${ano}`}
+                : pintura
+                  ? pintura.formatar(tip.alvo.votos)
+                  : `${tip.alvo.votos.toLocaleString("pt-BR")} votos em ${ano}`}
             </div>
             {tip.alvo.nomes.length > 1 && (
               <div className="mt-1 text-[10.5px] leading-snug text-white/50">
@@ -345,7 +361,9 @@ export function BairrosSalvador({
             <p className="tabular mt-0.5 text-[11.5px] text-white/70">
               {fixo.votos === null
                 ? rotuloSem
-                : `${fixo.votos.toLocaleString("pt-BR")} votos em ${ano}`}
+                : pintura
+                  ? pintura.formatar(fixo.votos)
+                  : `${fixo.votos.toLocaleString("pt-BR")} votos em ${ano}`}
             </p>
             {fixo.votos === null && (
               <p className="mt-1 text-[11px] leading-snug text-white/50">
@@ -379,8 +397,14 @@ export function BairrosSalvador({
       )}
 
       <p className="mt-2 text-[11px] leading-relaxed text-tinta-400">
-        {pintados.length} {unidadeDe(malha).varios} com voto no mapa, somando{" "}
-        <b className="text-tinta-600">{votosNoMapa.toLocaleString("pt-BR")}</b> votos.
+        {pintura ? (
+          pintura.rodape
+        ) : (
+          <>
+            {pintados.length} {unidadeDe(malha).varios} com voto no mapa, somando{" "}
+            <b className="text-tinta-600">{votosNoMapa.toLocaleString("pt-BR")}</b> votos.
+          </>
+        )}
       </p>
       {/* O cadastro de locais do TSE usa nomes que a malha oficial não tem
           (Campo Grande, Piedade, Itapagipe…). Esses votos não somem calados:

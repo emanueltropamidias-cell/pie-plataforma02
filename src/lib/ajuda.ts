@@ -45,7 +45,16 @@ export const AJUDA = {
     titulo: "Trajetória",
     paragrafos: [
       "Todas as candidaturas da mesma pessoa em 2022, 2024 e 2026, reconhecida pelo título de eleitor, mesmo quando mudou de cargo, partido ou nome de urna.",
-      "Mostra também onde ganhou ou perdeu voto de uma eleição para a outra.",
+      "Para ver onde ganhou ou perdeu voto de uma eleição para a outra, use a aba Evolução.",
+    ],
+  },
+  "aba-evolucao": {
+    titulo: "Evolução",
+    paragrafos: [
+      "Compara duas votações no mesmo território e mostra onde o voto cresceu e onde caiu: por cidade, por bairro e por local de votação.",
+      "Por padrão compara o candidato com a candidatura anterior da mesma pessoa. Também dá para comparar com qualquer outro candidato, por exemplo um aliado, para ver se os votos foram parar com ele.",
+      "Com o mesmo cargo, a medida é votos. Com cargos diferentes (vereador em 2024 e deputado em 2026), use \"% do eleitorado\": a diferença da fatia dos eleitores que votou no candidato, em pontos percentuais. Assim um cargo que naturalmente tem mais votos não parece crescer em toda parte.",
+      "Os locais de votação têm o mesmo código nas três eleições. Escola nova ou desativada aparece só de um lado.",
     ],
   },
   "aba-gastos": {

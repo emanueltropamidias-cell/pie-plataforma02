@@ -61,3 +61,38 @@ export function corDoVoto(votos: number, faixas: Faixa[]) {
   if (votos <= 0 || !faixas.length) return SEM_VOTO;
   return (faixas.find((f) => votos <= f.ate) ?? faixas[faixas.length - 1]).cor;
 }
+
+// ── Ganho e perda (aba Evolução) ─────────────────────────────────────────
+// Divergente: duas cores e um neutro no meio. Vermelho-tijolo para perda,
+// verde-petróleo para ganho — não vermelho × verde puro, que some para quem
+// não distingue as duas. Três tons de cada lado, por tercil do tamanho da
+// variação, e o neutro para quem ficou igual.
+export const PERDA = ["#f6cdbd", "#e07a5f", "#a8322a"];
+export const GANHO = ["#c6e6dd", "#5aa897", "#11665a"];
+export const NEUTRO = "#e7e3dc";
+
+/** Cortes de tamanho da variação (|Δ|): o 1º e o 2º tercil dos que mudaram. */
+export function cortesDelta(valores: number[]): [number, number] {
+  const v = valores.map(Math.abs).filter((x) => x > 0).sort((a, b) => a - b);
+  if (!v.length) return [0, 0];
+  return [v[Math.floor((v.length - 1) / 3)], v[Math.floor(((v.length - 1) * 2) / 3)]];
+}
+
+/** Cor de uma variação, dados os cortes de cortesDelta. */
+export function corDelta(d: number, [t1, t2]: [number, number]) {
+  if (!d) return NEUTRO;
+  const a = Math.abs(d);
+  const i = a <= t1 ? 0 : a <= t2 ? 1 : 2;
+  return d > 0 ? GANHO[i] : PERDA[i];
+}
+
+/** Legenda da escala de variação, com os cortes já formatados. */
+export function legendaDelta([t1, t2]: [number, number], f: (n: number) => string) {
+  return [
+    { cor: PERDA[2], rotulo: `perdeu mais de ${f(t2)}` },
+    { cor: PERDA[0], rotulo: `perdeu até ${f(t1)}` },
+    { cor: NEUTRO, rotulo: "igual" },
+    { cor: GANHO[0], rotulo: `ganhou até ${f(t1)}` },
+    { cor: GANHO[2], rotulo: `ganhou mais de ${f(t2)}` },
+  ];
+}
