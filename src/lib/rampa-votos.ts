@@ -71,6 +71,18 @@ export const PERDA = ["#f6cdbd", "#e07a5f", "#a8322a"];
 export const GANHO = ["#c6e6dd", "#5aa897", "#11665a"];
 export const NEUTRO = "#e7e3dc";
 
+// ── Votos em jogo (aba Oportunidades) ───────────────────────────────────
+// Âmbar, para não se confundir com a rampa de votos nem com ganho/perda: aqui
+// a cor diz quanto voto falta, não quanto voto há. Quem já passou da meta fica
+// num verde-acinzentado claro, fora da escala.
+export const RAMPA_POTENCIAL = ["#fdecc8", "#f8c77a", "#ee9b3b", "#c9661b", "#86390f"];
+export const ACIMA_DA_META = "#d5e6df";
+
+/** Faixas por quintil dos votos em jogo, na rampa âmbar. */
+export function faixasPotencial(valores: number[]): Faixa[] {
+  return faixasPara(valores).map((f, i, xs) => ({ ...f, cor: RAMPA_POTENCIAL[RAMPA_POTENCIAL.length - xs.length + i] }));
+}
+
 /** Cortes de tamanho da variação (|Δ|): o 1º e o 2º tercil dos que mudaram. */
 export function cortesDelta(valores: number[]): [number, number] {
   const v = valores.map(Math.abs).filter((x) => x > 0).sort((a, b) => a - b);

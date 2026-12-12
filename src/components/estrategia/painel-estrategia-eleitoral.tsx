@@ -11,6 +11,7 @@ import {
   Globe2,
   ChevronRight,
   TrendingUp,
+  Target,
   Award,
   Users2,
   Compass,
@@ -31,6 +32,7 @@ import { DetalheMunicipioEstrategia } from "@/components/estrategia/detalhe-muni
 import { AbaEleicao } from "@/components/estrategia/aba-eleicao";
 import { AbaComparar } from "@/components/estrategia/aba-comparar";
 import { AbaEvolucao } from "@/components/estrategia/aba-evolucao";
+import { AbaOportunidades } from "@/components/estrategia/aba-oportunidades";
 import { AbaTrajetoria } from "@/components/estrategia/aba-trajetoria";
 import { AbaGastos } from "@/components/estrategia/aba-gastos";
 import { AbaPerguntar } from "@/components/estrategia/aba-perguntar";
@@ -100,7 +102,7 @@ const ESTADOS_BR = [{ uf: "BR", nome: "Brasil (Visão Nacional)" }, ...UFS];
 const ANOS = [2026, 2024, 2022];
 const MUNICIPAIS = new Set(["PREFEITO", "VEREADOR"]);
 
-type Aba = "mapa" | "eleicao" | "partido" | "comparar" | "evolucao" | "trajetoria" | "gastos" | "perguntar";
+type Aba = "mapa" | "eleicao" | "partido" | "comparar" | "evolucao" | "oportunidades" | "trajetoria" | "gastos" | "perguntar";
 
 const ABAS: { id: Aba; rotulo: string; icone: typeof IconeMapa }[] = [
   { id: "mapa", rotulo: "Mapa", icone: IconeMapa },
@@ -108,6 +110,7 @@ const ABAS: { id: Aba; rotulo: string; icone: typeof IconeMapa }[] = [
   { id: "partido", rotulo: "Partido", icone: Flag },
   { id: "comparar", rotulo: "Comparar", icone: GitCompare },
   { id: "evolucao", rotulo: "Evolução", icone: TrendingUp },
+  { id: "oportunidades", rotulo: "Oportunidades", icone: Target },
   { id: "trajetoria", rotulo: "Trajetória", icone: History },
   { id: "gastos", rotulo: "Gastos", icone: Wallet },
   { id: "perguntar", rotulo: "Perguntar", icone: Sparkles },
@@ -683,6 +686,7 @@ export function PainelEstrategiaEleitoral({
       {aba === "partido" && <AbaPartido key={`${c.id}|${ufMapa}`} raioX={raioX} ufMapa={ufMapa} onAbrirMunicipio={transitarParaMunicipio} />}
       {aba === "comparar" && <AbaComparar key={`${c.id}|${ufMapa}`} raioX={raioX} ufMapa={ufMapa} />}
       {aba === "evolucao" && <AbaEvolucao key={`${c.id}|${ufMapa}`} raioX={raioX} ufMapa={ufMapa} />}
+      {aba === "oportunidades" && <AbaOportunidades key={`${c.id}|${ufMapa}`} raioX={raioX} ufMapa={ufMapa} />}
       {aba === "trajetoria" && <AbaTrajetoria key={c.id} raioX={raioX} onEscolher={selecionarCandidato} onAbrirEvolucao={() => trocarAba("evolucao")} />}
       {aba === "gastos" && <AbaGastos key={c.id} raioX={raioX} />}
       {aba === "perguntar" && <AbaPerguntar raioX={raioX} />}

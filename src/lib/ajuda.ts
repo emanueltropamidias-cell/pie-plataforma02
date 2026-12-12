@@ -57,6 +57,16 @@ export const AJUDA = {
       "Os locais de votação têm o mesmo código nas três eleições. Escola nova ou desativada aparece só de um lado.",
     ],
   },
+  "aba-oportunidades": {
+    titulo: "Oportunidades",
+    paragrafos: [
+      "Mostra onde há muito eleitor e pouco voto do candidato: as cidades, os bairros e os locais de votação com mais espaço para crescer.",
+      "A conta é a mesma em todos os níveis: votos em jogo = meta × eleitores do lugar − votos que ele já tem. Lugar acima da meta aparece como já acima e não entra na soma.",
+      "A meta é uma fatia do eleitorado tirada do próprio candidato. \"Sua média\" é a fatia que ele fez no estado (ou na cidade). \"Suas melhores\" é o nível que ele alcança nos lugares onde vai melhor, até somar um quarto do eleitorado: mais ambiciosa, mas já provada por ele.",
+      "Dentro de uma cidade a meta é recalculada com os locais dela, para mostrar em que parte da cidade ele está abaixo do que faz ali.",
+      "É espaço, não promessa: um lugar fraco pode ser fraco por motivo que não muda (reduto de adversário, outra região). Use para escolher onde olhar primeiro.",
+    ],
+  },
   "aba-gastos": {
     titulo: "Gastos de campanha",
     paragrafos: [

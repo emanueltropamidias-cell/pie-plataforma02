@@ -901,7 +901,8 @@ type ArquivoLocais = {
   c: Record<string, number[]>;
 };
 
-export async function locaisNaCidade(id: number, municipio: string, ufCidade?: string | null) {
+/** `todos`: também os locais onde o candidato zerou (com o eleitorado do local) — a aba Oportunidades precisa deles. */
+export async function locaisNaCidade(id: number, municipio: string, ufCidade?: string | null, todos = false) {
   const { ano, uf, chave } = decodificarId(id);
   const estado = uf === "BR" ? (ufCidade && ufCidade !== "BR" ? ufCidade : null) : uf;
   if (!estado) return null;
@@ -911,10 +912,12 @@ export async function locaisNaCidade(id: number, municipio: string, ufCidade?: s
   const arq = await lerDoAno<ArquivoLocais>(ano, `locais/${estado}/${cod}.json`);
   if (!arq) return null;
   const plano = arq.c[String(chave)] ?? [];
+  const votosDoLocal = new Map<number, number>();
+  for (let i = 0; i < plano.length; i += 2) votosDoLocal.set(plano[i], plano[i + 1]);
   const locais = [];
-  for (let i = 0; i < plano.length; i += 2) {
-    const [zona, nr, nome, bairro, endereco, lat, lon, eleitores] = arq.l[plano[i]];
-    locais.push({ zona, nr, local: nome, bairro, endereco, lat, lon, eleitores, votos: plano[i + 1] });
+  for (const i of todos ? arq.l.keys() : votosDoLocal.keys()) {
+    const [zona, nr, nome, bairro, endereco, lat, lon, eleitores] = arq.l[i];
+    locais.push({ zona, nr, local: nome, bairro, endereco, lat, lon, eleitores, votos: votosDoLocal.get(i) ?? 0 });
   }
   return locais.sort((a, b) => b.votos - a.votos);
 }

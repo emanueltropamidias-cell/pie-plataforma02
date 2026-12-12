@@ -29,6 +29,7 @@ import {
 //   ?q=alden&ano=2022&uf=BA[&cargo=…][&exato=1]   busca
 //   ?candidatoId=<id>[&uf=MG]                     raio-x (uf = mapa do presidente)
 //   ?candidatoId=<id>&municipio=SALVADOR          camada municipal
+//     &todos=1   inclui os locais onde o candidato zerou (aba Oportunidades)
 //   ?destaque=1&ano=2024&uf=MG[&cargo=…]          o mais votado
 //   ?aleatorio=1&ano=2024&uf=MG[&cargo=…][&partido=…]   um qualquer do estado
 //   ?lista=1&ano=2022&uf=SP[&cargo][&partido][&resultado][&q][&pagina][&formato=csv]   seletor de candidatos (ou planilha)
@@ -91,7 +92,7 @@ export async function GET(request: Request) {
     const aptosZona = await aptosPorZona(anoC, ufCidade, municipio);
     // Locais de votação dos arquivos (todas as cidades geradas); sem arquivo,
     // cai no detalhe antigo do banco (só Salvador).
-    const locaisArq = await locaisNaCidade(id, municipio, ufCidade);
+    const locaisArq = await locaisNaCidade(id, municipio, ufCidade, sp.get("todos") === "1");
     if (locaisArq)
       return NextResponse.json({
         zonas: zonas.map((z) => ({ ...z, aptos: aptosZona?.[String(z.zona)] ?? null })),
