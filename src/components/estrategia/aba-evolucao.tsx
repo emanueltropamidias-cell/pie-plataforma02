@@ -112,7 +112,7 @@ export function AbaEvolucao({ raioX, ufMapa }: { raioX: RaioXCandidato; ufMapa: 
         <p className="mb-2 text-[12px] text-tinta-500">
           {outras.length ? "Ou compare com outro candidato:" : "Não há outra candidatura desta pessoa nos dados. Compare com outro candidato:"}
         </p>
-        <BuscaCandidato ufMapa={ufMapa} anoInicial={c.ano === 2022 ? 2026 : 2022} excluirId={c.id} onEscolher={setEscolhida} />
+        <BuscaCandidato ufMapa={ufMapa} anoInicial={c.ano === 2024 ? 2024 : c.ano === 2022 ? 2026 : 2022} excluirId={c.id} onEscolher={setEscolhida} />
       </div>
 
       {trajetoria === undefined && !escolhida && (

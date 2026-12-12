@@ -24,6 +24,7 @@ export function BuscaCandidato({
   const [busca, setBusca] = useState("");
   const [ano, setAno] = useState(anoInicial);
   const [sugestoes, setSugestoes] = useState<CandidatoBusca[]>([]);
+  const [buscou, setBuscou] = useState("");
 
   useEffect(() => {
     if (busca.trim().length < 2) return;
@@ -38,8 +39,10 @@ export function BuscaCandidato({
                 .candidatos ?? []
             : [];
         setSugestoes([...br, ...daqui].filter((c) => c.id !== excluirId).slice(0, 12));
+        setBuscou(`${busca.trim()}|${ano}`);
       } catch {
         setSugestoes([]);
+        setBuscou(`${busca.trim()}|${ano}`);
       }
     }, 250);
     return () => clearTimeout(t);
@@ -66,6 +69,11 @@ export function BuscaCandidato({
           placeholder="Nome, número ou partido…"
           className="h-10 w-full rounded-xl border border-tinta-200 bg-white pl-9 pr-3 text-[13px] outline-none focus:border-tema"
         />
+        {busca.trim().length >= 2 && sugestoes.length === 0 && buscou === `${busca.trim()}|${ano}` && (
+          <div className="absolute left-0 right-0 top-11 z-40 rounded-xl border border-tinta-200 bg-white p-3 text-[12.5px] text-tinta-600 shadow-xl">
+            Ninguém encontrado em {ano}. Experimente outro ano acima.
+          </div>
+        )}
         {busca.trim().length >= 2 && sugestoes.length > 0 && (
           <div className="absolute left-0 right-0 top-11 z-40 max-h-72 overflow-y-auto rounded-xl border border-tinta-200 bg-white p-1.5 shadow-xl">
             {sugestoes.map((c) => (
