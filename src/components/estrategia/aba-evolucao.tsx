@@ -388,8 +388,11 @@ function EvolucaoCidade({
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-500">
               {antes.candidato.ano} → {depois.candidato.ano}
             </p>
-            <h2 className="truncate text-[17px] font-bold text-tinta-900">
-              {municipio}: {fmt(totA)} → {fmt(totD)} votos
+            <h2 className="text-[17px] font-bold leading-tight text-tinta-900">
+              <span className="block truncate">{municipio}</span>
+              <span className="block text-[13.5px] font-semibold tabular-nums text-tinta-600">
+                {fmt(totA)} → {fmt(totD)} votos
+              </span>
             </h2>
           </div>
         </div>
