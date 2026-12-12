@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, Search, Target } from "lucide-react";
+import { ArrowLeft, Lightbulb, Search, Target } from "lucide-react";
 import { chave } from "@/lib/eleicao";
 import APELIDOS_MUNICIPIOS from "@/lib/municipios-apelidos.json";
 import { carregarIndiceBairros, carregarMalhaBairros, unidadeDe, type MalhaSalvador } from "@/lib/bairros-salvador";
@@ -176,6 +176,16 @@ function OportunidadesEstado({
         </div>
       </div>
 
+      <ComoLer
+        candidato={c.nome_urna}
+        exemplo={abaixo[0] ?? null}
+        artigo="em"
+        alvo={alvo}
+        meta={meta}
+        ondeMeta={`em ${uf}`}
+        lugares="todas as cidades"
+      />
+
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <Numero rotulo="Votos hoje" valor={fmt(votos)} nota={`${c.ano} · ${c.cargo.toLowerCase()}`} />
         <Numero rotulo="Votos em jogo" valor={`+${fmt(total)}`} nota={votos ? `${pct((total / votos) * 100, 0)} a mais, batendo a meta` : "batendo a meta"} />
@@ -341,6 +351,15 @@ function OportunidadesCidade({
 
       {dados && locais.length > 0 && (
         <>
+          <ComoLer
+            candidato={c.nome_urna}
+            exemplo={ord(lP)[0] ?? null}
+            artigo="no local"
+            alvo={alvo}
+            meta={meta}
+            ondeMeta={`em ${municipio}`}
+            lugares={`todos os ${un.varios} e locais de votação`}
+          />
           {malha && bP.length > 0 && (
             <div className={CAIXA}>
               <Titulo
@@ -380,6 +399,98 @@ function OportunidadesCidade({
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * A ideia da aba em linguagem de gente, com a conta feita nos números do
+ * próprio candidato: o primeiro lugar da lista vira o exemplo. Quem nunca viu
+ * "fatia do eleitorado" entende pelos três passos; quem já entendeu recolhe.
+ */
+function ComoLer({
+  candidato,
+  exemplo,
+  artigo,
+  alvo,
+  meta,
+  ondeMeta,
+  lugares,
+}: {
+  candidato: string;
+  exemplo: ComPotencial | null;
+  artigo: string;
+  alvo: number;
+  meta: Meta;
+  ondeMeta: string;
+  lugares: string;
+}) {
+  const daMeta = meta === "media" ? `a fatia que ele fez ${ondeMeta}` : `o nível que ele alcança onde vai melhor ${ondeMeta}`;
+  const nome = exemplo ? `${artigo} ${exemplo.nome}` : "";
+  return (
+    <details open className="group rounded-[20px] border border-[#f3d9a8] bg-[#fffaf0] p-5 sm:p-6">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+        <span className="flex items-center gap-2 text-[15px] font-bold text-tinta-900">
+          <Lightbulb size={17} className="text-[#c9661b]" /> O que é uma oportunidade?
+        </span>
+        <span className="text-[12px] font-semibold text-tinta-500 group-open:hidden">Mostrar</span>
+        <span className="hidden text-[12px] font-semibold text-tinta-500 group-open:inline">Esconder</span>
+      </summary>
+
+      <p className="mt-3 max-w-3xl text-[13.5px] leading-relaxed text-tinta-700">
+        É um lugar onde <b>muita gente vota</b> e <b>{candidato} ainda tem pouco voto</b> — comparado com o que ele mesmo já
+        consegue em outros lugares. Se ele fizesse ali o que já faz no geral, ganharia mais votos. Essa diferença é o que
+        chamamos de <b>votos em jogo</b>.
+      </p>
+
+      {exemplo && (
+        <>
+          <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-[#a5521a]">A conta, com um exemplo de verdade</p>
+          <div className="mt-2 grid gap-2.5 sm:grid-cols-3">
+            <Passo n={1} titulo="Quantos votam ali">
+              {artigo === "em" ? "Em" : artigo.charAt(0).toUpperCase() + artigo.slice(1)} <b>{exemplo.nome}</b> votam{" "}
+              <b>{fmt(exemplo.aptos)}</b> eleitores.
+            </Passo>
+            <Passo n={2} titulo="Quanto ele já tem">
+              {candidato} teve <b>{fmt(exemplo.votos)}</b> votos ali: <b>{fatiaTxt(exemplo.fatia)}</b> dos eleitores.
+            </Passo>
+            <Passo n={3} titulo="Quanto poderia ter">
+              Com a meta de <b>{fatiaTxt(alvo)}</b> ({daMeta}), seriam <b>{fmt(Math.round(alvo * exemplo.aptos))}</b> votos.
+            </Passo>
+          </div>
+          <p className="mt-3 rounded-xl bg-white px-4 py-3 text-[13.5px] text-tinta-800 ring-1 ring-[#f3d9a8]">
+            A diferença — <b className="text-[#86390f]">+{fmt(exemplo.potencial)} votos</b> — são os votos em jogo {nome}. A aba faz
+            essa conta para {lugares} e põe no topo onde a diferença é maior.
+          </p>
+        </>
+      )}
+
+      <div className="mt-4 grid gap-x-6 gap-y-2 text-[12.5px] leading-relaxed text-tinta-600 sm:grid-cols-2">
+        <p>
+          <b className="text-tinta-800">Por que a meta vem dele mesmo?</b>{" "}Porque é um nível que ele já provou que alcança. &quot;Sua
+          média&quot; é a fatia que ele fez no total. &quot;Suas melhores&quot; é mais ambiciosa: o nível dos lugares onde ele vai melhor.
+        </p>
+        <p>
+          <b className="text-tinta-800">Como ler o mapa e a lista.</b>{" "}Quanto mais escuro o laranja, mais votos em jogo. Verde-claro é
+          onde ele já passou da meta. Na lista, &quot;Hoje&quot; é a fatia dos eleitores que já votou nele.
+        </p>
+        <p className="sm:col-span-2">
+          <b className="text-tinta-800">Atenção:</b>{" "}é espaço, não promessa. Um lugar pode ser fraco por motivo que não muda fácil
+          (reduto de adversário, outra região, outro perfil de eleitor). Use para escolher onde olhar primeiro.
+        </p>
+      </div>
+    </details>
+  );
+}
+
+function Passo({ n, titulo, children }: { n: number; titulo: string; children: ReactNode }) {
+  return (
+    <div className="rounded-xl bg-white p-3.5 ring-1 ring-[#f3d9a8]">
+      <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-tinta-500">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#ee9b3b] text-[11px] text-white">{n}</span>
+        {titulo}
+      </p>
+      <p className="mt-1.5 text-[13px] leading-snug text-tinta-700">{children}</p>
     </div>
   );
 }
