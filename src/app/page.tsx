@@ -1,24 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import {
-  ArrowRight,
-  AtSign,
-  BadgeCheck,
-  Briefcase,
-  Database,
-  Eye,
-  Landmark,
-  Lock,
-  Mail,
-  MapPinned,
-  Newspaper,
-  Scale,
-  ShieldCheck,
-  Trash2,
-  Users,
-} from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
+import { ArrowRight, AtSign, Download, Eye, HandHeart, Lock, Mail, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { LogoManuFlow } from "@/components/marca/logo-manuflow";
 import { AREAS, type Area } from "@/lib/areas-manuflow";
 import { SITE } from "@/lib/site";
@@ -26,62 +10,50 @@ import { createClient } from "@/lib/supabase/server";
 
 // Site institucional do ManuFlow — a porta de entrada de manuflow.site.
 //
-// Pedido de 15/12/2026: "O que é / por que nasceu / por que o nome ManuFlow /
-// funcionalidades / LGPD / perguntas frequentes / contato". Até aqui a raiz
-// mandava direto para o login, e quem chegava pelo link da bio do Instagram
-// caía numa tela de senha sem saber o que era aquilo.
-//
-// Estrutura das landing pages aprovadas (cabeçalho com âncoras, chamada curta,
-// três cartões, dados do responsável e rodapé com aviso de LGPD e canal de
-// exclusão), com a identidade da marca: petróleo, papel e Inter Tight.
+// Pedido de 15/12/2026: o que é, por que nasceu, por que o nome, funcionalidades,
+// LGPD, perguntas e contato. Revisão do mesmo dia, a pedido do Emanuel: mais
+// curto, mais cheio (blocos em mosaico em vez de seção larga e vazia), e abrindo
+// pelo OBJETIVO — levar informação política a todo mundo, não vender.
 //
 // Fatos que NÃO podem ser inventados aqui:
 // - o nome surgiu de uma brincadeira (Emanuel, 15/12/2026); "mão" e "fluxo"
 //   são leitura por cima, e o texto diz isso;
-// - as áreas vêm de src/lib/areas-manuflow.ts, a mesma lista do menu lateral,
-//   então área nova ou que ficar pronta muda aqui sozinha;
+// - consultar é grátis; o projeto aceita doação e pede R$ 67,00 de contribuição
+//   para baixar em planilha os dados de eleição de um candidato (Emanuel,
+//   15/12/2026). Mudou o valor, mudar em CONTRIBUICAO;
+// - as áreas vêm de src/lib/areas-manuflow.ts, a mesma lista do menu lateral;
 // - não há CNPJ ainda. Quando houver, puxar do registro público
 //   (brasilapi.com.br/api/cnpj/v1/<cnpj>) e não digitar.
+//
+// O mapa da abertura (public/site/evolucao-ba.jpg) é print da aba Evolução, na
+// Bahia, sem nome de candidato: o site não pode parecer de um lado.
 
 export const metadata: Metadata = {
   title: "ManuFlow · Política em dados",
   description:
-    "Política se estuda. Se aprende. Se faz. Todo voto de 2022, 2024 e 2026 no mapa, do estado até a escola, com dado oficial do TSE e sem lado.",
+    "Informação política para todo mundo, de graça e sem lado. Todo voto de 2022, 2024 e 2026 no mapa, com dado oficial do TSE.",
 };
 
 const INSTAGRAM = { arroba: "@manuflow.oficial", url: "https://www.instagram.com/manuflow.oficial/" };
 const RESPONSAVEL = "Emanuel Rodrigues Silva";
+const CONTRIBUICAO = "R$ 67,00";
 
-const PAPEL = "#e4e1da";
-const PETROLEO = "#004243";
-const LIMA = "#c4e86b";
+const C = { petroleo: "#004243", fundo: "#002f30", papel: "#e4e1da", lima: "#c4e86b" };
 
 const SECOES = [
-  { id: "o-que-e", rotulo: "O que é" },
-  { id: "origem", rotulo: "Origem" },
-  { id: "nome", rotulo: "O nome" },
+  { id: "quem-somos", rotulo: "Quem somos" },
   { id: "funcionalidades", rotulo: "Funcionalidades" },
+  { id: "apoie", rotulo: "Apoie" },
   { id: "lgpd", rotulo: "LGPD" },
   { id: "perguntas", rotulo: "Perguntas" },
   { id: "contato", rotulo: "Contato" },
 ];
 
-const PILARES = [
-  {
-    icone: MapPinned,
-    titulo: "Voto tem endereço",
-    texto: "Cada voto das últimas três eleições no mapa: estado, cidade, bairro e a escola onde a pessoa votou.",
-  },
-  {
-    icone: Scale,
-    titulo: "Sem lado",
-    texto: "Qualquer candidato, de qualquer partido, aparece com as mesmas contas. Nenhuma tela favorece ou esconde ninguém.",
-  },
-  {
-    icone: BadgeCheck,
-    titulo: "Dado oficial",
-    texto: "Tudo vem dos dados abertos do TSE e do IBGE. A gente não cria nem mexe em número: só organiza e deixa fácil de ler.",
-  },
+const NUMEROS = [
+  { valor: "3", rotulo: "eleições: 2022, 2024 e 2026" },
+  { valor: "27", rotulo: "estados, o Brasil inteiro" },
+  { valor: "100%", rotulo: "dado oficial do TSE e do IBGE" },
+  { valor: "0", rotulo: "lado: as mesmas contas para todos" },
 ];
 
 const SELO: Record<Area["estado"], { rotulo: string; classe: string }> = {
@@ -90,57 +62,13 @@ const SELO: Record<Area["estado"], { rotulo: string; classe: string }> = {
   "em-breve": { rotulo: "Em breve", classe: "bg-tinta-100 text-tinta-600" },
 };
 
-const TELAS = [
-  {
-    titulo: "O mapa conta a história",
-    texto: "Escolha um candidato e cada cidade fica pintada pela votação dele. Em dois segundos dá para ver onde é forte e onde quase não aparece.",
-    img: { src: "/sobre/mapa.jpg", w: 873, h: 873, alt: "Mapa de Minas Gerais pintado pela votação de um candidato" },
-  },
-  {
-    titulo: "Onde cresceu, onde caiu",
-    texto: "A Evolução compara duas eleições. Verde é onde o voto cresceu, vermelho é onde caiu, do estado até a escola.",
-    img: { src: "/sobre/evolucao.jpg", w: 1419, h: 1142, alt: "Aba Evolução com o mapa de ganho e perda de votos" },
-  },
-  {
-    titulo: "Onde dá para crescer",
-    texto: "As Oportunidades apontam os lugares com muito eleitor e pouco voto: onde ainda há voto em jogo.",
-    img: { src: "/sobre/oportunidades.jpg", w: 1419, h: 1064, alt: "Aba Oportunidades com o mapa em laranja" },
-  },
-];
-
-const PUBLICOS = [
-  { icone: Users, titulo: "Quem gosta de política", texto: "Descobrir em quem a sua cidade votou e entender por que alguém com muito voto ficou de fora." },
-  { icone: Briefcase, titulo: "Equipes de campanha", texto: "Saber onde está o voto, onde caiu e onde vale a pena ir buscar mais." },
-  { icone: Landmark, titulo: "Mandatos e assessorias", texto: "Conhecer a base do parlamentar cidade por cidade, e de olho nos adversários." },
-  { icone: Newspaper, titulo: "Imprensa e pesquisa", texto: "Checar número rápido, com a fonte oficial atrás de cada um." },
-];
-
-const LGPD = [
-  {
-    icone: Database,
-    titulo: "O que guardamos",
-    texto: "Só o que a sua conta precisa para funcionar: nome e e-mail. Os dados eleitorais são públicos, do TSE.",
-  },
-  {
-    icone: Lock,
-    titulo: "O que não fazemos",
-    texto: "Não vendemos nem cedemos dados, e não coletamos opinião política. O quiz, quando existir, mostra o resultado na sua tela e não guarda as respostas.",
-  },
-  {
-    icone: Eye,
-    titulo: "Seus direitos",
-    texto: "Você pode saber o que temos sobre você, corrigir e pedir para apagar a qualquer momento (Lei 13.709/2018).",
-  },
-];
-
 const PERGUNTAS = [
-  { p: "Esses números são oficiais mesmo?", r: "São. Tudo vem dos dados abertos do TSE e do IBGE, sem nada digitado à mão. O nosso trabalho é organizar e deixar fácil de ler." },
-  { p: "Quais eleições estão no ManuFlow?", r: "2022 e 2026 (presidente, governador, senador e deputados) e 2024 (prefeito e vereador). Brasil inteiro, com o resultado oficial." },
+  { p: "Esses números são oficiais?", r: "São. Tudo vem dos dados abertos do TSE e do IBGE, sem nada digitado à mão. O nosso trabalho é organizar e deixar fácil de ler." },
   { p: "O ManuFlow torce para alguém?", r: "Não. Qualquer candidato, de qualquer partido, aparece com as mesmas contas. Nenhuma tela favorece ou esconde ninguém." },
-  { p: "Tem que pagar?", r: "Hoje, consultar é de graça para quem tem conta." },
-  { p: "Por que preciso criar uma conta?", r: "Para manter o controle de quem usa a plataforma e protegê-la de robôs. A conta pede só nome e e-mail." },
-  { p: "Posso usar os números num trabalho ou numa reportagem?", r: "Pode. Os dados são públicos; cite o TSE como fonte e, se quiser, o ManuFlow como a ferramenta que organizou." },
-  { p: "Como peço para apagar os meus dados?", r: "Pelo canal de contato desta página. O pedido é atendido e a conta deixa de existir." },
+  { p: "Tem que pagar?", r: `Não. Consultar é de graça. Só baixar em planilha os dados de eleição de um candidato pede uma contribuição de ${CONTRIBUICAO}, que ajuda a manter o projeto.` },
+  { p: "Por que preciso criar uma conta?", r: "Para proteger a plataforma de robôs e saber quantas pessoas ela alcança. A conta pede só nome e e-mail." },
+  { p: "Quais eleições estão aqui?", r: "2022 e 2026 (presidente, governador, senador e deputados) e 2024 (prefeito e vereador), com o resultado oficial." },
+  { p: "Posso usar os números num trabalho?", r: "Pode. Os dados são públicos: cite o TSE como fonte e, se quiser, o ManuFlow como a ferramenta que organizou." },
 ];
 
 export default async function Home() {
@@ -153,363 +81,346 @@ export default async function Home() {
   const criar = user ? entrar : { href: "/login", rotulo: "Criar conta grátis" };
 
   const contato = SITE.contato
-    ? { href: `mailto:${SITE.contato}`, rotulo: SITE.contato, icone: Mail }
-    : { href: INSTAGRAM.url, rotulo: `Direct no ${INSTAGRAM.arroba}`, icone: AtSign };
+    ? { href: `mailto:${SITE.contato}`, rotulo: SITE.contato, tipo: "E-mail", icone: Mail }
+    : { href: INSTAGRAM.url, rotulo: `Direct no ${INSTAGRAM.arroba}`, tipo: "Instagram", icone: AtSign };
+
+  const marcaClara = { "--marca-pino": "#ffffff", "--marca-letra": C.petroleo } as CSSProperties;
 
   return (
-    <main className="min-h-dvh bg-white text-tinta-900">
-      {/* ── Cabeçalho ────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-30 border-b border-black/5 backdrop-blur" style={{ backgroundColor: `${PAPEL}e6` }}>
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-          <a href="#topo" className="text-tinta-900">
+    <main className="min-h-dvh text-tinta-900" style={{ backgroundColor: C.papel }}>
+      {/* ── Abertura: o objetivo ─────────────────────────────────────── */}
+      <section
+        className="relative overflow-hidden text-white"
+        style={{
+          backgroundColor: C.fundo,
+          backgroundImage: `radial-gradient(circle at 80% 20%, ${C.petroleo} 0, transparent 55%), radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)`,
+          backgroundSize: "100% 100%, 22px 22px",
+        }}
+      >
+        <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
+          <span style={marcaClara}>
             <LogoManuFlow tamanho={30} />
-          </a>
+          </span>
           <nav className="hidden items-center gap-1 lg:flex">
             {SECOES.map((s) => (
-              <a key={s.id} href={`#${s.id}`} className="rounded-lg px-2.5 py-1.5 text-[13.5px] font-semibold text-tinta-700 transition hover:bg-black/5 hover:text-tinta-900">
+              <a key={s.id} href={`#${s.id}`} className="rounded-lg px-2.5 py-1.5 text-[13.5px] font-semibold text-white/70 transition hover:bg-white/10 hover:text-white">
                 {s.rotulo}
               </a>
             ))}
           </nav>
-          <Link
-            href={entrar.href}
-            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13.5px] font-bold text-white transition hover:opacity-90"
-            style={{ backgroundColor: PETROLEO }}
-          >
+          <Link href={entrar.href} className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-[13.5px] font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
             {entrar.rotulo} <ArrowRight size={15} />
           </Link>
-        </div>
-      </header>
+        </header>
 
-      {/* ── Abertura ─────────────────────────────────────────────────── */}
-      <section id="topo" style={{ backgroundColor: PAPEL }}>
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-12 sm:px-8 lg:grid-cols-12 lg:pb-24 lg:pt-20">
-          <div className="lg:col-span-6">
-            <p className="text-[12px] font-bold uppercase tracking-[0.18em]" style={{ color: PETROLEO }}>
-              Inteligência política, sem lado
-            </p>
-            <h1 className="mt-4 text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] sm:text-[56px]">
-              Política se estuda.
-              <br />
-              Se aprende.
-              <br />
-              <span style={{ color: PETROLEO }}>Se faz.</span>
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-10 pt-8 sm:px-8 lg:grid-cols-12 lg:pt-14">
+          <div className="lg:col-span-7">
+            <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em]" style={{ backgroundColor: `${C.lima}26`, color: C.lima }}>
+              <Sparkles size={13} /> Nosso objetivo
+            </span>
+            <h1 className="mt-5 text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] sm:text-[58px]">
+              Política é para <span style={{ color: C.lima }}>todo mundo</span> entender.
             </h1>
-            <p className="mt-6 max-w-xl text-[16px] leading-relaxed text-tinta-700 sm:text-[17px]">
-              O ManuFlow mostra a política brasileira em dados: todo voto de 2022, 2024 e 2026 no mapa, os políticos, os partidos e as redes
-              de cada um. Com a fonte oficial atrás de cada número.
+            <p className="mt-6 max-w-xl text-[16.5px] leading-relaxed text-white/75">
+              O ManuFlow não existe para vender. Existe para levar informação e conhecimento político, de graça e sem lado, a jovens, adultos e
+              idosos. Quem entende como o voto funciona escolhe melhor, cobra melhor e participa mais.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                href={criar.href}
-                className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-[14.5px] font-bold text-white transition hover:opacity-90"
-                style={{ backgroundColor: PETROLEO }}
-              >
+              <Link href={criar.href} className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-[14.5px] font-extrabold transition hover:brightness-105" style={{ backgroundColor: C.lima, color: C.fundo }}>
                 {criar.rotulo} <ArrowRight size={16} />
               </Link>
-              <a href="#funcionalidades" className="rounded-xl px-4 py-3 text-[14.5px] font-semibold text-tinta-700 hover:bg-black/5">
-                Ver o que tem dentro ↓
+              <a href="#apoie" className="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-[14.5px] font-semibold text-white/85 ring-1 ring-white/20 hover:bg-white/10">
+                <HandHeart size={16} /> Apoiar o projeto
               </a>
             </div>
           </div>
-          <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-3xl bg-white p-2.5 shadow-[0_30px_80px_-30px_rgba(0,66,67,0.45)] ring-1 ring-black/5">
+
+          <div className="relative lg:col-span-5">
+            <div className="rotate-[1.5deg] overflow-hidden rounded-3xl bg-[#f3f1ec] p-3 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.6)]">
               <Image
-                src="/sobre/cidade.jpg"
-                width={1074}
-                height={1313}
-                alt="Mapa de Belo Horizonte com os votos de um candidato em cada bairro"
+                src="/site/evolucao-ba.jpg"
+                width={1100}
+                height={1100}
+                alt="Mapa da Bahia comparando duas eleições: em verde, cidades onde o voto cresceu; em vermelho, onde caiu"
                 priority
-                sizes="(min-width: 1024px) 460px, 100vw"
-                className="mx-auto h-auto max-h-[540px] w-auto rounded-2xl"
+                sizes="(min-width: 1024px) 440px, 100vw"
+                className="h-auto w-full rounded-2xl"
               />
+            </div>
+            <div className="absolute -left-3 top-8 flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-[12.5px] font-bold text-tinta-900 shadow-lg sm:-left-6">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#0f6b5c]" /> Onde o voto cresceu
+            </div>
+            <div className="absolute -right-2 bottom-10 flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-[12.5px] font-bold text-tinta-900 shadow-lg sm:-right-5">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#b3362b]" /> Onde caiu
             </div>
           </div>
         </div>
-      </section>
 
-      {/* ── O que é ──────────────────────────────────────────────────── */}
-      <Secao id="o-que-e" rotulo="O que é" titulo="Uma plataforma para entender a política pelo que ela deixa de rastro: o voto.">
-        <p className="max-w-3xl text-[16px] leading-relaxed text-tinta-600">
-          O ManuFlow junta, num lugar só e em linguagem de gente, o que hoje está espalhado em planilhas enormes do TSE e do IBGE. Você escolhe um
-          candidato, um partido ou uma cidade, e a plataforma mostra onde estão os votos, como eles mudaram de uma eleição para outra e onde
-          ainda há espaço para crescer.
-        </p>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {PILARES.map(({ icone: Icone, titulo, texto }) => (
-            <div key={titulo} className="rounded-2xl border border-tinta-200 bg-white p-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: `${PETROLEO}14`, color: PETROLEO }}>
-                <Icone size={21} />
-              </span>
-              <h3 className="mt-4 text-[17px] font-bold">{titulo}</h3>
-              <p className="mt-1.5 text-[14px] leading-relaxed text-tinta-600">{texto}</p>
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden px-5 pb-14 sm:px-8 lg:grid-cols-4">
+          {NUMEROS.map((n) => (
+            <div key={n.rotulo} className="border-t border-white/15 pr-4 pt-5">
+              <p className="text-[34px] font-extrabold tabular-nums tracking-[-0.03em]" style={{ color: C.lima }}>
+                {n.valor}
+              </p>
+              <p className="text-[13px] text-white/65">{n.rotulo}</p>
             </div>
           ))}
         </div>
-      </Secao>
-
-      {/* ── Por que nasceu ───────────────────────────────────────────── */}
-      <section id="origem" className="scroll-mt-20" style={{ backgroundColor: PAPEL }}>
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <Rotulo>Por que nasceu</Rotulo>
-            <h2 className="mt-2 text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[36px]">Nasceu dentro de uma campanha de verdade.</h2>
-          </div>
-          <div className="space-y-5 text-[15.5px] leading-relaxed text-tinta-700 lg:col-span-7">
-            <p>
-              O ManuFlow começou em 2026, como a ferramenta interna de uma pré-campanha na Bahia. A pergunta era simples: <b>onde estão os
-              votos?</b> A resposta existia, nos dados abertos do TSE, mas em arquivos que ninguém na equipe conseguia ler.
-            </p>
-            <p>
-              Então a gente transformou planilha em mapa. Cidade por cidade, bairro por bairro, escola por escola. Funcionou tão bem que ficou
-              claro que aquilo não podia servir a uma campanha só.
-            </p>
-            <p>
-              Em outubro de 2026 o ManuFlow foi aberto para todo mundo, para o Brasil inteiro e para qualquer candidato. A ideia é que entender
-              eleição não seja privilégio de quem pode pagar consultoria: o dado é público, e a leitura dele também deveria ser.
-            </p>
-          </div>
-        </div>
       </section>
 
-      {/* ── O nome ───────────────────────────────────────────────────── */}
-      <Secao id="nome" rotulo="Por que ManuFlow" titulo="O nome veio de uma brincadeira. E pegou.">
-        <div className="grid gap-10 lg:grid-cols-12">
-          <p className="text-[16px] leading-relaxed text-tinta-600 lg:col-span-5">
-            Sem reunião de branding: foram as pessoas em volta do projeto que começaram a chamar assim, brincando. O nome soou bem, a gente
-            gostou, e ficou. Depois é que percebemos que ele conta bem o que a plataforma faz.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-            <div className="rounded-2xl p-6 text-white" style={{ backgroundColor: PETROLEO }}>
-              <p className="text-[34px] font-extrabold tracking-[-0.03em]">Manu</p>
-              <p className="mt-1 text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: LIMA }}>
-                mão, em latim
-              </p>
-              <p className="mt-3 text-[14px] leading-relaxed text-white/80">O voto conquistado de mão em mão, no corpo a corpo, rua por rua.</p>
+      {/* ── Quem somos: o que é, origem, nome ────────────────────────── */}
+      <section id="quem-somos" className="mx-auto max-w-6xl scroll-mt-4 px-5 py-16 sm:px-8">
+        <Rotulo>Quem somos</Rotulo>
+        <div className="mt-5 grid gap-4 lg:grid-cols-12">
+          <Bloco className="bg-white lg:col-span-7">
+            <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.025em]">O que é o ManuFlow</h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-tinta-600">
+              Uma plataforma que transforma os dados abertos do TSE e do IBGE em mapas e respostas claras. Você escolhe um candidato, um partido
+              ou uma cidade e vê onde estão os votos, como mudaram de uma eleição para outra e quem é quem na política, do estado até a escola
+              onde a pessoa votou.
+            </p>
+            <p className="mt-3 text-[15px] leading-relaxed text-tinta-600">
+              Sem torcida: qualquer candidato, de qualquer partido, aparece com as mesmas contas. A gente não cria nem mexe em número, só
+              organiza.
+            </p>
+          </Bloco>
+
+          <Bloco className="text-white lg:col-span-5" style={{ backgroundColor: C.petroleo }}>
+            <p className="text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: C.lima }}>
+              Por que nasceu
+            </p>
+            <p className="mt-3 text-[15px] leading-relaxed text-white/85">
+              Começou em 2026, como ferramenta de uma pré-campanha na Bahia, para responder <b className="text-white">onde estão os votos</b>.
+              A resposta existia, mas em planilhas que ninguém conseguia ler. Viramos planilha em mapa, deu certo, e em outubro de 2026 o
+              ManuFlow foi aberto para o Brasil inteiro: entender eleição não pode ser privilégio de quem paga consultoria.
+            </p>
+          </Bloco>
+
+          <Bloco className="lg:col-span-12" style={{ backgroundColor: C.lima }}>
+            <div className="grid items-center gap-6 md:grid-cols-12">
+              <div className="md:col-span-5">
+                <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-[#2f4a00]">Por que ManuFlow</p>
+                <h2 className="mt-2 text-[24px] font-extrabold leading-tight tracking-[-0.025em]" style={{ color: C.fundo }}>
+                  O nome veio de uma brincadeira. E pegou.
+                </h2>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-[#1e3a00]/80">
+                  Foram as pessoas em volta do projeto que começaram a chamar assim. A gente gostou e ficou. Depois percebemos que ele conta bem o
+                  que a plataforma faz:
+                </p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 md:col-span-7">
+                <div className="rounded-2xl bg-white/60 p-5">
+                  <p className="text-[28px] font-extrabold tracking-[-0.03em]" style={{ color: C.fundo }}>
+                    Manu <span className="text-[13px] font-bold uppercase tracking-[0.12em] text-[#2f4a00]">mão, em latim</span>
+                  </p>
+                  <p className="mt-1 text-[13.5px] leading-relaxed text-[#1e3a00]/80">O voto conquistado de mão em mão, rua por rua.</p>
+                </div>
+                <div className="rounded-2xl p-5 text-white" style={{ backgroundColor: C.fundo }}>
+                  <p className="text-[28px] font-extrabold tracking-[-0.03em]">
+                    Flow <span className="text-[13px] font-bold uppercase tracking-[0.12em]" style={{ color: C.lima }}>fluxo</span>
+                  </p>
+                  <p className="mt-1 text-[13.5px] leading-relaxed text-white/75">O caminho dos votos pelo território, de uma eleição para a outra.</p>
+                </div>
+              </div>
             </div>
-            <div className="rounded-2xl border border-tinta-200 bg-white p-6">
-              <p className="text-[34px] font-extrabold tracking-[-0.03em]" style={{ color: PETROLEO }}>
-                Flow
-              </p>
-              <p className="mt-1 text-[12px] font-bold uppercase tracking-[0.16em] text-tinta-500">fluxo, em inglês</p>
-              <p className="mt-3 text-[14px] leading-relaxed text-tinta-600">O caminho que os votos fazem pelo território, de uma eleição para a outra.</p>
-            </div>
-          </div>
+          </Bloco>
         </div>
-      </Secao>
+      </section>
 
       {/* ── Funcionalidades ──────────────────────────────────────────── */}
-      <section id="funcionalidades" className="scroll-mt-20 border-t border-tinta-100 bg-white">
-        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-          <Rotulo>Funcionalidades</Rotulo>
-          <h2 className="mt-2 max-w-3xl text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[36px]">O que você encontra dentro do ManuFlow</h2>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section id="funcionalidades" className="scroll-mt-4 bg-white">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <Rotulo>Funcionalidades</Rotulo>
+              <h2 className="mt-2 text-[30px] font-extrabold leading-tight tracking-[-0.03em]">O que tem dentro</h2>
+            </div>
+            <Link href={criar.href} className="inline-flex items-center gap-1.5 text-[14px] font-bold hover:underline" style={{ color: C.petroleo }}>
+              Ver por dentro <ArrowRight size={15} />
+            </Link>
+          </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {AREAS.map((a) => (
-              <div key={a.rotulo} className={`flex flex-col rounded-2xl border border-tinta-200 bg-white p-6 ${a.href ? "" : "opacity-80"}`}>
-                <span className="flex items-center justify-between gap-2">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: `${PETROLEO}14`, color: PETROLEO }}>
-                    <a.icone size={21} />
-                  </span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${SELO[a.estado].classe}`}>{SELO[a.estado].rotulo}</span>
+              <div key={a.rotulo} className="flex gap-4 rounded-2xl p-5 ring-1 ring-tinta-200 transition hover:ring-tinta-300" style={{ backgroundColor: a.href ? "#ffffff" : "#faf9f6" }}>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white" style={{ backgroundColor: a.href ? C.petroleo : "#9aa3a3" }}>
+                  <a.icone size={20} />
                 </span>
-                <h3 className="mt-4 text-[16.5px] font-bold">{a.rotulo}</h3>
-                <p className="mt-1.5 text-[14px] leading-relaxed text-tinta-600">{a.resumo}</p>
+                <span className="min-w-0">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-[15.5px] font-bold">{a.rotulo}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${SELO[a.estado].classe}`}>{SELO[a.estado].rotulo}</span>
+                  </span>
+                  <span className="mt-1 block text-[13.5px] leading-relaxed text-tinta-600">{a.resumo}</span>
+                </span>
               </div>
             ))}
-          </div>
-
-          <div className="mt-20 space-y-16">
-            {TELAS.map((t, i) => (
-              <article key={t.titulo} className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
-                <div className={`lg:col-span-5 ${i % 2 ? "lg:order-2" : ""}`}>
-                  <span className="text-[13px] font-extrabold tabular-nums" style={{ color: PETROLEO }}>
-                    0{i + 1}
-                  </span>
-                  <h3 className="mt-2 text-[24px] font-extrabold tracking-[-0.02em]">{t.titulo}</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-tinta-600">{t.texto}</p>
-                </div>
-                <div className={`lg:col-span-7 ${i % 2 ? "lg:order-1" : ""}`}>
-                  <div className="overflow-hidden rounded-2xl bg-white p-2 shadow-[0_16px_50px_-16px_rgba(22,32,46,0.3)] ring-1 ring-tinta-200">
-                    <Image
-                      src={t.img.src}
-                      width={t.img.w}
-                      height={t.img.h}
-                      alt={t.img.alt}
-                      sizes="(min-width: 1024px) 640px, 100vw"
-                      className={`h-auto w-full rounded-xl ${t.img.h >= t.img.w ? "mx-auto max-h-[520px] w-auto" : ""}`}
-                    />
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          <div className="mt-20">
-            <h3 className="text-[20px] font-extrabold tracking-[-0.02em]">Para quem é</h3>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {PUBLICOS.map(({ icone: Icone, titulo, texto }) => (
-                <div key={titulo} className="rounded-2xl p-5" style={{ backgroundColor: PAPEL }}>
-                  <Icone size={20} style={{ color: PETROLEO }} />
-                  <h4 className="mt-3 text-[15px] font-bold">{titulo}</h4>
-                  <p className="mt-1 text-[13.5px] leading-relaxed text-tinta-600">{texto}</p>
-                </div>
-              ))}
-            </div>
+            <Link href={criar.href} className="group flex flex-col justify-between gap-4 rounded-2xl p-5 text-white transition hover:brightness-110" style={{ backgroundColor: C.petroleo }}>
+              <span className="text-[15.5px] font-bold leading-snug">
+                E vem mais por aí.
+                <span className="mt-1 block text-[13.5px] font-normal text-white/70">Crie a sua conta e acompanhe cada área nova que chegar.</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[14px] font-extrabold" style={{ color: C.lima }}>
+                {criar.rotulo} <ArrowRight size={15} className="transition group-hover:translate-x-0.5" />
+              </span>
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* ── LGPD ─────────────────────────────────────────────────────── */}
-      <section id="lgpd" className="scroll-mt-20 text-white" style={{ backgroundColor: PETROLEO }}>
-        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-          <p className="text-[12px] font-bold uppercase tracking-[0.18em]" style={{ color: LIMA }}>
-            LGPD e privacidade
-          </p>
-          <h2 className="mt-2 max-w-3xl text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[36px]">
-            Os dados eleitorais são públicos. Os seus, não.
-          </h2>
-          <p className="mt-4 max-w-3xl text-[15.5px] leading-relaxed text-white/75">
-            O ManuFlow segue a Lei Geral de Proteção de Dados (Lei 13.709/2018). Votos, candidatos e gastos de campanha são informação pública
-            do TSE. O que é seu, a gente protege.
-          </p>
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {LGPD.map(({ icone: Icone, titulo, texto }) => (
-              <div key={titulo} className="rounded-2xl bg-white/[0.06] p-6 ring-1 ring-white/10">
-                <Icone size={21} style={{ color: LIMA }} />
-                <h3 className="mt-4 text-[17px] font-bold">{titulo}</h3>
-                <p className="mt-1.5 text-[14px] leading-relaxed text-white/75">{texto}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-[14px]">
-            <Link href="/privacidade" className="inline-flex items-center gap-1.5 font-bold text-white underline-offset-4 hover:underline">
-              <ShieldCheck size={16} style={{ color: LIMA }} /> Ler a política de privacidade completa
-            </Link>
-            <a href={contato.href} className="inline-flex items-center gap-1.5 font-bold text-white underline-offset-4 hover:underline">
-              <Trash2 size={16} style={{ color: LIMA }} /> Pedir para apagar os meus dados
-            </a>
-          </div>
+      {/* ── Apoie + LGPD ─────────────────────────────────────────────── */}
+      <section className="mx-auto grid max-w-6xl gap-4 px-5 py-16 sm:px-8 lg:grid-cols-2">
+        <div id="apoie" className="scroll-mt-4 rounded-3xl p-7 text-white sm:p-9" style={{ backgroundColor: C.fundo }}>
+          <span className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: C.lima }}>
+            <HandHeart size={15} /> Apoie o projeto
+          </span>
+          <h2 className="mt-3 text-[28px] font-extrabold leading-tight tracking-[-0.03em]">Não vendemos nada. Quem acredita, mantém.</h2>
+          <ul className="mt-6 space-y-4">
+            <Item icone={Eye} titulo="Consultar é grátis, sempre">
+              Mapas, perfis, partidos e redes: tudo aberto para quem tem conta, sem cobrança.
+            </Item>
+            <Item icone={HandHeart} titulo="Doações de qualquer valor">
+              Servidor, dados e desenvolvimento custam. A doação é o que mantém o ManuFlow no ar.
+            </Item>
+            <Item icone={Download} titulo={`Planilha do candidato: ${CONTRIBUICAO}`}>
+              Para baixar os dados de eleição de um candidato em planilha, pedimos essa contribuição. Ela vai inteira para o projeto.
+            </Item>
+          </ul>
+          <a href={contato.href} className="mt-7 inline-flex items-center gap-2 rounded-xl px-5 py-3 text-[14px] font-extrabold transition hover:brightness-105" style={{ backgroundColor: C.lima, color: C.fundo }}>
+            Quero apoiar <ArrowRight size={16} />
+          </a>
+        </div>
+
+        <div id="lgpd" className="scroll-mt-4 rounded-3xl bg-white p-7 ring-1 ring-tinta-200 sm:p-9">
+          <span className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: C.petroleo }}>
+            <ShieldCheck size={15} /> LGPD e privacidade
+          </span>
+          <h2 className="mt-3 text-[28px] font-extrabold leading-tight tracking-[-0.03em]">Os dados eleitorais são públicos. Os seus, não.</h2>
+          <ul className="mt-6 space-y-4 text-tinta-900">
+            <Item icone={Lock} titulo="Guardamos só o necessário" escuro={false}>
+              Nome e e-mail, para a conta funcionar. Não vendemos nem cedemos dados, e não coletamos opinião política.
+            </Item>
+            <Item icone={Eye} titulo="Seus direitos" escuro={false}>
+              Saber o que temos sobre você, corrigir e pedir para apagar a qualquer momento (Lei 13.709/2018).
+            </Item>
+            <Item icone={Trash2} titulo="Apagar a conta" escuro={false}>
+              Peça pelo nosso canal de contato e a conta deixa de existir.
+            </Item>
+          </ul>
+          <Link href="/privacidade" className="mt-7 inline-flex items-center gap-2 rounded-xl px-5 py-3 text-[14px] font-bold text-white transition hover:opacity-90" style={{ backgroundColor: C.petroleo }}>
+            Política de privacidade <ArrowRight size={16} />
+          </Link>
         </div>
       </section>
 
       {/* ── Perguntas ────────────────────────────────────────────────── */}
-      <Secao id="perguntas" rotulo="Perguntas frequentes" titulo="O que todo mundo pergunta">
-        <div className="divide-y divide-tinta-200 rounded-2xl border border-tinta-200 bg-white">
-          {PERGUNTAS.map(({ p, r }) => (
-            <details key={p} className="group px-6 py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15.5px] font-bold">
-                {p}
-                <span className="text-[22px] font-normal leading-none text-tinta-400 transition group-open:rotate-45">+</span>
-              </summary>
-              <p className="mt-2.5 max-w-3xl text-[14.5px] leading-relaxed text-tinta-600">{r}</p>
-            </details>
-          ))}
-        </div>
-      </Secao>
-
-      {/* ── Contato ──────────────────────────────────────────────────── */}
-      <section id="contato" className="scroll-mt-20" style={{ backgroundColor: PAPEL }}>
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <Rotulo>Contato</Rotulo>
-            <h2 className="mt-2 text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[36px]">Fale com a gente.</h2>
-            <p className="mt-4 max-w-md text-[15.5px] leading-relaxed text-tinta-700">
-              Dúvida sobre um número, sugestão, parceria, imprensa ou pedido sobre os seus dados: é por aqui.
+      <section id="perguntas" className="scroll-mt-4 bg-white">
+        <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 sm:px-8 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <Rotulo>Perguntas frequentes</Rotulo>
+            <h2 className="mt-2 text-[30px] font-extrabold leading-tight tracking-[-0.03em]">O que todo mundo pergunta</h2>
+            <p className="mt-3 text-[14.5px] text-tinta-600">
+              Não achou a sua?{" "}
+              <a href={contato.href} className="font-bold hover:underline" style={{ color: C.petroleo }}>
+                Fale com a gente
+              </a>
+              .
             </p>
-            <Link
-              href={criar.href}
-              className="mt-8 inline-flex items-center gap-2 rounded-xl px-5 py-3 text-[14.5px] font-bold text-white transition hover:opacity-90"
-              style={{ backgroundColor: PETROLEO }}
-            >
-              {criar.rotulo} <ArrowRight size={16} />
-            </Link>
           </div>
-          <div className="grid gap-3 lg:col-span-6">
-            <Canal icone={contato.icone} rotulo={SITE.contato ? "E-mail" : "Instagram"} valor={contato.rotulo} href={contato.href} />
-            {SITE.contato && <Canal icone={AtSign} rotulo="Instagram" valor={INSTAGRAM.arroba} href={INSTAGRAM.url} />}
-            <div className="rounded-2xl bg-white p-5 ring-1 ring-black/5">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tinta-500">Responsável</p>
-              <p className="mt-1 text-[15.5px] font-bold">{RESPONSAVEL}</p>
-              <p className="mt-0.5 text-[13.5px] text-tinta-600">Desenvolvimento, manutenção e tratamento dos dados (LGPD)</p>
-            </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:col-span-8">
+            {PERGUNTAS.map(({ p, r }) => (
+              <details key={p} className="group rounded-2xl p-5 open:bg-white open:ring-1 open:ring-tinta-200" style={{ backgroundColor: C.papel }}>
+                <summary className="flex cursor-pointer list-none items-start justify-between gap-3 text-[14.5px] font-bold">
+                  {p}
+                  <span className="text-[20px] font-normal leading-none text-tinta-500 transition group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-2 text-[13.5px] leading-relaxed text-tinta-600">{r}</p>
+              </details>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ── Rodapé ───────────────────────────────────────────────────── */}
-      <footer className="bg-tinta-900 text-white">
-        <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
-          <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-            <div style={{ "--marca-pino": "#ffffff", "--marca-letra": PETROLEO } as CSSProperties}>
+      {/* ── Contato e rodapé ─────────────────────────────────────────── */}
+      <footer id="contato" className="scroll-mt-4 text-white" style={{ backgroundColor: C.fundo }}>
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <span style={marcaClara}>
               <LogoManuFlow tamanho={32} />
-              <p className="mt-3 max-w-xs text-[13.5px] leading-relaxed text-white/60">Política se estuda. Se aprende. Se faz.</p>
-            </div>
-            <nav className="grid grid-cols-2 gap-x-10 gap-y-2 text-[13.5px] text-white/70">
-              {SECOES.map((s) => (
-                <a key={s.id} href={`#${s.id}`} className="hover:text-white">
-                  {s.rotulo}
-                </a>
-              ))}
-              <Link href="/privacidade" className="hover:text-white">
-                Privacidade
-              </Link>
-            </nav>
-          </div>
-          <div className="mt-10 border-t border-white/10 pt-6 text-[12.5px] leading-relaxed text-white/50">
-            <p>
-              {SITE.nome} · Responsável: {RESPONSAVEL} · {INSTAGRAM.arroba}
-              {SITE.contato ? ` · ${SITE.contato}` : ""}
+            </span>
+            <p className="mt-4 max-w-sm text-[20px] font-extrabold leading-snug tracking-[-0.02em]">
+              Política se estuda. Se aprende. <span style={{ color: C.lima }}>Se faz.</span>
             </p>
-            <p className="mt-2 max-w-4xl">
-              Dados eleitorais: Tribunal Superior Eleitoral (dados abertos) e IBGE. Os dados pessoais de quem usa a plataforma são tratados conforme
-              a Lei 13.709/2018 (LGPD). Para saber o que temos sobre você, corrigir ou pedir a exclusão, fale pelo{" "}
-              <a href={contato.href} className="text-white/80 underline underline-offset-2">
-                {SITE.contato || `direct do ${INSTAGRAM.arroba}`}
+          </div>
+          <div className="lg:col-span-4">
+            <p className="text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: C.lima }}>
+              Contato
+            </p>
+            <a href={contato.href} target={contato.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="mt-3 flex items-center gap-3 text-[15px] font-bold hover:underline">
+              <contato.icone size={18} style={{ color: C.lima }} /> {contato.rotulo}
+            </a>
+            {SITE.contato && (
+              <a href={INSTAGRAM.url} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-3 text-[15px] font-bold hover:underline">
+                <AtSign size={18} style={{ color: C.lima }} /> {INSTAGRAM.arroba}
               </a>
-              . Veja a{" "}
-              <Link href="/privacidade" className="text-white/80 underline underline-offset-2">
-                política de privacidade
-              </Link>
-              .
-            </p>
+            )}
+            <p className="mt-4 text-[13.5px] text-white/60">Dúvida, sugestão, imprensa, parceria, apoio ou pedido sobre os seus dados.</p>
           </div>
+          <div className="lg:col-span-3">
+            <p className="text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: C.lima }}>
+              Responsável
+            </p>
+            <p className="mt-3 text-[15px] font-bold">{RESPONSAVEL}</p>
+            <p className="mt-1 text-[13px] text-white/60">Desenvolvimento, manutenção e tratamento dos dados (LGPD)</p>
+          </div>
+        </div>
+        <div className="border-t border-white/10">
+          <p className="mx-auto max-w-6xl px-5 py-6 text-[12px] leading-relaxed text-white/45 sm:px-8">
+            {SITE.nome} · {RESPONSAVEL} · Dados eleitorais: Tribunal Superior Eleitoral (dados abertos) e IBGE. Os dados pessoais de quem usa a
+            plataforma são tratados conforme a Lei 13.709/2018 (LGPD); para saber o que temos sobre você, corrigir ou pedir a exclusão, fale pelo{" "}
+            <a href={contato.href} className="text-white/75 underline underline-offset-2">
+              {SITE.contato || `direct do ${INSTAGRAM.arroba}`}
+            </a>
+            . Veja a{" "}
+            <Link href="/privacidade" className="text-white/75 underline underline-offset-2">
+              política de privacidade
+            </Link>
+            .
+          </p>
         </div>
       </footer>
     </main>
   );
 }
 
-function Rotulo({ children }: { children: React.ReactNode }) {
+function Rotulo({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[12px] font-bold uppercase tracking-[0.18em]" style={{ color: PETROLEO }}>
+    <p className="text-[12px] font-bold uppercase tracking-[0.18em]" style={{ color: C.petroleo }}>
       {children}
     </p>
   );
 }
 
-function Secao({ id, rotulo, titulo, children }: { id: string; rotulo: string; titulo: string; children: React.ReactNode }) {
+function Bloco({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
   return (
-    <section id={id} className="scroll-mt-20 bg-white">
-      <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-        <Rotulo>{rotulo}</Rotulo>
-        <h2 className="mb-8 mt-2 max-w-3xl text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[36px]">{titulo}</h2>
-        {children}
-      </div>
-    </section>
+    <div className={`rounded-3xl p-7 sm:p-8 ${className}`} style={style}>
+      {children}
+    </div>
   );
 }
 
-function Canal({ icone: Icone, rotulo, valor, href }: { icone: typeof Mail; rotulo: string; valor: string; href: string }) {
+function Item({ icone: Icone, titulo, children, escuro = true }: { icone: typeof Eye; titulo: string; children: ReactNode; escuro?: boolean }) {
   return (
-    <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="group flex items-center gap-4 rounded-2xl bg-white p-5 ring-1 ring-black/5 transition hover:ring-black/15">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white" style={{ backgroundColor: PETROLEO }}>
-        <Icone size={20} />
+    <li className="flex gap-3.5">
+      <span
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+        style={escuro ? { backgroundColor: `${C.lima}22`, color: C.lima } : { backgroundColor: `${C.petroleo}12`, color: C.petroleo }}
+      >
+        <Icone size={18} />
       </span>
-      <span className="min-w-0">
-        <span className="block text-[12px] font-bold uppercase tracking-[0.14em] text-tinta-500">{rotulo}</span>
-        <span className="block truncate text-[15.5px] font-bold">{valor}</span>
+      <span>
+        <span className="block text-[15px] font-bold">{titulo}</span>
+        <span className={`mt-0.5 block text-[13.5px] leading-relaxed ${escuro ? "text-white/70" : "text-tinta-600"}`}>{children}</span>
       </span>
-      <ArrowRight size={17} className="ml-auto text-tinta-400 transition group-hover:translate-x-0.5" />
-    </a>
+    </li>
   );
 }
