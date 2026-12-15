@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Input } from "@/components/ui/input";
 import { LogoManuFlow } from "@/components/marca/logo-manuflow";
 import { CaixaTurnstile } from "@/components/auth/turnstile";
+import { destinoSeguro } from "@/lib/destino-seguro";
 
 type Msg = { tipo: "erro" | "ok"; texto: string } | null;
 
@@ -18,8 +19,7 @@ const INPUT_CLS =
  * pela página pública de um candidato quer abrir a análise dele. Só caminho interno — "//site.com" levaria para fora da plataforma.
  */
 function destinoDepoisDeEntrar() {
-  const d = new URLSearchParams(window.location.search).get("proximo");
-  return d && d.startsWith("/") && !d.startsWith("//") && !d.startsWith("/\\") ? d : "/estrategia";
+  return destinoSeguro(new URLSearchParams(window.location.search).get("proximo"));
 }
 
 export default function LoginPage() {

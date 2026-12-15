@@ -14,6 +14,14 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          // CSP mínima (15/12/2026): só o que não quebra nada — sem plugin, sem
+          // <base> trocada por injeção, sem ser embutido, tudo por https. Fontes
+          // de script e imagem ficam livres: Turnstile, Google, Vercel e as
+          // fotos dos veículos de notícia vêm de fora.
+          {
+            key: "Content-Security-Policy",
+            value: "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+          },
         ],
       },
       {

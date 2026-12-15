@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { destinoSeguro } from "@/lib/destino-seguro";
 
 // Recebe o retorno do Supabase e troca o código por uma sessão.
 //
@@ -25,7 +26,7 @@ function motivo(codigo: string | null, descricao: string | null) {
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/estrategia";
+  const next = destinoSeguro(searchParams.get("next"));
 
   // O texto cru vai junto, num segundo parâmetro. A frase traduzida serve para
   // quem só quer entrar; o detalhe serve para quem vai consertar — sem ele, um
