@@ -333,6 +333,9 @@
 
 :root[data-tema="escuro"] .area-app {
   color-scheme: dark;
+  /* Marca no escuro: pino branco com o M petróleo, senão o pino some no fundo. */
+  --marca-pino: #ffffff;
+  --marca-letra: #004243;
   --background: #080b14;
   --foreground: #e8ecf6;
   --card: #111727;

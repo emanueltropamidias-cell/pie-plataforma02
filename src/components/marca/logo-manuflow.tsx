@@ -1,36 +1,33 @@
-import { useId } from "react";
-
-// A marca do produto: o pino de mapa com o "M" (símbolo B, escolhido em
-// 20/10/2026) e o nome ManuFlow.
+// A marca do produto: o pino de mapa com o "M" e o nome ManuFlow. Símbolo
+// escolhido em 20/10/2026; redesenhado em 15/12/2026 (pino geométrico).
 //
 // Desenhada em código, e não PNG: nítida em qualquer tamanho, e o nome herda
 // a cor do texto (`currentColor`), então a mesma peça serve no menu escuro e no
 // claro sem duas versões de arquivo.
 
 
+// Pino geométrico (proposta A, escolhida em 15/12/2026): círculo perfeito com a
+// cauda saindo pelas tangentes, M fino e centrado na cabeça, cor chapada.
+// FONTE ÚNICA do desenho: `scripts/gerar-marca.mjs` lê estas constantes para
+// gerar o ícone da aba (src/app/icon.svg) e os arquivos de public/marca/.
+// Mudou aqui, rodar o script; não editar aqueles arquivos à mão.
+export const MARCA_COR = "#004243";
+export const MARCA_PINO = "M32 61 L15.35 37.8 A20.5 20.5 0 1 1 48.65 37.8 Z";
+export const MARCA_M = "M23.6 32.2 V20.2 L32 28.4 L40.4 20.2 V32.2";
+export const MARCA_M_TRACO = 3.6;
+/** Traço do M no ícone da aba: a 16 px o traço normal some. */
+export const MARCA_M_TRACO_ICONE = 4.6;
+
 export function SimboloManuFlow({ tamanho = 32, className }: { tamanho?: number; className?: string }) {
-  // Id único por símbolo: com o mesmo id, o menu do celular (escondido com
-  // display:none) guardava o único gradiente válido, e o pino do computador
-  // ficava sem cor — só o "M" branco sobre o fundo claro.
-  const id = `manuflow-pino-${useId().replace(/:/g, "")}`;
   return (
     <svg width={tamanho} height={tamanho} viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          {/* Petróleo da identidade aprovada em 10/12/2026 (era azul). */}
-          <stop offset="0" stopColor="#0B6466" />
-          <stop offset="1" stopColor="#004243" />
-        </linearGradient>
-      </defs>
+      {/* No modo escuro o globals.css troca as cores (--marca-pino / --marca-letra). */}
+      <path d={MARCA_PINO} fill={`var(--marca-pino, ${MARCA_COR})`} />
       <path
-        d="M32 4 C19 4 10 13.5 10 25.5 C10 41 32 60 32 60 C32 60 54 41 54 25.5 C54 13.5 45 4 32 4 Z"
-        fill={`url(#${id})`}
-      />
-      <path
-        d="M22 33 V19 L32 28 L42 19 V33"
+        d={MARCA_M}
         fill="none"
-        stroke="#FFFFFF"
-        strokeWidth={4.5}
+        stroke="var(--marca-letra, #FFFFFF)"
+        strokeWidth={MARCA_M_TRACO}
         strokeLinecap="round"
         strokeLinejoin="round"
       />

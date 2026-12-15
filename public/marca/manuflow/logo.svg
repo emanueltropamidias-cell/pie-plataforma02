@@ -1,20 +1,4 @@
-<svg width="240" height="60" viewBox="0 0 240 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Container quadrado -->
-  <g transform="translate(8, 8)">
-    <rect width="44" height="44" rx="8" fill="#0E1526" stroke="rgba(255,255,255,0.2)" stroke-width="1.2"/>
-    <!-- Asa Esquerda do M -->
-    <path d="M 8 33 L 8 15 L 17 25 L 17 33 Z" fill="#00F0FF" />
-    <!-- Asa Direita do M -->
-    <path d="M 36 33 L 36 15 L 27 25 L 27 33 Z" fill="#3B82F6" />
-    <!-- Vértice Central -->
-    <polygon points="22,9 28.5,18 22,25 15.5,18" fill="#60A5FA" />
-    <circle cx="22" cy="18" r="2.5" fill="#FFFFFF" />
-    <circle cx="22" cy="29" r="2.2" fill="#00F0FF" />
-  </g>
-
-  <!-- Typography -->
-  <text x="66" y="34" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF" letter-spacing="-0.03em">Manu</text>
-  <text x="124" y="34" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900" fill="#38BDF8" letter-spacing="-0.02em">Flow</text>
-  <rect x="175" y="24" width="5" height="5" rx="1" fill="#00F0FF" />
-  <text x="66" y="47" font-family="system-ui, -apple-system, sans-serif" font-size="8.5" font-weight="700" fill="#94A3B8" letter-spacing="0.16em">INTELLIGENCE &amp; FLOW</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="72" viewBox="0 0 300 72">
+  <g transform="translate(4 4)"><path d="M32 61 L15.35 37.8 A20.5 20.5 0 1 1 48.65 37.8 Z" fill="#004243"/><path d="M23.6 32.2 V20.2 L32 28.4 L40.4 20.2 V32.2" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="78" y="50" font-family="'Inter Tight', Inter, system-ui, sans-serif" font-size="40" letter-spacing="-1.6" fill="#16201F"><tspan font-weight="800">Manu</tspan><tspan font-weight="300" fill-opacity="0.7">Flow</tspan></text>
 </svg>
