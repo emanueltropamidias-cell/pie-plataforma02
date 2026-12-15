@@ -68,3 +68,6 @@ site-talita/originais/
 /conteudo/referencias/
 /conteudo/**/*.mp4
 /conteudo/**/*.wav
+
+# Prévias de tela para o Emanuel aprovar (não vão para o site)
+/previas/
