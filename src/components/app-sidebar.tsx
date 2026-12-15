@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Info,
+  Lightbulb,
   ChevronLeft,
   Menu,
   Settings,
@@ -33,7 +34,10 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
   },
   {
     titulo: "Conta",
-    itens: [{ href: "/config", label: "Configurações", icone: Settings }],
+    itens: [
+      { href: "/sugestoes", label: "Sugestões", icone: Lightbulb },
+      { href: "/config", label: "Configurações", icone: Settings },
+    ],
   },
 ];
 
