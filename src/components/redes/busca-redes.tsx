@@ -17,10 +17,19 @@ import { fmt } from "@/lib/formato";
 //
 // 2022 e 2026 buscam no Brasil inteiro. 2024 (vereador e prefeito, 460 mil
 // candidaturas) pede o estado: o índice nacional não cabe numa busca rápida.
+//
+// A mesma busca serve à área Perfil dos políticos (destino "perfil"): aí o
+// botão de cada resultado abre o perfil completo dentro da plataforma.
 
 type Resultado = { candidatos: (CandidatoBusca & { total_votos: number })[]; redes?: Record<number, LinkRede[]>; aviso?: string };
 
-export function BuscaRedes() {
+const TEXTO = {
+  redes: { titulo: "Quem é, e onde está nas redes", sub: "Digite o nome. Cada resultado traz as redes que a pessoa declarou ao TSE, com link direto.", botao: "Quem é" },
+  perfil: { titulo: "De quem você quer ver o perfil?", sub: "Digite o nome. Abra o perfil para ver a história, as redes e como a pessoa se compara com quem disputou.", botao: "Ver perfil" },
+};
+
+export function BuscaRedes({ destino = "redes" }: { destino?: "redes" | "perfil" }) {
+  const texto = TEXTO[destino];
   const [q, setQ] = useState("");
   const [ano, setAno] = useState(2026);
   const [uf, setUf] = useState("TODOS");
@@ -50,9 +59,9 @@ export function BuscaRedes() {
     <div className="space-y-4">
       <div className="rounded-[20px] border border-tinta-200 bg-white p-5 sm:p-6">
         <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-tinta-500">Ache o político</p>
-        <h2 className="mt-1 text-[18px] font-extrabold tracking-tight text-tinta-900">Quem é, e onde está nas redes</h2>
+        <h2 className="mt-1 text-[18px] font-extrabold tracking-tight text-tinta-900">{texto.titulo}</h2>
         <p className="mt-0.5 text-[12.5px] text-tinta-500">
-          Digite o nome. Cada resultado traz as redes que a pessoa declarou ao TSE, com link direto.
+          {texto.sub}
         </p>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
@@ -137,10 +146,10 @@ export function BuscaRedes() {
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Link
-                        href={`/candidato/${c.id}`}
+                        href={destino === "perfil" ? `/estrategia/perfil?c=${c.id}` : `/candidato/${c.id}`}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-tema px-3 py-1.5 text-[12.5px] font-bold text-white"
                       >
-                        Quem é <ArrowRight size={14} />
+                        {texto.botao} <ArrowRight size={14} />
                       </Link>
                       <Link
                         href={`/estrategia?c=${c.id}`}

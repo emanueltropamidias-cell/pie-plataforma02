@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Briefcase, Cake, GraduationCap, Lightbulb, UserRound } from "lucide-react";
-import type { RaioXCandidato } from "@/components/estrategia/painel-estrategia-eleitoral";
+import type { CandidatoBusca } from "@/components/estrategia/painel-estrategia-eleitoral";
 import { CAIXA, Carregando, SemDado, Titulo, fmt, pct, useExtra } from "./comum";
 
 // Perfil do político: quem é o candidato, perto de quem disputou o mesmo cargo.
@@ -42,8 +42,8 @@ function faixaDaIdade(a: number) {
   return a < 25 ? 0 : a < 35 ? 1 : a < 45 ? 2 : a < 60 ? 3 : a < 70 ? 4 : 5;
 }
 
-export function AbaPolitico({ raioX }: { raioX: RaioXCandidato }) {
-  const c = raioX.candidato;
+/** Mora na área Perfil dos políticos (/estrategia/perfil), não nas abas de Dados eleitorais. */
+export function AbaPolitico({ candidato: c }: { candidato: Pick<CandidatoBusca, "id" | "nome_urna" | "cargo" | "ano" | "partido_sigla"> }) {
   const d = useExtra<PerfilPolitico>(c.id, "perfil");
 
   if (d === undefined)

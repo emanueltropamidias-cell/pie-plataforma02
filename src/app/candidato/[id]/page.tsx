@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, AtSign, MapPin, UserRound } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { candidatoPorId, contasDe, fichaDe, raioX, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
 import { historiaDe, noEstado } from "@/lib/historia-candidato";
-import { LinksRedes } from "@/components/redes/links-redes";
+import { QuemE } from "@/components/redes/quem-e";
 import { Compartilhar } from "@/components/redes/compartilhar";
 import { municipiosDaUf } from "@/lib/estados";
 import { ondeDisputa } from "@/lib/eleicao";
@@ -106,38 +106,7 @@ export default async function PaginaCandidato({ params }: Params) {
           </div>
         </section>
 
-        <section className="grid gap-5 rounded-2xl border border-tinta-200 bg-white p-5 sm:p-6 lg:grid-cols-12">
-          <div className="min-w-0 lg:col-span-7">
-            <h2 className="flex items-center gap-2 text-[15px] font-extrabold">
-              <UserRound size={17} className="text-tema" /> Quem é {c.nome_urna}
-            </h2>
-            <div className="mt-2.5 space-y-2.5 text-[14px] leading-relaxed text-tinta-700">
-              {historia.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-            </div>
-            <p className="mt-3 text-[11px] text-tinta-400">Montado com o registro de candidatura e os resultados oficiais do TSE.</p>
-          </div>
-          <div className="min-w-0 lg:col-span-5">
-            <h2 className="flex items-center gap-2 text-[15px] font-extrabold">
-              <AtSign size={17} className="text-tema" /> Redes sociais
-            </h2>
-            <div className="mt-2.5">
-              {redes === null ? (
-                <p className="text-[13px] text-tinta-500">As redes desta eleição ainda não foram importadas.</p>
-              ) : redes.length ? (
-                <LinksRedes links={redes} />
-              ) : (
-                <p className="text-[13px] text-tinta-500">
-                  {feminino ? "Ela" : "Ele"} não declarou nenhuma rede social no registro da candidatura.
-                </p>
-              )}
-            </div>
-            <p className="mt-3 text-[11px] leading-snug text-tinta-400">
-              As redes que {feminino ? "a candidata" : "o candidato"} declarou ao TSE no registro de {c.ano}. Podem ter mudado depois.
-            </p>
-          </div>
-        </section>
+        <QuemE nome={c.nome_urna} ano={c.ano} historia={historia} redes={redes} feminino={feminino} />
 
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Numero rotulo="Votos" valor={fmt(c.total_votos)} nota={c.uf === "BR" ? "no Brasil" : `em ${cidades} ${cidades === 1 ? "cidade" : "cidades"}`} />

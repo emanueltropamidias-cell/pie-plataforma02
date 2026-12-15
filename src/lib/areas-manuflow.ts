@@ -1,4 +1,4 @@
-import { BarChart3, ListChecks, Newspaper, Share2, type LucideIcon } from "lucide-react";
+import { BarChart3, ListChecks, Newspaper, Share2, UserRound, type LucideIcon } from "lucide-react";
 
 // As áreas do ManuFlow, num lugar só: o menu lateral lista as que já abrem e a
 // página Sobre apresenta todas, com o estado de cada uma. Área nova entra aqui
@@ -24,6 +24,13 @@ export const AREAS: Area[] = [
     href: "/estrategia",
     estado: "pronta",
     resumo: "Todo voto de 2022, 2024 e 2026 no mapa, do estado até a escola. Com evolução, oportunidades, quociente, gastos e mais.",
+  },
+  {
+    rotulo: "Perfil dos políticos",
+    icone: UserRound,
+    href: "/estrategia/perfil",
+    estado: "pronta",
+    resumo: "Quem é cada candidato do Brasil: a história, as redes e como ele se compara, em gênero, idade e estudo, com quem disputou e com quem vota.",
   },
   {
     rotulo: "Redes sociais dos políticos",
