@@ -114,7 +114,8 @@ const decodificar = (p: string) => {
 
 export function lerLink(bruto: string): LinkRede | null {
   if (!bruto?.trim()) return null;
-  const end = extrairEndereco(bruto);
+  // "HTTPS://HTTPS//WWW…": o esquema escrito duas vezes.
+  const end = extrairEndereco(bruto.replace(/^(https?:\/\/)+https?\/{0,2}:?\/*/i, "https://").replace(/\bwww,/i, "www."));
   if (!end) return semEndereco(bruto);
   const alta = caixaAlta(end);
   let u: URL;
@@ -123,7 +124,10 @@ export function lerLink(bruto: string): LinkRede | null {
   } catch {
     return null;
   }
-  const host = u.hostname.toLowerCase();
+  const host = u.hostname.toLowerCase().replace(/^www\.(wa\.me)$/, "$1");
+  // Sem domínio de verdade ("https://joellima86") ou o recado do próprio TSE
+  // no lugar do endereço ("URL informada em petição excede o limite…").
+  if (!/\.[a-z]{2,}$/.test(host) || /url_informada|^xn--/.test(host)) return null;
   const r = rede(host);
   const partes = u.pathname.split("/").filter(Boolean).map(decodificar);
   const primeiro = partes[0] ?? "";
@@ -132,7 +136,8 @@ export function lerLink(bruto: string): LinkRede | null {
   // Kwai: k.kwai.com/u/@fulano/…
   if (r === "kwai" && /^u$/i.test(primeiro) && partes[1]) return montar(r, limpo(partes[1]), false);
   if (r === "instagram" || r === "tiktok" || r === "x" || r === "threads" || r === "kwai") {
-    if (!primeiro || NAO_E_USUARIO.test(primeiro.replace(/^@/, ""))) return { rede: r, url: u.href, usuario: null, incerto: alta };
+    if (!primeiro) return null; // "instagram.com/" sozinho: não diz quem é
+    if (NAO_E_USUARIO.test(primeiro.replace(/^@/, ""))) return { rede: r, url: u.href.replace(/^http:/, "https:"), usuario: null, incerto: alta };
     return montar(r, limpo(primeiro), false);
   }
   if (r === "youtube") {
@@ -152,7 +157,17 @@ export function lerLink(bruto: string): LinkRede | null {
     const caminho = u.pathname.toLowerCase().replace(/\/$/, "");
     return { rede: r, url: `https://www.linkedin.com${caminho}`, usuario: partes[1]?.toLowerCase() ?? null, incerto: false };
   }
-  if (r === "whatsapp") return { rede: r, url: alta ? u.href.toLowerCase() : u.href, usuario: null, incerto: alta && /message|chat\./i.test(u.href) };
+  if (r === "whatsapp") {
+    // wa.me/<número>: só os dígitos ("+55…", "%20", "www." somem). Número
+    // impossível (letra no meio, curto demais) não vira link.
+    if (host === "wa.me" && primeiro && !/^(message|qr|c)$/i.test(primeiro)) {
+      const num = primeiro.replace(/[\s+%20-]/g, "").replace(/^%20/, "");
+      return /^\d{10,13}$/.test(num) ? { rede: r, url: `https://wa.me/${num}`, usuario: null, incerto: false } : null;
+    }
+    const tel = u.searchParams.get("phone");
+    if (tel) return /^\d{10,13}$/.test(tel) ? { rede: r, url: `https://wa.me/${tel}`, usuario: null, incerto: false } : null;
+    return { rede: r, url: (alta ? u.href.toLowerCase() : u.href).replace(/^http:/, "https:"), usuario: null, incerto: alta };
+  }
   // Site próprio, linktree, blog: o domínio não liga para caixa, o caminho pode ligar.
   const caminho = u.pathname === "/" ? "" : u.pathname;
   return {

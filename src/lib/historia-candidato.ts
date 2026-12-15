@@ -37,8 +37,12 @@ export function noEstado(uf: string) {
   return nome ? `${PREPOSICAO[uf] ?? "em"} ${nome}` : uf;
 }
 
+// Nomes como o TSE grava: espaço duplo ("FELIX  MENDONÇA"), ponto duplo
+// ("DR.. FULANA"), vírgula sobrando no fim.
+const limparNome = (s: string) => s.replace(/\s+/g, " ").replace(/\.{2,}/g, ".").replace(/[\s,;]+$/, "").trim();
+
 const nomeProprio = (s: string) =>
-  s
+  limparNome(s)
     .toLowerCase()
     .split(" ")
     .map((p, i) => (i > 0 && /^(de|da|do|das|dos|del|e|d')$/.test(p) ? p : p.charAt(0).toUpperCase() + p.slice(1)))
@@ -85,7 +89,10 @@ const fmt = (n: number) => n.toLocaleString("pt-BR");
 
 function idadeEm(nascimento: string, ano: number) {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(nascimento || "");
-  return m ? ano - Number(m[3]) : null;
+  if (!m) return null;
+  const idade = ano - Number(m[3]);
+  // Data de nascimento errada no registro (achada uma com 1051 anos): não mostra.
+  return idade >= 16 && idade <= 110 ? idade : null;
 }
 
 /** Os parágrafos do "Quem é", do mais recente para trás. */
