@@ -59,3 +59,15 @@ cada ação concluída.
   fixa.
 
 - 15/12/2026: login com Google ligado. Google Cloud: projeto `manuflow-517818` (conta emanuel.tropamidias), app "ManuFlow" Externo e **em produção**, cliente Web com origens `https://www.manuflow.site` e `https://manuflow.site` e retorno `https://hnelwggxwjlzpsfsjayi.supabase.co/auth/v1/callback`. A chave secreta só existe no Supabase (o Google não mostra de novo; perdeu → gerar outra). Supabase (conta "Emanuel Silva 03", NÃO a da tropamidias): provedor Google ligado; Site URL estava `http://localhost:3000` e passou a `https://www.manuflow.site` (link de e-mail caía no localhost); redirecionamentos `https://manuflow.site`, `https://manuflow.site/**`, `https://www.manuflow.site/**`, `https://pie-plataforma02.vercel.app/**`. Nada disso mora em arquivo do repositório — é painel. Pôr logo no app do Google obriga verificação.
+
+## 15/12/2026 — Caixinha de confirmação (Cloudflare Turnstile) no login
+
+- Widget "ManuFlow login" na conta Cloudflare do perfil Emanuel Comercial; modo Gerenciado;
+  hostnames `manuflow.site` (cobre www) e `pie-plataforma02.vercel.app`.
+- Chave do site (pública) fica em `src/components/auth/turnstile.tsx`. A chave secreta existe
+  só no Supabase → Authentication → Attack Protection (Captcha ligado, provedor Turnstile).
+- Vale para entrar com senha, criar conta e "esqueci a senha". Google não passa pela caixinha.
+- Conferido: pedido de senha sem token volta `captcha_failed`.
+- Efeito colateral: qualquer script que faça login por senha direto na API (prints com a conta
+  `teste-visual`) passa a falhar — precisa logar via navegador ou por chave de serviço.
+- Novo domínio → adicionar o hostname no widget da Cloudflare, senão a caixinha dá erro.
