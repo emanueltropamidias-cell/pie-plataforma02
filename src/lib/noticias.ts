@@ -11,7 +11,14 @@
 // ── O que mostramos ────────────────────────────────────────────────────────
 // Título, um resumo curto (o que o próprio veículo põe no feed), o nome do
 // veículo e o link para ler no site dele. Nunca o texto inteiro: é protegido
-// por direito autoral (Lei 9.610/1998). Foto também não — é do veículo.
+// por direito autoral (Lei 9.610/1998).
+//
+// Foto (pedido do Emanuel em 15/12/2026): só a que o próprio veículo põe no
+// feed, carregada direto do servidor dele — não copiamos nem guardamos —,
+// sempre com o nome do veículo e o link para a matéria, como fazem os
+// agregadores. Veículo que pedir para tirar: tirar a foto dele aqui
+// (`semFoto`). Folha, Brasil de Fato e Senado não mandam foto no feed; a da
+// Agência Brasil é a logo deles, então é descartada.
 //
 // ── Quando atualiza ────────────────────────────────────────────────────────
 // Cada feed é buscado de novo a cada 10 minutos, quando alguém abre a aba
@@ -29,6 +36,8 @@ export type Fonte = {
   cor: string;
   /** Veículo regional: o estado dele entra como tag em toda notícia. */
   uf?: string;
+  /** Não mostrar a foto deste veículo (pedido dele, ou foto que não serve). */
+  semFoto?: boolean;
   /** Feed geral (mistura esporte, polícia…): fica só o que é política. */
   soPolitica?: (n: { link: string; categorias: string[] }) => boolean;
 };
@@ -162,6 +171,8 @@ export type Noticia = {
   link: string;
   /** ISO. */
   quando: string;
+  /** Foto que o veículo pôs no feed (endereço dele, https). */
+  foto?: string;
   temas: TemaId[];
   ufs: string[];
 };
@@ -195,6 +206,21 @@ function linkDe(item: string) {
   if (atom) return atom[1];
   const guid = campo(item, "guid");
   return /^https?:/.test(guid) ? guid : "";
+}
+
+function fotoDe(item: string): string | undefined {
+  const achados = [
+    item.match(/<media:(?:content|thumbnail)[^>]*url="([^"]+)"/i),
+    item.match(/<enclosure[^>]*url="([^"]+)"[^>]*type="image/i),
+    item.match(/<enclosure[^>]*type="image[^"]*"[^>]*url="([^"]+)"/i),
+    item.match(/<img[^>]*src=["']([^"']+)/i),
+    item.match(/&lt;img[^&]*src=(?:&quot;|")([^&"]+)/i),
+  ];
+  for (const m of achados) {
+    const u = m?.[1]?.replace(/&amp;/g, "&");
+    if (u && /^https:\/\//.test(u) && !/logo|\.svg|\.gif|avatar|placeholder/i.test(u)) return u;
+  }
+  return undefined;
 }
 
 function cortar(s: string, max = 240) {
@@ -236,6 +262,7 @@ export function lerFeed(xml: string, fonte: Fonte, agora = Date.now()): Noticia[
       resumo,
       link,
       quando: data.toISOString(),
+      foto: fonte.semFoto ? undefined : fotoDe(item),
       temas: TEMAS.filter((t) => t.re.test(texto)).map((t) => t.id),
       ufs: [...ufs].sort(),
     });

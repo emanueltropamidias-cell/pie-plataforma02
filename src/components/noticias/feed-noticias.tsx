@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Foto } from "@/components/noticias/foto";
 import { ArrowUpRight, Clock, MapPin, Newspaper, Search, ShieldCheck } from "lucide-react";
 import UFS from "@/lib/ufs.json";
 import { ROTULO_TIPO, TEMAS, type Noticia, type TemaId, type TipoFonte } from "@/lib/noticias";
@@ -75,7 +76,16 @@ export function FeedNoticias({
     return d === hoje ? "Hoje" : d === ontem ? "Ontem" : diaLongo.format(new Date(iso));
   };
 
-  const visiveis = filtradas.slice(0, limite);
+  // Destaques: as 5 mais novas com foto, uma por veículo, no topo. Saem da lista
+  // de baixo para não aparecerem duas vezes.
+  const destaques: Noticia[] = [];
+  for (const n of filtradas) {
+    if (destaques.length >= 5) break;
+    if (n.foto && !destaques.some((d) => d.fonte === n.fonte)) destaques.push(n);
+  }
+  const idsDestaque = new Set(destaques.map((d) => d.id));
+  const resto = filtradas.filter((n) => !idsDestaque.has(n.id));
+  const visiveis = resto.slice(0, limite);
   const grupos: { dia: string; itens: Noticia[] }[] = [];
   for (const n of visiveis) {
     const r = rotuloDia(n.quando);
@@ -218,6 +228,7 @@ export function FeedNoticias({
             </div>
           ) : (
             <div className="space-y-5">
+              {destaques.length >= 3 && <Destaques itens={destaques} fonte={fonte} />}
               {grupos.map((g) => (
                 <section key={g.dia}>
                   <h2 className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.12em] text-tinta-500">{g.dia}</h2>
@@ -226,8 +237,9 @@ export function FeedNoticias({
                       const f = fonte.get(n.fonte);
                       return (
                         <li key={n.id}>
-                          <a href={n.link} target="_blank" rel="noopener noreferrer" className="group block px-4 py-3.5 transition hover:bg-tinta-50/70 sm:px-5">
-                            <div className="flex items-center gap-2 text-[11.5px]">
+                          <a href={n.link} target="_blank" rel="noopener noreferrer" className="group flex gap-3.5 px-4 py-3.5 transition hover:bg-tinta-50/70 sm:gap-4 sm:px-5">
+                            <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px]">
                               <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: f?.cor }} />
                               <span className="font-bold text-tinta-700">{f?.nome}</span>
                               <span className="tabular text-tinta-400">{hora.format(new Date(n.quando))}</span>
@@ -243,6 +255,8 @@ export function FeedNoticias({
                               <ArrowUpRight size={14} className="ml-1 inline -translate-y-px text-tinta-300 group-hover:text-tinta-600" />
                             </p>
                             {n.resumo && <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-tinta-500">{n.resumo}</p>}
+                            </div>
+                            {n.foto && <Foto src={n.foto} credito={f?.nome ?? ""} className="h-[72px] w-[96px] shrink-0 self-center rounded-xl sm:h-[96px] sm:w-[148px]" />}
                           </a>
                         </li>
                       );
@@ -250,13 +264,13 @@ export function FeedNoticias({
                   </ul>
                 </section>
               ))}
-              {filtradas.length > limite && (
+              {resto.length > limite && (
                 <button
                   type="button"
                   onClick={() => setLimite((l) => l + POR_PAGINA)}
                   className="w-full rounded-xl border border-tinta-200 bg-white py-3 text-[13px] font-bold text-tinta-700 hover:bg-tinta-50"
                 >
-                  Mostrar mais {Math.min(POR_PAGINA, filtradas.length - limite)} de {filtradas.length - limite}
+                  Mostrar mais {Math.min(POR_PAGINA, resto.length - limite)} de {resto.length - limite}
                 </button>
               )}
             </div>
@@ -309,5 +323,46 @@ export function FeedNoticias({
         </aside>
       </div>
     </div>
+  );
+}
+
+/** As 5 manchetes com foto: uma grande e quatro menores (no celular, uma embaixo da outra). */
+function Destaques({ itens, fonte }: { itens: Noticia[]; fonte: Map<string, FonteTela> }) {
+  const [grande, ...outras] = itens;
+  const fg = fonte.get(grande.fonte);
+  return (
+    <section>
+      <h2 className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.12em] text-tinta-500">Agora</h2>
+      <div className="grid gap-3 md:grid-cols-2">
+        <a href={grande.link} target="_blank" rel="noopener noreferrer" className="group relative block overflow-hidden rounded-[20px] bg-tinta-900 md:row-span-2">
+          <Foto src={grande.foto!} credito={fg?.nome ?? ""} className="aspect-[16/10] w-full md:absolute md:inset-0 md:aspect-auto md:h-full" escuro />
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-4 pt-16 sm:p-5 sm:pt-20">
+            <p className="flex items-center gap-2 text-[11.5px] font-bold text-white/85">
+              <span className="h-2 w-2 rounded-full" style={{ background: fg?.cor }} />
+              {fg?.nome} <span className="font-semibold text-white/60">{hora.format(new Date(grande.quando))}</span>
+            </p>
+            <p className="mt-1 text-[18px] font-extrabold leading-snug text-white group-hover:underline group-hover:underline-offset-2 sm:text-[21px]">{grande.titulo}</p>
+          </div>
+        </a>
+        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
+          {outras.map((n) => {
+            const f = fonte.get(n.fonte);
+            return (
+              <a key={n.id} href={n.link} target="_blank" rel="noopener noreferrer" className="group flex flex-col overflow-hidden rounded-2xl border border-tinta-200 bg-white transition hover:shadow-sm">
+                <Foto src={n.foto!} credito={f?.nome ?? ""} className="aspect-[16/9] w-full" />
+                <div className="p-3">
+                  <p className="flex items-center gap-1.5 text-[11px]">
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: f?.cor }} />
+                    <span className="font-bold text-tinta-700">{f?.nome}</span>
+                    <span className="tabular text-tinta-400">{hora.format(new Date(n.quando))}</span>
+                  </p>
+                  <p className="mt-0.5 line-clamp-3 text-[13.5px] font-bold leading-snug text-tinta-900 group-hover:underline">{n.titulo}</p>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 }
