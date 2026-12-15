@@ -575,6 +575,11 @@ export async function perfilDoEleitorado(ano: number, uf: string, municipio: str
   };
 }
 
+/** O perfil de todas as cidades de um estado, no formato do arquivo (t, g, i, e). ~120 KB. */
+export function perfilDoEstado(ano: number, uf: string) {
+  return lerDoAno<PerfilArquivo>(ano, `perfil/${uf}.json`);
+}
+
 // ── QUOCIENTE ELEITORAL ─────────────────────────────────────────────────────
 //
 // Lei 9.504 e Código Eleitoral (art. 106 a 109), como ficaram em 2021:

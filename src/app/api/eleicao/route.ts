@@ -16,6 +16,7 @@ import {
   fichaDe,
   partidoNoEstado,
   perfilDoEleitorado,
+  perfilDoEstado,
   quocienteDe,
   trajetoriaDe, resumoDisputa, locaisNaCidade } from "@/lib/eleicao-arquivos";
 
@@ -75,6 +76,11 @@ export async function GET(request: Request) {
   if (sp.get("partido_estado") === "1" && uf && cargoParam && siglaPartido) {
     const turno = parseInt(sp.get("turno") ?? "1", 10) || 1;
     return NextResponse.json({ dados: await partidoNoEstado(ano, uf, cargoParam, turno, siglaPartido) });
+  }
+
+  // O perfil do eleitorado de todas as cidades do estado (aba Eleitorado).
+  if (sp.get("perfil_estado") === "1" && uf) {
+    return NextResponse.json({ dados: await perfilDoEstado(ano, uf) });
   }
 
   // A cidade, sem candidato: comparecimento por cargo e perfil do eleitorado.

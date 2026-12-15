@@ -26,6 +26,7 @@ import { AbaEleicao } from "@/components/estrategia/aba-eleicao";
 import { AbaComparar } from "@/components/estrategia/aba-comparar";
 import { AbaEvolucao } from "@/components/estrategia/aba-evolucao";
 import { AbaOportunidades } from "@/components/estrategia/aba-oportunidades";
+import { AbaEleitorado } from "@/components/estrategia/aba-eleitorado";
 import { AbaTrajetoria } from "@/components/estrategia/aba-trajetoria";
 import { AbaGastos } from "@/components/estrategia/aba-gastos";
 import { AbaPerguntar } from "@/components/estrategia/aba-perguntar";
@@ -667,6 +668,7 @@ export function PainelEstrategiaEleitoral({
       {aba === "comparar" && <AbaComparar key={`${c.id}|${ufMapa}`} raioX={raioX} ufMapa={ufMapa} />}
       {aba === "evolucao" && <AbaEvolucao key={`${c.id}|${ufMapa}`} raioX={raioX} ufMapa={ufMapa} />}
       {aba === "oportunidades" && <AbaOportunidades key={`${c.id}|${ufMapa}`} raioX={raioX} ufMapa={ufMapa} />}
+      {aba === "eleitorado" && <AbaEleitorado key={`${c.id}|${ufMapa}`} raioX={raioX} ufMapa={ufMapa} />}
       {aba === "trajetoria" && <AbaTrajetoria key={c.id} raioX={raioX} onEscolher={selecionarCandidato} onAbrirEvolucao={() => trocarAba("evolucao")} />}
       {aba === "gastos" && <AbaGastos key={c.id} raioX={raioX} />}
       {aba === "perguntar" && <AbaPerguntar raioX={raioX} />}

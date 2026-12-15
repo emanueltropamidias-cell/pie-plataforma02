@@ -57,6 +57,15 @@ export const AJUDA = {
       "Os locais de votação têm o mesmo código nas três eleições. Escola nova ou desativada aparece só de um lado.",
     ],
   },
+  "aba-eleitorado": {
+    titulo: "Eleitorado",
+    paragrafos: [
+      "Mostra quem vota: gênero, idade e escolaridade do eleitorado, pelo cadastro do TSE, e em que tipo de cidade o candidato vai melhor.",
+      "O voto é secreto, então a conta é por cidade, nunca por pessoa. \"Onde ele tem voto\" é o perfil médio das cidades, pesado pelos votos que ele teve em cada uma.",
+      "No cruzamento, as cidades são divididas em quatro grupos com o mesmo número de eleitores, do menos ao mais jovem (ou com mais mulheres, mais diploma…), e a aba mostra a fatia do eleitorado de cada grupo que votou nele.",
+      "Para vereador e prefeito, mostra o retrato da cidade comparado com a média do estado. O perfil por local de votação ainda não foi importado.",
+    ],
+  },
   "aba-oportunidades": {
     titulo: "Oportunidades",
     paragrafos: [

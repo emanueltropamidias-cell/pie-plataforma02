@@ -107,3 +107,8 @@ export function legendaDelta([t1, t2]: [number, number], f: (n: number) => strin
     { cor: GANHO[2], rotulo: `ganhou mais de ${f(t2)}` },
   ];
 }
+
+// ── Perfil do eleitorado (aba Eleitorado) ───────────────────────────────
+// Violeta: aqui a cor diz QUEM vota (quanto do eleitorado é jovem, mulher…),
+// não quanto voto o candidato tem — por isso nenhuma das outras três escalas.
+export const RAMPA_PERFIL = ["#ece6f3", "#cbbbe0", "#a088c6", "#7258a3", "#45306e"];
