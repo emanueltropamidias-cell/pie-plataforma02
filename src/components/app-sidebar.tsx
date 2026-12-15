@@ -4,15 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  BarChart3,
   Info,
   ChevronLeft,
   Menu,
   Settings,
-  Share2,
   X,
   type LucideIcon,
 } from "lucide-react";
+import { AREAS } from "@/lib/areas-manuflow";
 import { LogoutButton } from "@/components/logout-button";
 import { SeletorTema } from "@/components/seletor-tema";
 import { LogoManuFlow } from "@/components/marca/logo-manuflow";
@@ -28,8 +27,8 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
     titulo: "Explorar",
     itens: [
       { href: "/sobre", label: "Sobre o ManuFlow", icone: Info },
-      { href: "/estrategia", label: "Dados eleitorais", icone: BarChart3 },
-      { href: "/estrategia/redes", label: "Redes sociais dos políticos", icone: Share2 },
+      // As áreas que já abrem, da mesma lista que a página Sobre apresenta.
+      ...AREAS.filter((a) => a.href).map((a) => ({ href: a.href!, label: a.rotulo, icone: a.icone })),
     ],
   },
   {

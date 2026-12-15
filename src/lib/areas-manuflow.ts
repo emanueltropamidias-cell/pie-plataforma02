@@ -1,0 +1,47 @@
+import { BarChart3, ListChecks, Newspaper, Share2, type LucideIcon } from "lucide-react";
+
+// As áreas do ManuFlow, num lugar só: o menu lateral lista as que já abrem e a
+// página Sobre apresenta todas, com o estado de cada uma. Área nova entra aqui
+// (com `href` quando ficar pronta) e aparece nos dois.
+//
+// A ordem e os nomes vêm da estrutura definida pelo Emanuel em 10/12/2026
+// (.agents/PLANO-PUBLICO.md). "Notícias" junta as duas áreas do plano (últimas
+// notícias e notícias da minha cidade) até elas existirem.
+
+export type Area = {
+  rotulo: string;
+  icone: LucideIcon;
+  resumo: string;
+  /** Sem href, a área ainda não existe: fica fora do menu e aparece como "em breve". */
+  href?: string;
+  estado: "pronta" | "comecando" | "em-breve";
+};
+
+export const AREAS: Area[] = [
+  {
+    rotulo: "Dados eleitorais",
+    icone: BarChart3,
+    href: "/estrategia",
+    estado: "pronta",
+    resumo: "Todo voto de 2022, 2024 e 2026 no mapa, do estado até a escola. Com evolução, oportunidades, quociente, gastos e mais.",
+  },
+  {
+    rotulo: "Redes sociais dos políticos",
+    icone: Share2,
+    href: "/estrategia/redes",
+    estado: "comecando",
+    resumo: "Os 77 deputados estaduais de MG e o Instagram de cada um. Seguidores, posts e outros estados chegam em breve.",
+  },
+  {
+    rotulo: "Quiz político",
+    icone: ListChecks,
+    estado: "em-breve",
+    resumo: "Responda sobre votações que aconteceram de verdade e descubra com quais políticos você mais concorda.",
+  },
+  {
+    rotulo: "Notícias",
+    icone: Newspaper,
+    estado: "em-breve",
+    resumo: "As últimas notícias de política e as da sua cidade, num lugar só.",
+  },
+];

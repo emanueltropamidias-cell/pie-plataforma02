@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BadgeCheck, Briefcase, Landmark, Lightbulb, Newspaper, ShieldCheck, Users } from "lucide-react";
 import { Cartao } from "@/components/ui/pagina";
 import { ABAS } from "@/lib/abas-estrategia";
+import { AREAS, type Area } from "@/lib/areas-manuflow";
 import { AJUDA } from "@/lib/ajuda";
 import { CAPITAIS_SEM_MALHA } from "@/lib/bairros-salvador";
 
@@ -16,7 +17,9 @@ import { CAPITAIS_SEM_MALHA } from "@/lib/bairros-salvador";
 // Os prints ficam em public/sobre/ e são tirados da própria plataforma
 // (Nikolas Ferreira, MG, 2026). Mudou a tela, tira de novo — o roteiro está no
 // DIARIO. As abas que não têm passo próprio vêm da mesma lista da barra
-// (src/lib/abas-estrategia.ts), com a 1ª frase do "?" (src/lib/ajuda.ts).
+// (src/lib/abas-estrategia.ts), com a 1ª frase do "?" (src/lib/ajuda.ts). As
+// áreas (Dados, Redes, Quiz…) vêm da mesma lista do menu lateral
+// (src/lib/areas-manuflow.ts): área nova aparece aqui com o estado dela.
 
 export const metadata = { title: "Sobre o ManuFlow" };
 
@@ -72,6 +75,12 @@ const PASSOS: Passo[] = [
 
 const COM_PASSO = new Set(["mapa", "evolucao", "oportunidades"]);
 
+const SELO: Record<Area["estado"], { rotulo: string; classe: string }> = {
+  pronta: { rotulo: "No ar", classe: "bg-[#e3f4d0] text-[#3d6b0f]" },
+  comecando: { rotulo: "Começando", classe: "bg-[#fdf0d5] text-[#8a5a0b]" },
+  'em-breve': { rotulo: "Em breve", classe: "bg-tinta-100 text-tinta-600" },
+};
+
 const PUBLICOS = [
   { icone: Users, titulo: "Curioso por política", texto: "Descobrir em quem a sua cidade votou e entender por que alguém com muito voto ficou de fora." },
   { icone: Briefcase, titulo: "Equipe de campanha", texto: "Saber onde está o voto, onde caiu e onde vale a pena ir buscar mais." },
@@ -119,9 +128,43 @@ export default function SobrePage() {
         </div>
       </header>
 
+      {/* ── As áreas ───────────────────────────────────────────────── */}
+      <section>
+        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">O que tem aqui</p>
+        <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-tinta-900 sm:text-[28px]">Tudo o que o ManuFlow faz</h2>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {AREAS.map((a) => {
+            const conteudo = (
+              <Cartao className={`flex h-full flex-col p-5 transition ${a.href ? "group-hover:-translate-y-0.5 group-hover:border-tema/40" : "opacity-80"}`}>
+                <span className="flex items-center justify-between gap-2">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-tema/10 text-tema">
+                    <a.icone size={19} />
+                  </span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${SELO[a.estado].classe}`}>{SELO[a.estado].rotulo}</span>
+                </span>
+                <h3 className="mt-3 text-[15px] font-bold text-tinta-900">{a.rotulo}</h3>
+                <p className="mt-1 flex-1 text-[13px] leading-relaxed text-tinta-600">{a.resumo}</p>
+                {a.href && (
+                  <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-bold text-tema">
+                    Abrir <ArrowRight size={14} className="transition group-hover:translate-x-0.5" />
+                  </span>
+                )}
+              </Cartao>
+            );
+            return a.href ? (
+              <Link key={a.rotulo} href={a.href} className="group">
+                {conteudo}
+              </Link>
+            ) : (
+              <div key={a.rotulo}>{conteudo}</div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* ── O passeio ────────────────────────────────────────────────── */}
       <section id="passeio" className="scroll-mt-6">
-        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">O passeio</p>
+        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">O passeio · Dados eleitorais</p>
         <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-tinta-900 sm:text-[28px]">Cinco telas e você já sabe usar</h2>
         <div className="mt-8 space-y-14">
           {PASSOS.map((s, i) => (
@@ -192,6 +235,32 @@ export default function SobrePage() {
         <p className="mt-4 text-[13px] text-tinta-500">
           Ficou na dúvida em algum número? Procure o <b className="text-tinta-700">?</b> do lado do título — ele explica tudo.
         </p>
+      </section>
+
+      {/* ── Redes sociais ───────────────────────────────────────────── */}
+      <section className="grid items-center gap-6 lg:grid-cols-12 lg:gap-10">
+        <div className="lg:col-span-5">
+          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">Redes sociais dos políticos</p>
+          <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-tinta-900">Quem é quem no Instagram 📱</h2>
+          <p className="mt-2 text-[14.5px] leading-relaxed text-tinta-600">
+            Começamos pelos 77 deputados estaduais eleitos em Minas, cada um com o @ oficial conferido. Clique no @ para abrir o perfil, ou em
+            “votos” para ver onde aquele deputado foi votado.
+          </p>
+          <p className="mt-4 flex gap-2 rounded-xl bg-[#fdf6e6] px-3.5 py-2.5 text-[13px] leading-snug text-tinta-700 ring-1 ring-[#f1dfb3]">
+            <Lightbulb size={16} className="mt-px shrink-0 text-[#a87412]" />
+            <span>
+              <b>Vem aí:</b> número de seguidores, posts e os outros estados.
+            </span>
+          </p>
+          <Link href="/estrategia/redes" className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-tema hover:underline">
+            Ver as redes <ArrowRight size={15} />
+          </Link>
+        </div>
+        <div className="lg:col-span-7">
+          <div className="overflow-hidden rounded-2xl bg-white p-2 shadow-[0_12px_40px_-12px_rgba(22,32,46,0.25)] ring-1 ring-tinta-200">
+            <Image src="/sobre/redes.jpg" width={1419} height={645} alt="Lista de deputados estaduais de MG com o Instagram de cada um" sizes="(min-width: 1024px) 640px, 100vw" className="h-auto w-full rounded-xl" />
+          </div>
+        </div>
       </section>
 
       {/* ── Pra quem é ───────────────────────────────────────────────── */}
