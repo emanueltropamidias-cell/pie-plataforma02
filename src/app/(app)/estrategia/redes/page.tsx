@@ -3,6 +3,7 @@ import { AtSign, BadgeCheck, CircleAlert, MapPinned } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { codificarId } from "@/lib/eleicao-arquivos";
 import { Cabecalho, Cartao, Indicador } from "@/components/ui/pagina";
+import { BuscaRedes } from "@/components/redes/busca-redes";
 
 // Redes sociais dos políticos acompanhados (migração 0061).
 //
@@ -57,10 +58,18 @@ export default async function RedesSociais() {
     <div className="mx-auto max-w-7xl space-y-6 px-3 py-4 sm:px-8 sm:py-8">
       <Cabecalho
         sobretitulo="Estratégia"
-        titulo="Redes sociais"
+        titulo="Redes sociais dos políticos"
         voltar="/estrategia"
-        descricao="Deputados estaduais eleitos em MG em 2026 e o Instagram de cada um. Os números entram quando a coleta da Meta rodar."
+        descricao="Qualquer candidato do Brasil, de vereador a presidente, com as redes que declarou ao TSE e um resumo de quem é."
       />
+
+      <BuscaRedes />
+
+      <div className="pt-4">
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-tinta-500">Acompanhamento</p>
+        <h2 className="mt-1 text-[18px] font-extrabold tracking-tight text-tinta-900">Deputados estaduais de MG eleitos em 2026</h2>
+        <p className="mt-0.5 text-[12.5px] text-tinta-500">O Instagram de cada um. Seguidores e posts entram quando a coleta da Meta rodar.</p>
+      </div>
 
       {error && (
         <Cartao>

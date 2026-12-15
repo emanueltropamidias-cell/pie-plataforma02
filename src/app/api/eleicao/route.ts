@@ -18,6 +18,9 @@ import {
   perfilDoEleitorado,
   perfilDoEstado,
   perfilPoliticoDe,
+  redesDe,
+  buscarNoBrasil,
+  redesDeVarios,
   quocienteDe,
   trajetoriaDe, resumoDisputa, locaisNaCidade } from "@/lib/eleicao-arquivos";
 
@@ -62,7 +65,7 @@ export async function GET(request: Request) {
   // Abas do painel: cada uma pede só o que vai desenhar.
   const extra = sp.get("extra");
   if (Number.isFinite(id) && extra) {
-    const leitor = { quociente: quocienteDe, contas: contasDe, trajetoria: trajetoriaDe, ficha: fichaDe, perfil: perfilPoliticoDe }[extra];
+    const leitor = { quociente: quocienteDe, contas: contasDe, trajetoria: trajetoriaDe, ficha: fichaDe, perfil: perfilPoliticoDe, redes: redesDe }[extra];
     if (!leitor) return NextResponse.json({ erro: "extra desconhecido" }, { status: 400 });
     return NextResponse.json({ dados: await leitor(id) });
   }
@@ -187,8 +190,16 @@ export async function GET(request: Request) {
   const q = sp.get("q")?.trim() ?? "";
   if (!q || !uf) return NextResponse.json({ candidatos: [] });
 
+  // Brasil inteiro (busca da área Redes): só 2022 e 2026, ver buscarNoBrasil.
+  if (uf === "TODOS") {
+    if (ano === 2024) return NextResponse.json({ candidatos: [], aviso: "Em 2024, escolha o estado." });
+    const candidatos = await buscarNoBrasil(q, ano);
+    return NextResponse.json({ candidatos, redes: sp.get("redes") === "1" ? await redesDeVarios(candidatos.map((c) => c.id)) : undefined });
+  }
+
   const candidatos = await buscarCandidatos({ q, ano, uf, cargo });
-  if (candidatos.length || sp.get("exato") === "1") return NextResponse.json({ candidatos });
+  if (candidatos.length || sp.get("exato") === "1")
+    return NextResponse.json({ candidatos, redes: sp.get("redes") === "1" ? await redesDeVarios(candidatos.map((c) => c.id)) : undefined });
 
   // Não achou com os filtros: tenta as outras eleições do mesmo estado (ex.:
   // "Capitão Alden" digitado com 2024 selecionado).

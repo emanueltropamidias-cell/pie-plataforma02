@@ -241,24 +241,24 @@ export default function SobrePage() {
       <section className="grid items-center gap-6 lg:grid-cols-12 lg:gap-10">
         <div className="lg:col-span-5">
           <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">Redes sociais dos políticos</p>
-          <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-tinta-900">Quem é quem no Instagram 📱</h2>
+          <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-tinta-900">Ache qualquer político e as redes dele 📱</h2>
           <p className="mt-2 text-[14.5px] leading-relaxed text-tinta-600">
-            Começamos pelos 77 deputados estaduais eleitos em Minas, cada um com o @ oficial conferido. Clique no @ para abrir o perfil, ou em
-            “votos” para ver onde aquele deputado foi votado.
+            Digite o nome de qualquer candidato do Brasil, de vereador a presidente. Aparecem o Instagram, o TikTok, o Facebook e as outras
+            redes que a pessoa declarou ao TSE, com link direto, e um resumo de quem ela é.
           </p>
           <p className="mt-4 flex gap-2 rounded-xl bg-[#fdf6e6] px-3.5 py-2.5 text-[13px] leading-snug text-tinta-700 ring-1 ring-[#f1dfb3]">
             <Lightbulb size={16} className="mt-px shrink-0 text-[#a87412]" />
             <span>
-              <b>Vem aí:</b> número de seguidores, posts e os outros estados.
+              <b>Vem aí:</b> número de seguidores e posts, começando pelos eleitos.
             </span>
           </p>
           <Link href="/estrategia/redes" className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-tema hover:underline">
-            Ver as redes <ArrowRight size={15} />
+            Procurar um político <ArrowRight size={15} />
           </Link>
         </div>
         <div className="lg:col-span-7">
           <div className="overflow-hidden rounded-2xl bg-white p-2 shadow-[0_12px_40px_-12px_rgba(22,32,46,0.25)] ring-1 ring-tinta-200">
-            <Image src="/sobre/redes.jpg" width={1419} height={645} alt="Lista de deputados estaduais de MG com o Instagram de cada um" sizes="(min-width: 1024px) 640px, 100vw" className="h-auto w-full rounded-xl" />
+            <Image src="/sobre/redes.jpg" width={1232} height={383} alt="Busca por nome mostrando a candidata e os links de cada rede social" sizes="(min-width: 1024px) 640px, 100vw" className="h-auto w-full rounded-xl" />
           </div>
         </div>
       </section>

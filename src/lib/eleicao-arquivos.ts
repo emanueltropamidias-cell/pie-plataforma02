@@ -1,4 +1,5 @@
 import UFS from "./ufs.json";
+import { lerLinks } from "./redes/links";
 
 // Leitura da votação do TSE do Brasil inteiro, em arquivos prontos no Storage.
 //
@@ -768,7 +769,7 @@ export async function trajetoriaDe(id: number) {
     .sort((a, b) => a.ano - b.ano || a.turno - b.turno);
 }
 
-type FichaArquivo = Record<string, [genero: string, nascimento: string, instrucao: string, ocupacao: string, chapa: string]>;
+type FichaArquivo = Record<string, [genero: string, nascimento: string, instrucao: string, ocupacao: string, chapa: string, ufNascimento?: string]>;
 
 export async function fichaDe(id: number) {
   const achado = await linhaPorId(id);
@@ -776,8 +777,8 @@ export async function fichaDe(id: number) {
   const arq = await lerDoAno<FichaArquivo>(achado.ano, `ficha/${achado.uf}.json`);
   const f = arq?.[achado.l[0]];
   if (!f) return null;
-  const [genero, nascimento, instrucao, ocupacao, chapa] = f;
-  return { genero, nascimento, instrucao, ocupacao, chapa };
+  const [genero, nascimento, instrucao, ocupacao, chapa, ufNascimento] = f;
+  return { genero, nascimento, instrucao, ocupacao, chapa, ufNascimento: ufNascimento || null };
 }
 
 // ── PERFIL DO POLÍTICO ──────────────────────────────────────────────────────
@@ -907,6 +908,58 @@ export async function perfilPoliticoDe(id: number) {
             .map((p) => ({ nome: p.nome, partido: p.partido, votos: p.votos, eleito: p.eleito, genero: p.genero, idade: p.idade, instrucao: p.instrucao, ocupacao: p.ocupacao, eu: p.chave === l[0] }))
         : null,
   };
+}
+
+// ── REDES SOCIAIS DECLARADAS ────────────────────────────────────────────────
+//
+// <ano>/redes/<UF>.json: SQ_CANDIDATO → endereços como o candidato escreveu no
+// registro. A limpeza (caixa alta, rastreio, "INSTAGRAM: @fulano") é feita na
+// leitura, em src/lib/redes/links.ts, para melhorar sem regerar arquivo.
+
+type RedesArquivo = Record<string, string[]>;
+
+export async function redesDe(id: number) {
+  const achado = await linhaPorId(id);
+  if (!achado) return null;
+  const arq = await lerDoAno<RedesArquivo>(achado.ano, `redes/${achado.uf}.json`);
+  if (!arq) return null; // ano ainda sem o arquivo: diferente de "não declarou"
+  return lerLinks(arq[String(Math.floor(achado.l[0] / 10))] ?? []);
+}
+
+/** As redes de vários candidatos de uma vez (lista da busca): um arquivo por ano e estado. */
+export async function redesDeVarios(ids: number[]) {
+  const saida: Record<number, ReturnType<typeof lerLinks>> = {};
+  await Promise.all(
+    ids.map(async (id) => {
+      const { ano, uf, chave } = decodificarId(id);
+      if (!uf) return;
+      const arq = await lerDoAno<RedesArquivo>(ano, `redes/${uf}.json`);
+      if (arq) saida[id] = lerLinks(arq[String(Math.floor(chave / 10))] ?? []);
+    }),
+  );
+  return saida;
+}
+
+/**
+ * Busca no Brasil inteiro: todos os estados (e o "BR" do presidente) de um ano.
+ * 2022 e 2026 somam ~7 MB de índice e passam; 2024 (vereador, 57 MB) não —
+ * para ele, a busca pede o estado.
+ */
+export async function buscarNoBrasil(q: string, ano: number, limite = 30) {
+  const ufs = UF_IDX;
+  const listas = await Promise.all(ufs.map((uf) => buscarCandidatos({ q, ano, uf, limite })));
+  // Quem tem o nome de URNA batendo vem antes de quem só bate no nome completo:
+  // "talita oliveira" acha Talita Oliveira antes de "Danieli Talita de Oliveira".
+  const alvo = normalizar(q);
+  const palavras = alvo.split(" ").filter(Boolean);
+  const nota = (c: CandidatoArquivo) => {
+    const urna = normalizar(c.nome_urna);
+    return urna === alvo ? 3 : urna.includes(alvo) ? 2 : palavras.every((p) => urna.includes(p)) ? 1 : 0;
+  };
+  return listas
+    .flat()
+    .sort((a, b) => nota(b) - nota(a) || b.total_votos - a.total_votos)
+    .slice(0, limite);
 }
 
 /** O candidato pelo id, sem os votos (página pública, metadados). */

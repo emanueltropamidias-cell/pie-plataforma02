@@ -6,7 +6,7 @@
 //   node scripts/gerar-eleicao-extras.mjs --pessoas          (os três anos)
 //
 // Depois: `node scripts/subir-eleicao-arquivos.mjs --ano=2022 --confirmo
-//          --apenas="^(apuracao|quociente|perfil|contas|pessoas|ficha|partido)/"`
+//          --apenas="^(apuracao|quociente|perfil|contas|pessoas|ficha|partido|redes)/"`
 //
 // ── O QUE SAI, POR ANO ──────────────────────────────────────────────────────
 //
@@ -25,7 +25,13 @@
 //                        partido (nominais + legenda), todos os cargos; o
 //                        presidente vem do arquivo _BR, repartido por estado
 //   ficha/<UF>.json      por chave do candidato: [gênero, nascimento,
-//                        instrução, ocupação, chapa] (consulta_cand)
+//                        instrução, ocupação, chapa, UF de nascimento]
+//                        (consulta_cand; a cidade de nascimento o TSE não
+//                        publica no arquivo aberto)
+//   redes/<UF>.json      por SQ_CANDIDATO: os endereços de rede social que o
+//                        candidato declarou no registro, na ordem do TSE
+//                        (rede_social_candidato). O TSE grava tudo em
+//                        MAIÚSCULAS; quem lê (src/lib/redes/links.ts) arruma.
 //   pessoas/<UF>.json    por chave: todas as candidaturas da mesma pessoa em
 //                        2022–2026, [ano, UF, chave] — só quem disputou mais
 //                        de um ano. A ligação é o TÍTULO DE ELEITOR: o CPF
@@ -56,7 +62,7 @@ const reais = (v) => Number(String(v ?? "0").replace(/\./g, "").replace(",", "."
 // Baixa do TSE o que faltar. Antes, zip ausente virava "zip ausente" no log e
 // saída 0: numa máquina nova (10/12/2026, Windows) os extras dos três anos
 // "terminaram bem" sem gerar um arquivo sequer.
-const PASTA_TSE = { prestacao_de_contas_eleitorais_candidatos: "prestacao_contas" };
+const PASTA_TSE = { prestacao_de_contas_eleitorais_candidatos: "prestacao_contas", rede_social_candidato: "consulta_cand" };
 function zip(nome) {
   const base = nome.replace(/_\d{4}\.zip$/, "");
   return garantirArquivo(
@@ -317,6 +323,35 @@ async function contas(ano, escrever) {
   console.log(`contas ${ano}: ${n} arquivos`);
 }
 
+// ── REDES SOCIAIS DECLARADAS ────────────────────────────────────────────────
+
+async function redes(ano, escrever) {
+  const z = zip(`rede_social_candidato_${ano}.zip`);
+  if (!z) return console.log(`redes ${ano}: zip ausente`);
+  const dentro = noZip(z);
+  let total = 0;
+  for (const uf of ["BR", ...SIGLAS]) {
+    const nome = `rede_social_candidato_${ano}_${uf}.csv`;
+    if (!dentro.has(nome)) continue;
+    const porSq = {};
+    const linhas = [];
+    await lerCsv(z, nome, (v) => {
+      const sq = v("SQ_CANDIDATO");
+      const url = (v("DS_URL") ?? "").trim();
+      if (nulo(sq) || !url) return;
+      linhas.push([sq, inteiro(v("NR_ORDEM_REDE_SOCIAL")), url]);
+    });
+    linhas.sort((a, b) => a[1] - b[1]);
+    for (const [sq, , url] of linhas) {
+      const l = (porSq[sq] ??= []);
+      if (!l.includes(url)) l.push(url);
+    }
+    total += linhas.length;
+    escrever(`redes/${uf}.json`, porSq);
+  }
+  console.log(`redes ${ano}: ${total} endereços`);
+}
+
 // ── FICHA E PESSOAS (os três anos juntos) ───────────────────────────────────
 
 async function pessoas() {
@@ -339,7 +374,7 @@ async function pessoas() {
         const federacao = v("SG_FEDERACAO");
         const coligacao = v("NM_COLIGACAO");
         const chapa = !nulo(federacao) ? federacao : coligacao && coligacao !== "PARTIDO ISOLADO" && !nulo(coligacao) ? coligacao : v("SG_PARTIDO");
-        ficha[k] = [v("DS_GENERO"), v("DT_NASCIMENTO"), v("DS_GRAU_INSTRUCAO"), v("DS_OCUPACAO"), chapa];
+        ficha[k] = [v("DS_GENERO"), v("DT_NASCIMENTO"), v("DS_GRAU_INSTRUCAO"), v("DS_OCUPACAO"), chapa, nulo(v("SG_UF_NASCIMENTO")) ? "" : v("SG_UF_NASCIMENTO")];
         const titulo = v("NR_TITULO_ELEITORAL_CANDIDATO");
         if (nulo(titulo) || !/^\d{8,}$/.test(titulo)) return;
         const g = grupos.get(titulo) ?? [];
@@ -379,11 +414,12 @@ if (args.includes("--pessoas")) {
   await pessoas();
 } else {
   const ano = parseInt(arg("ano", "2022"), 10);
-  const so = new Set(arg("so", "apuracao,quociente,perfil,contas,partido").split(","));
+  const so = new Set(arg("so", "apuracao,quociente,perfil,contas,partido,redes").split(","));
   const escrever = escritor(ano);
   if (so.has("apuracao")) await apuracao(ano, escrever);
   if (so.has("quociente")) await quociente(ano, escrever);
   if (so.has("perfil")) await perfil(ano, escrever);
   if (so.has("contas")) await contas(ano, escrever);
   if (so.has("partido")) await partidos(ano, escrever);
+  if (so.has("redes")) await redes(ano, escrever);
 }

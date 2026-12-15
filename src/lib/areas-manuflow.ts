@@ -29,8 +29,8 @@ export const AREAS: Area[] = [
     rotulo: "Redes sociais dos políticos",
     icone: Share2,
     href: "/estrategia/redes",
-    estado: "comecando",
-    resumo: "Os 77 deputados estaduais de MG e o Instagram de cada um. Seguidores, posts e outros estados chegam em breve.",
+    estado: "pronta",
+    resumo: "Qualquer candidato do Brasil com as redes que declarou ao TSE, link direto e um resumo de quem é. Seguidores chegam em breve.",
   },
   {
     rotulo: "Quiz político",
