@@ -57,3 +57,5 @@ cada ação concluída.
 - Desde 20/10/2026 só ManuFlow: não migrar nem conferir a instalação do Manassés.
 - ManuFlow é multi-campanha: usar as classes de paleta de `src/app/globals.css`, não cor
   fixa.
+
+- 15/12/2026: login com Google ligado. Google Cloud: projeto `manuflow-517818` (conta emanuel.tropamidias), app "ManuFlow" Externo e **em produção**, cliente Web com origens `https://www.manuflow.site` e `https://manuflow.site` e retorno `https://hnelwggxwjlzpsfsjayi.supabase.co/auth/v1/callback`. A chave secreta só existe no Supabase (o Google não mostra de novo; perdeu → gerar outra). Supabase (conta "Emanuel Silva 03", NÃO a da tropamidias): provedor Google ligado; Site URL estava `http://localhost:3000` e passou a `https://www.manuflow.site` (link de e-mail caía no localhost); redirecionamentos `https://manuflow.site`, `https://manuflow.site/**`, `https://www.manuflow.site/**`, `https://pie-plataforma02.vercel.app/**`. Nada disso mora em arquivo do repositório — é painel. Pôr logo no app do Google obriga verificação.
