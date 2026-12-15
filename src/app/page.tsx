@@ -273,7 +273,7 @@ export default async function Home() {
           <span className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: C.lima }}>
             <HandHeart size={15} /> Apoie o projeto
           </span>
-          <h2 className="mt-3 text-[28px] font-extrabold leading-tight tracking-[-0.03em]">Não vendemos nada. Quem acredita, mantém.</h2>
+          <h2 className="mt-3 text-[28px] font-extrabold leading-tight tracking-[-0.03em]">Consultar é grátis. Quem acredita, mantém.</h2>
           <ul className="mt-6 space-y-4">
             <Item icone={Eye} titulo="Consultar é grátis, sempre">
               Mapas, perfis, partidos e redes: tudo aberto para quem tem conta, sem cobrança.
