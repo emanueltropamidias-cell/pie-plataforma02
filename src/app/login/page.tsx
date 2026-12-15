@@ -6,6 +6,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Input } from "@/components/ui/input";
 import { LogoManuFlow } from "@/components/marca/logo-manuflow";
+import { CaixaTurnstile } from "@/components/auth/turnstile";
 
 type Msg = { tipo: "erro" | "ok"; texto: string } | null;
 
@@ -33,6 +34,14 @@ export default function LoginPage() {
   const [verSenha, setVerSenha] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [carregando, setCarregando] = useState(false);
+
+  // Caixinha da Cloudflare: o Supabase só aceita senha, cadastro e "esqueci a
+  // senha" com o token dela (ver components/auth/turnstile.tsx). Cada token
+  // vale uma tentativa; `novoToken` pede outro depois de usar.
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [rodada, setRodada] = useState(0);
+  const novoToken = () => setRodada((r) => r + 1);
+  const SEM_CAPTCHA: Msg = { tipo: "erro", texto: "Marque a caixinha de confirmação antes de continuar." };
 
   // O login social falha longe daqui, no Supabase, e volta com o motivo na URL.
   // Lido pelo window em vez de useSearchParams para não obrigar esta página a
@@ -73,14 +82,17 @@ export default function LoginPage() {
   function trocarModo(novo: "geral" | "criar") {
     setModo(novo);
     setMsg(null);
+    setCaptcha(null); // a caixinha remonta no outro formulário
   }
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
+    if (!captcha) return setMsg(SEM_CAPTCHA);
     setCarregando(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+    const { error } = await supabase.auth.signInWithPassword({ email, password: senha, options: { captchaToken: captcha } });
     setCarregando(false);
+    novoToken();
     if (error) return setMsg({ tipo: "erro", texto: traduzErro(error.message) });
     router.push(destinoDepoisDeEntrar());
     router.refresh();
@@ -92,16 +104,19 @@ export default function LoginPage() {
       return setMsg({ tipo: "erro", texto: "Preencha nome, e-mail e senha." });
     if (senha.length < 6)
       return setMsg({ tipo: "erro", texto: "A senha deve ter no mínimo 6 caracteres." });
+    if (!captcha) return setMsg(SEM_CAPTCHA);
     setCarregando(true);
     const { data, error } = await supabase.auth.signUp({
       email,
       password: senha,
       options: {
         data: { nome: nome.trim() },
+        captchaToken: captcha,
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(destinoDepoisDeEntrar())}`,
       },
     });
     setCarregando(false);
+    novoToken();
     if (error) return setMsg({ tipo: "erro", texto: traduzErro(error.message) });
     // Com a confirmação de e-mail ligada no Supabase, signUp não abre sessão:
     // a pessoa entra pelo link. Desligada, a sessão já vem e ela segue direto.
@@ -133,10 +148,13 @@ export default function LoginPage() {
   async function esqueciSenha() {
     setMsg(null);
     if (!email) return setMsg({ tipo: "erro", texto: "Digite seu e-mail primeiro." });
+    if (!captcha) return setMsg(SEM_CAPTCHA);
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/auth/callback?next=/estrategia`,
+      captchaToken: captcha,
     });
-    if (error) return setMsg({ tipo: "erro", texto: error.message });
+    novoToken();
+    if (error) return setMsg({ tipo: "erro", texto: traduzErro(error.message) });
     setMsg({ tipo: "ok", texto: "Enviamos um link de redefinição para o seu e-mail." });
   }
 
@@ -171,6 +189,8 @@ export default function LoginPage() {
             <button type="button" onClick={esqueciSenha} className="-mt-1 self-end text-[12px] text-tema hover:underline">
               Esqueci minha senha
             </button>
+
+            <CaixaTurnstile onToken={setCaptcha} rodada={rodada} />
 
             {msg && <Aviso msg={msg} detalhe={detalhe} />}
 
@@ -207,6 +227,8 @@ export default function LoginPage() {
               {/* A regra aparece antes de ser quebrada, não como erro depois */}
               <p className="mt-1.5 text-[11.5px] text-zinc-400">Crie uma senha de 6 ou mais caracteres.</p>
             </div>
+
+            <CaixaTurnstile onToken={setCaptcha} rodada={rodada} />
 
             {msg && <Aviso msg={msg} detalhe={detalhe} />}
 
@@ -316,5 +338,6 @@ function traduzErro(m: string) {
   if (m.includes("provider is not enabled") || m.includes("Unsupported provider")) return "O login com Google ainda não está disponível. Entre com e-mail.";
   if (m.includes("already registered")) return "Esse e-mail já tem conta. Clique em Entrar.";
   if (m.includes("Password should be")) return "A senha deve ter no mínimo 6 caracteres.";
+  if (m.toLowerCase().includes("captcha")) return "A confirmação expirou. Marque a caixinha de novo e tente outra vez.";
   return m;
 }
