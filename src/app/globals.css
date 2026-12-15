@@ -550,6 +550,13 @@
   --marca-pino: #ffffff;
   --marca-letra: var(--barra-fundo);
 }
+/* No Preto, o pino veste a cor de destaque que a pessoa escolheu, com o M
+   branco (pedido de 15/12/2026). Clareado um pouco: as cores escuras da lista
+   (petróleo, ardósia) sumiriam no preto puro. */
+:root[data-menu="preto"] .barra-app {
+  --marca-pino: color-mix(in srgb, var(--tema) 82%, white);
+  --marca-letra: #ffffff;
+}
 
 :root[data-tema="claro"] .area-app {
   --background: #e4e1da;
