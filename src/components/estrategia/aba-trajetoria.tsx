@@ -3,11 +3,13 @@
 import { useMemo } from "react";
 import { ArrowUpRight, History, TrendingUp } from "lucide-react";
 import { ondeDisputa } from "@/lib/eleicao";
+import type { CandidaturaAnterior } from "@/lib/historia-candidato";
 import { FotoUrna } from "@/components/estrategia/seletor-candidatos";
 import type { CandidatoBusca, RaioXCandidato } from "@/components/estrategia/painel-estrategia-eleitoral";
 import { CAIXA, Carregando, SemDado, SeloResultado, Titulo, fmt, useExtra } from "./comum";
 
-// O mesmo político em 2022, 2024 e 2026.
+// O mesmo político em 2022, 2024 e 2026, e antes disso (2010 a 2020) pelo
+// registro de candidatura, sem votos: quem já teve mandato não some.
 //
 // A ligação é pelo título de eleitor, que o TSE publica nos três anos (o CPF
 // some em 2024). Nome igual não liga ninguém: há dezenas de "JOSÉ DA SILVA".
@@ -27,6 +29,7 @@ export function AbaTrajetoria({
 }) {
   const c = raioX.candidato;
   const lista = useExtra<Candidato[]>(c.id, "trajetoria");
+  const antigas = useExtra<CandidaturaAnterior[]>(c.id, "anteriores") ?? [];
   // Uma linha por ano: o 2º turno entra como detalhe do 1º.
   const porAno = useMemo(() => (lista ?? []).filter((x) => x.turno === 1 || !(lista ?? []).some((y) => y.ano === x.ano && y.turno === 1 && y.cargo === x.cargo)), [lista]);
 
@@ -46,8 +49,8 @@ export function AbaTrajetoria({
         <Titulo
           icone={<History size={13} />}
           ajuda="aba-trajetoria" sobre="Trajetória"
-          titulo={porAno.length > 1 ? `${porAno.length} eleições disputadas` : "Primeira eleição nos dados"}
-          nota="Candidaturas de 2022, 2024 e 2026 ligadas pelo título de eleitor."
+          titulo={porAno.length + antigas.length > 1 ? `${porAno.length + antigas.length} eleições disputadas` : "Primeira eleição desde 2010"}
+          nota="Candidaturas desde 2010 ligadas pelo título de eleitor. Antes de 2022, só o registro do TSE, sem votos."
         />
         <ol className="relative space-y-2 border-l border-tinta-200 pl-4">
           {porAno.map((x) => (
@@ -73,6 +76,24 @@ export function AbaTrajetoria({
                 </span>
                 <span className="tabular shrink-0 text-[13px] font-extrabold text-tinta-900">{fmt(x.total_votos)}</span>
               </button>
+            </li>
+          ))}
+          {antigas.map((x) => (
+            <li key={`${x.ano}${x.cargo}${x.ue}`} className="relative">
+              <span className="absolute -left-[21px] top-4 h-2.5 w-2.5 rounded-full border border-tinta-300 bg-white" />
+              <div className="flex min-w-0 items-center gap-3 rounded-xl border border-dashed border-tinta-200 p-2.5">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[11px] font-bold text-tinta-500">
+                    {x.ano} · {x.cargo.toLowerCase()} · {x.ue && x.ue !== x.uf ? `${x.ue} (${x.uf})` : x.uf}
+                  </span>
+                  <span className="block truncate text-[12.5px] font-bold text-tinta-900">{x.partido}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <SeloResultado situacao={x.situacao} />
+                    {x.segundoTurno && <span className="text-[10.5px] font-semibold text-tinta-500">teve 2º turno</span>}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[11px] font-semibold text-tinta-400">sem votos nos dados</span>
+              </div>
             </li>
           ))}
         </ol>

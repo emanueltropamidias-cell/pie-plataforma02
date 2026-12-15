@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, MapPinned } from "lucide-react";
-import { candidatoPorId, fichaDe, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
+import { anterioresDe, candidatoPorId, fichaDe, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
 import { historiaDe } from "@/lib/historia-candidato";
 import { ondeDisputa } from "@/lib/eleicao";
 import { fmt } from "@/lib/formato";
@@ -38,8 +38,8 @@ export default async function PerfilDosPoliticos({ searchParams }: Props) {
       </div>
     );
 
-  const [ficha, trajetoria, redes] = await Promise.all([fichaDe(id), trajetoriaDe(id), redesDe(id)]);
-  const historia = historiaDe(c, ficha, trajetoria);
+  const [ficha, trajetoria, anteriores, redes] = await Promise.all([fichaDe(id), trajetoriaDe(id), anterioresDe(id), redesDe(id)]);
+  const historia = historiaDe(c, ficha, trajetoria, anteriores);
   const feminino = ficha?.genero === "FEMININO";
 
   return (

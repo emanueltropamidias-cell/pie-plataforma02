@@ -36,6 +36,10 @@
 //                        2022–2026, [ano, UF, chave] — só quem disputou mais
 //                        de um ano. A ligação é o TÍTULO DE ELEITOR: o CPF
 //                        vem "-4" (oculto) em 2024, e nome repete.
+//   anteriores/<UF>.json por chave: as candidaturas da mesma pessoa de 2010 a
+//                        2020, que não têm voto na plataforma — [ano, cargo,
+//                        UF, unidade, partido, resultado, foi ao 2º turno].
+//                        Só o registro (consulta_cand), ligado pelo título.
 //
 // A chave do candidato é a mesma do outro gerador: SQ_CANDIDATO * 10 + turno.
 
@@ -406,6 +410,52 @@ async function pessoas() {
     }
   }
   console.log(`pessoas: ${ligados} pessoas com candidatura em mais de um ano`);
+
+  // Antes de 2022: só o registro de candidatura, para o "Quem é" não dizer
+  // "nenhuma vitória" de quem já teve mandato (Talita: deputada estadual 2018).
+  const ANTIGOS = [2010, 2012, 2014, 2016, 2018, 2020];
+  const antigos = new Map(); // título → Map(ano|cargo|ue → linha)
+  for (const ano of ANTIGOS) {
+    const z = zip(`consulta_cand_${ano}.zip`);
+    if (!z) continue;
+    const dentro = noZip(z);
+    let n = 0;
+    for (const uf of ["BR", ...SIGLAS]) {
+      const nome = `consulta_cand_${ano}_${uf}.csv`;
+      if (!dentro.has(nome)) continue;
+      await lerCsv(z, nome, (v) => {
+        const titulo = v("NR_TITULO_ELEITORAL_CANDIDATO");
+        if (!grupos.has(titulo)) return;
+        const turno = inteiro(v("NR_TURNO")) || 1;
+        const cargo = v("DS_CARGO");
+        const ue = nulo(v("NM_UE")) ? "" : v("NM_UE");
+        const sit = v("DS_SIT_TOT_TURNO");
+        const m = antigos.get(titulo) ?? new Map();
+        const id = `${ano}|${cargo}|${ue}`;
+        const ja = m.get(id);
+        // O 2º turno manda no resultado final; o 1º diz que houve disputa.
+        if (!ja || turno > ja.turno) m.set(id, { turno, linha: [ano, cargo, v("SG_UF"), ue, v("SG_PARTIDO"), nulo(sit) ? "" : sit, turno > 1 || !!ja?.linha[6]] });
+        else if (turno < ja.turno) ja.linha[6] = true;
+        antigos.set(titulo, m);
+        n++;
+      });
+    }
+    console.log(`anteriores ${ano}: ${n} linhas de quem também disputou de 2022 em diante`);
+  }
+  const anteriores = new Map(); // ano|uf → { chave: linhas }
+  for (const [titulo, m] of antigos) {
+    const linhas = [...m.values()].map((x) => x.linha).sort((a, b) => b[0] - a[0]);
+    for (const [ano, uf, k] of grupos.get(titulo)) {
+      const nome = `${ano}|${uf}`;
+      if (!anteriores.has(nome)) anteriores.set(nome, {});
+      anteriores.get(nome)[k] = linhas;
+    }
+  }
+  for (const [ano, porUf] of fichas) {
+    const escrever = escritor(ano);
+    for (const uf of porUf.keys()) escrever(`anteriores/${uf}.json`, anteriores.get(`${ano}|${uf}`) ?? {});
+  }
+  console.log(`anteriores: ${antigos.size} pessoas com candidatura antes de 2022`);
 }
 
 // ── EXECUÇÃO ────────────────────────────────────────────────────────────────

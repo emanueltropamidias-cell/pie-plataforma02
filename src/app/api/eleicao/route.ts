@@ -22,7 +22,7 @@ import {
   buscarNoBrasil,
   redesDeVarios,
   quocienteDe,
-  trajetoriaDe, resumoDisputa, locaisNaCidade } from "@/lib/eleicao-arquivos";
+  trajetoriaDe, anterioresDe, resumoDisputa, locaisNaCidade } from "@/lib/eleicao-arquivos";
 
 // ============================================================================
 // API DE DADOS ELEITORAIS (TSE, BRASIL INTEIRO)
@@ -38,7 +38,7 @@ import {
 //   ?destaque=1&ano=2024&uf=MG[&cargo=…]          o mais votado
 //   ?aleatorio=1&ano=2024&uf=MG[&cargo=…][&partido=…]   um qualquer do estado
 //   ?lista=1&ano=2022&uf=SP[&cargo][&partido][&resultado][&q][&pagina][&formato=csv]   seletor de candidatos (ou planilha)
-//   ?candidatoId=<id>&extra=quociente|contas|trajetoria|ficha   abas do painel
+//   ?candidatoId=<id>&extra=quociente|contas|trajetoria|anteriores|ficha   abas do painel
 //   ?cidade=SALVADOR&ano=2022&uf=BA                apuração e perfil do eleitorado
 //   ?partido_estado=1&ano&uf&cargo&sigla[&turno]   aba Partido
 //
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
   // Abas do painel: cada uma pede só o que vai desenhar.
   const extra = sp.get("extra");
   if (Number.isFinite(id) && extra) {
-    const leitor = { quociente: quocienteDe, contas: contasDe, trajetoria: trajetoriaDe, ficha: fichaDe, perfil: perfilPoliticoDe, redes: redesDe }[extra];
+    const leitor = { quociente: quocienteDe, contas: contasDe, trajetoria: trajetoriaDe, anteriores: anterioresDe, ficha: fichaDe, perfil: perfilPoliticoDe, redes: redesDe }[extra];
     if (!leitor) return NextResponse.json({ erro: "extra desconhecido" }, { status: 400 });
     return NextResponse.json({ dados: await leitor(id) });
   }

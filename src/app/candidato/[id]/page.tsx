@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, MapPin } from "lucide-react";
-import { candidatoPorId, contasDe, fichaDe, raioX, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
+import { anterioresDe, candidatoPorId, contasDe, fichaDe, raioX, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
 import { historiaDe, noEstado } from "@/lib/historia-candidato";
 import { QuemE } from "@/components/redes/quem-e";
 import { Compartilhar } from "@/components/redes/compartilhar";
 import { municipiosDaUf } from "@/lib/estados";
-import { ondeDisputa } from "@/lib/eleicao";
+import { ondeDisputa, resultadoDe } from "@/lib/eleicao";
 import { FotoUrna } from "@/components/estrategia/seletor-candidatos";
 import { SeloResultado } from "@/components/estrategia/comum";
 import { fmt, pct, reais } from "@/lib/formato";
@@ -56,7 +56,7 @@ export default async function PaginaCandidato({ params }: Params) {
   const c = await ler(String(id));
   if (!c) notFound();
 
-  const [r, ficha, trajetoria, contas, redes] = await Promise.all([raioX(id), fichaDe(id), trajetoriaDe(id), contasDe(id), redesDe(id)]);
+  const [r, ficha, trajetoria, contas, redes, anteriores] = await Promise.all([raioX(id), fichaDe(id), trajetoriaDe(id), contasDe(id), redesDe(id), anterioresDe(id)]);
   if (!r) notFound();
 
   const ufMapa = c.uf === "BR" ? "BA" : c.uf;
@@ -66,7 +66,7 @@ export default async function PaginaCandidato({ params }: Params) {
   const municipal = c.cargo === "VEREADOR" || c.cargo === "PREFEITO";
   const cidades = Object.keys(r.votos_por_municipio).length;
   const anos = ficha ? idade(ficha.nascimento, c.ano) : null;
-  const historia = historiaDe(c, ficha, trajetoria);
+  const historia = historiaDe(c, ficha, trajetoria, anteriores);
   const feminino = ficha?.genero === "FEMININO";
 
   return (
@@ -151,7 +151,7 @@ export default async function PaginaCandidato({ params }: Params) {
         <section className="grid gap-5 lg:grid-cols-2">
           <div className="min-w-0 rounded-2xl border border-tinta-200 bg-white p-4 sm:p-5">
             <h2 className="mb-3 text-[15px] font-extrabold">Trajetória</h2>
-            {trajetoria.length > 1 ? (
+            {trajetoria.length > 1 || anteriores.length ? (
               <ul className="space-y-1.5">
                 {trajetoria
                   .filter((t) => t.turno === 1)
@@ -169,9 +169,21 @@ export default async function PaginaCandidato({ params }: Params) {
                       </Link>
                     </li>
                   ))}
+                {anteriores.map((t) => (
+                  <li
+                    key={`${t.ano}${t.cargo}${t.ue}`}
+                    className="flex min-w-0 items-center gap-3 rounded-xl border border-dashed border-tinta-200 p-2.5 text-[12.5px]"
+                  >
+                    <span className="tabular w-10 shrink-0 font-bold">{t.ano}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {t.cargo.toLowerCase()} · {t.ue && t.ue !== t.uf ? `${t.ue} (${t.uf})` : t.uf} · {t.partido}
+                    </span>
+                    <span className="shrink-0 font-bold text-tinta-500">{resultadoDe(t.situacao).rotulo}</span>
+                  </li>
+                ))}
               </ul>
             ) : (
-              <p className="text-[13px] text-tinta-500">Única candidatura desta pessoa entre 2022, 2024 e 2026.</p>
+              <p className="text-[13px] text-tinta-500">Única candidatura desta pessoa desde 2010.</p>
             )}
           </div>
           <div className="min-w-0 rounded-2xl border border-tinta-200 bg-white p-4 sm:p-5">

@@ -44,7 +44,8 @@ export const AJUDA = {
   "aba-trajetoria": {
     titulo: "Trajetória",
     paragrafos: [
-      "Todas as candidaturas da mesma pessoa em 2022, 2024 e 2026, reconhecida pelo título de eleitor, mesmo quando mudou de cargo, partido ou nome de urna.",
+      "Todas as candidaturas da mesma pessoa desde 2010, reconhecida pelo título de eleitor, mesmo quando mudou de cargo, partido ou nome de urna.",
+      "De 2022 em diante cada candidatura traz os votos e abre no mapa. De 2010 a 2020 aparece só o registro do TSE: cargo, lugar, partido e resultado.",
       "Para ver onde ganhou ou perdeu voto de uma eleição para a outra, use a aba Evolução.",
     ],
   },

@@ -54,13 +54,14 @@ export type TomResultado = "eleito" | "segundo" | "suplente" | "nao" | "anulado"
 export function resultadoDe(situacao: string | null | undefined): { rotulo: string; tom: TomResultado } {
   const s = (situacao ?? "").toUpperCase().trim();
   if (s === "ELEITO POR QP") return { rotulo: "Eleito por quociente", tom: "eleito" };
-  if (s === "ELEITO POR MÉDIA") return { rotulo: "Eleito por média", tom: "eleito" };
+  // "MÉDIA" é como o TSE grafava "eleito por média" em 2010 e 2012.
+  if (s === "ELEITO POR MÉDIA" || s === "MÉDIA") return { rotulo: "Eleito por média", tom: "eleito" };
   if (s === "ELEITO") return { rotulo: "Eleito", tom: "eleito" };
   if (s === "2º TURNO") return { rotulo: "Foi ao 2º turno", tom: "segundo" };
   if (s === "SUPLENTE") return { rotulo: "Suplente", tom: "suplente" };
   if (s === "NÃO ELEITO") return { rotulo: "Não eleito", tom: "nao" };
   if (s === "APURAÇÃO PENDENTE") return { rotulo: "Votação ausente nos dados do TSE", tom: "outro" };
-  if (!s || s === "#NULO" || s === "#NE") return { rotulo: "Sem resultado (candidatura sem voto válido)", tom: "anulado" };
+  if (!s || s === "#NULO" || s === "#NULO#" || s === "#NE") return { rotulo: "Sem resultado (candidatura sem voto válido)", tom: "anulado" };
   return { rotulo: s.charAt(0) + s.slice(1).toLowerCase(), tom: "outro" };
 }
 

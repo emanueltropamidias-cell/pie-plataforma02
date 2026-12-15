@@ -1,4 +1,5 @@
 import UFS from "./ufs.json";
+import type { CandidaturaAnterior } from "./historia-candidato";
 import { lerLinks } from "./redes/links";
 
 // Leitura da votação do TSE do Brasil inteiro, em arquivos prontos no Storage.
@@ -767,6 +768,19 @@ export async function trajetoriaDe(id: number) {
   return lidas
     .filter((c): c is CandidatoArquivo => !!c)
     .sort((a, b) => a.ano - b.ano || a.turno - b.turno);
+}
+
+type AnterioresArquivo = Record<string, [ano: number, cargo: string, uf: string, ue: string, partido: string, situacao: string, segundoTurno: boolean][]>;
+
+/**
+ * Candidaturas de 2010 a 2020 da mesma pessoa (ligadas pelo título de eleitor).
+ * Só o registro do TSE: cargo, lugar, partido e resultado, sem votos.
+ */
+export async function anterioresDe(id: number): Promise<CandidaturaAnterior[]> {
+  const achado = await linhaPorId(id);
+  if (!achado) return [];
+  const arq = await lerDoAno<AnterioresArquivo>(achado.ano, `anteriores/${achado.uf}.json`);
+  return (arq?.[achado.l[0]] ?? []).map(([ano, cargo, uf, ue, partido, situacao, segundoTurno]) => ({ ano, cargo, uf, ue, partido, situacao, segundoTurno }));
 }
 
 type FichaArquivo = Record<string, [genero: string, nascimento: string, instrucao: string, ocupacao: string, chapa: string, ufNascimento?: string]>;

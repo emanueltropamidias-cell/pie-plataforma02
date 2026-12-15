@@ -2,7 +2,8 @@ import UFS from "./ufs.json";
 import { resultadoDe } from "./eleicao";
 
 // "Quem é": um texto corrido sobre o candidato, montado SÓ com fatos do TSE —
-// a ficha de registro e as candidaturas de 2022, 2024 e 2026. Nada inventado,
+// a ficha de registro, as candidaturas de 2022, 2024 e 2026 (com votos) e as
+// de 2010 a 2020 (só o registro: cargo, partido, resultado). Nada inventado,
 // nada de fora: se o dado não existe, a frase não sai. Por isso não há
 // "história de vida" além do que o registro diz; a tela avisa a fonte.
 
@@ -17,6 +18,9 @@ type Candidatura = {
   situacao: string;
   segundo_turno?: { situacao: string } | null;
 };
+
+/** Candidatura de 2010 a 2020: sem votos na plataforma, só o registro do TSE. */
+export type CandidaturaAnterior = { ano: number; cargo: string; uf: string; ue: string; partido: string; situacao: string; segundoTurno: boolean };
 
 type Ficha = { genero: string; nascimento: string; instrucao: string; ocupacao: string; ufNascimento?: string | null } | null;
 
@@ -95,8 +99,30 @@ function idadeEm(nascimento: string, ano: number) {
   return idade >= 16 && idade <= 110 ? idade : null;
 }
 
+function resultadoAnterior(c: CandidaturaAnterior, feminino: boolean) {
+  const a = feminino ? "a" : "o";
+  const r = resultadoDe(c.situacao);
+  if (r.tom === "eleito") return c.segundoTurno ? `foi eleit${a} no 2º turno` : `foi eleit${a}`;
+  if (c.segundoTurno) return "perdeu no 2º turno";
+  if (r.tom === "suplente") return "ficou como suplente";
+  if (r.tom === "nao") return `não foi eleit${a}`;
+  if (r.tom === "segundo") return "foi ao 2º turno";
+  if (/CASSAD/.test(c.situacao)) return "teve o registro cassado";
+  return null; // não chegou à urna: registro negado, indeferido, renúncia, substituído
+}
+
+function ondeAnterior(c: CandidaturaAnterior) {
+  if (MUNICIPAIS.has(c.cargo.toUpperCase()) && c.ue) return `em ${nomeProprio(c.ue)} (${c.uf})`;
+  return noEstado(c.uf);
+}
+
 /** Os parágrafos do "Quem é", do mais recente para trás. */
-export function historiaDe(atual: Candidatura & { nome_urna: string; nome_completo: string }, ficha: Ficha, trajetoria: Candidatura[]) {
+export function historiaDe(
+  atual: Candidatura & { nome_urna: string; nome_completo: string },
+  ficha: Ficha,
+  trajetoria: Candidatura[],
+  anteriores: CandidaturaAnterior[] = [],
+) {
   const feminino = ficha?.genero === "FEMININO";
   const a = feminino ? "a" : "o";
   const paragrafos: string[] = [];
@@ -132,13 +158,31 @@ export function historiaDe(atual: Candidatura & { nome_urna: string; nome_comple
   });
   paragrafos.push(frases.join(" "));
 
-  const eleicoes = lista.length;
-  const vitorias = lista.filter((t) => resultadoDe(t.segundo_turno?.situacao ?? t.situacao).tom === "eleito").length;
+  // Antes de 2022: o registro do TSE, sem votos. Quem já teve mandato aparece.
+  const antigas = [...anteriores].sort((x, y) => y.ano - x.ano);
+  if (antigas.length) {
+    const frasesAntigas = antigas.map((t, i) => {
+      const cargo = cargoNoGenero(t.cargo, feminino);
+      const res = resultadoAnterior(t, feminino);
+      const pre = i === 0 ? "Antes disso, em" : "Em";
+      if (!res) return `${pre} ${t.ano}, registrou candidatura a ${cargo} ${ondeAnterior(t)}, pelo ${t.partido}, mas não chegou à votação.`;
+      if (res.startsWith("foi eleit")) return `${pre} ${t.ano}, ${res} ${cargo} ${ondeAnterior(t)}, pelo ${t.partido}.`;
+      return `${pre} ${t.ano}, concorreu a ${cargo} ${ondeAnterior(t)}, pelo ${t.partido}, e ${res}.`;
+    });
+    paragrafos.push(frasesAntigas.join(" "));
+  }
+
+  const venceu = (s: string) => resultadoDe(s).tom === "eleito";
+  const eleicoes = lista.length + antigas.length;
+  const vitorias =
+    lista.filter((t) => venceu(t.segundo_turno?.situacao ?? t.situacao)).length + antigas.filter((t) => venceu(t.situacao)).length;
+  const desde = Math.min(...lista.map((t) => t.ano), ...antigas.map((t) => t.ano));
+  const fonte = "O histórico da plataforma começa em 2010.";
   if (eleicoes > 1)
     paragrafos.push(
-      `Entre 2022 e 2026, ${eleicoes} candidaturas${vitorias ? `, ${vitorias} ${vitorias === 1 ? "vitória" : "vitórias"}` : ", nenhuma vitória ainda"}. Candidaturas anteriores a 2022 ainda não estão na plataforma.`,
+      `De ${desde} a ${lista[0].ano}, ${eleicoes} candidaturas${vitorias ? `, ${vitorias} ${vitorias === 1 ? "vitória" : "vitórias"}` : ", nenhuma vitória"}. ${fonte}`,
     );
-  else paragrafos.push(`É a única candidatura del${a === "a" ? "a" : "e"} entre 2022 e 2026 que está na plataforma.`);
+  else paragrafos.push(`É a primeira candidatura del${a === "a" ? "a" : "e"} desde 2010. ${fonte}`);
 
   return paragrafos;
 }
