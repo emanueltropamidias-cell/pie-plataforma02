@@ -5,6 +5,7 @@ import { ArrowRight, MapPin } from "lucide-react";
 import { anterioresDe, candidatoPorId, contasDe, fichaDe, raioX, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
 import { historiaDe, noEstado } from "@/lib/historia-candidato";
 import { QuemE } from "@/components/redes/quem-e";
+import { candidaturasParaPartidos } from "@/components/redes/partidos-pessoa";
 import { Compartilhar } from "@/components/redes/compartilhar";
 import { municipiosDaUf } from "@/lib/estados";
 import { ondeDisputa, resultadoDe } from "@/lib/eleicao";
@@ -106,7 +107,7 @@ export default async function PaginaCandidato({ params }: Params) {
           </div>
         </section>
 
-        <QuemE nome={c.nome_urna} ano={c.ano} historia={historia} redes={redes} feminino={feminino} />
+        <QuemE nome={c.nome_urna} ano={c.ano} historia={historia} redes={redes} feminino={feminino} partidos={candidaturasParaPartidos(trajetoria, anteriores, c)} />
 
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Numero rotulo="Votos" valor={fmt(c.total_votos)} nota={c.uf === "BR" ? "no Brasil" : `em ${cidades} ${cidades === 1 ? "cidade" : "cidades"}`} />

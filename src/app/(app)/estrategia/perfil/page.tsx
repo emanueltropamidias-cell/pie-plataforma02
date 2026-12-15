@@ -7,6 +7,7 @@ import { fmt } from "@/lib/formato";
 import { Cabecalho } from "@/components/ui/pagina";
 import { BuscaRedes } from "@/components/redes/busca-redes";
 import { QuemE } from "@/components/redes/quem-e";
+import { candidaturasParaPartidos } from "@/components/redes/partidos-pessoa";
 import { Compartilhar } from "@/components/redes/compartilhar";
 import { FotoUrna } from "@/components/estrategia/seletor-candidatos";
 import { SeloResultado } from "@/components/estrategia/comum";
@@ -84,7 +85,7 @@ export default async function PerfilDosPoliticos({ searchParams }: Props) {
         </div>
       </section>
 
-      <QuemE nome={c.nome_urna} ano={c.ano} historia={historia} redes={redes} feminino={feminino} />
+      <QuemE nome={c.nome_urna} ano={c.ano} historia={historia} redes={redes} feminino={feminino} partidos={candidaturasParaPartidos(trajetoria, anteriores, c)} />
 
       <AbaPolitico key={c.id} candidato={c} />
     </div>
