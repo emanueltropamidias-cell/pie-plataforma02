@@ -11,21 +11,14 @@ import {
   Globe2,
   ChevronRight,
   TrendingUp,
-  Target,
   Award,
   Users2,
   Compass,
-  Sparkles,
-  Map as IconeMapa,
-  Scale,
-  GitCompare,
-  History,
-  Wallet,
   Percent,
   ExternalLink,
   Download,
-  Flag,
 } from "lucide-react";
+import { ABAS, type Aba } from "@/lib/abas-estrategia";
 import { MapaBrasil } from "@/components/estrategia/mapa-brasil";
 import { MapaVotos, type BaseCidade, type MedidaMapa } from "@/components/estrategia/mapa-votos";
 import { DetalheMunicipioEstrategia } from "@/components/estrategia/detalhe-municipio-estrategia";
@@ -102,19 +95,6 @@ const ESTADOS_BR = [{ uf: "BR", nome: "Brasil (Visão Nacional)" }, ...UFS];
 const ANOS = [2026, 2024, 2022];
 const MUNICIPAIS = new Set(["PREFEITO", "VEREADOR"]);
 
-type Aba = "mapa" | "eleicao" | "partido" | "comparar" | "evolucao" | "oportunidades" | "trajetoria" | "gastos" | "perguntar";
-
-const ABAS: { id: Aba; rotulo: string; icone: typeof IconeMapa }[] = [
-  { id: "mapa", rotulo: "Mapa", icone: IconeMapa },
-  { id: "eleicao", rotulo: "Eleição", icone: Scale },
-  { id: "partido", rotulo: "Partido", icone: Flag },
-  { id: "comparar", rotulo: "Comparar", icone: GitCompare },
-  { id: "evolucao", rotulo: "Evolução", icone: TrendingUp },
-  { id: "oportunidades", rotulo: "Oportunidades", icone: Target },
-  { id: "trajetoria", rotulo: "Trajetória", icone: History },
-  { id: "gastos", rotulo: "Gastos", icone: Wallet },
-  { id: "perguntar", rotulo: "Perguntar", icone: Sparkles },
-];
 
 const MEDIDAS: { id: MedidaMapa; rotulo: string }[] = [
   { id: "votos", rotulo: "Votos" },

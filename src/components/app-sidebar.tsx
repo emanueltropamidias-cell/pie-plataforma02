@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  Info,
   ChevronLeft,
   Menu,
   Settings,
@@ -21,11 +22,12 @@ import { LogoManuFlow } from "@/components/marca/logo-manuflow";
 type Item = { href: string; label: string; icone: LucideIcon };
 
 // As abas do ManuFlow público (.agents/PLANO-PUBLICO.md). Entram aqui conforme
-// ficam prontas: Sobre, Quiz e Notícias ainda não existem.
+// ficam prontas: Quiz e Notícias ainda não existem.
 const GRUPOS: { titulo: string; itens: Item[] }[] = [
   {
     titulo: "Explorar",
     itens: [
+      { href: "/sobre", label: "Sobre o ManuFlow", icone: Info },
       { href: "/estrategia", label: "Dados eleitorais", icone: BarChart3 },
       { href: "/estrategia/redes", label: "Redes sociais dos políticos", icone: Share2 },
     ],
