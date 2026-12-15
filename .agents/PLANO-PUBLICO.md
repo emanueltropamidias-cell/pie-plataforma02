@@ -100,3 +100,19 @@ como incentivo ao projeto. Sem monetização além disso por agora.
 
 Ideias de abas, ainda sem fase: Início (busca), Candidato (já existe em `/candidato/[id]`),
 Sua cidade, Quociente, Rankings, Comparar, Partidos, Quiz, Doe, Sobre os dados.
+
+## Lista de próximas áreas e melhorias (pedidos do Emanuel)
+
+- **Aba Partidos** (pedido em 15/12/2026) — todos os partidos do Brasil, cada um com página
+  própria: logo, número, nome, fundação, o que virou (fusões e trocas de nome), ideais e
+  doutrina, estatuto e programa, posição entre esquerda e direita, presidente, quantos
+  eleitos tem e onde, e a lista dos seus políticos. Já existe a base em
+  `src/lib/partidos.ts` (número, cor, logo, sucessão, nota do estudo Bolognesi, Ribeiro e
+  Codato 2023). Estatuto e programa: publicados pelo TSE (página de cada partido em
+  tse.jus.br) — ler e resumir citando o documento, nunca opinar. A ideologia segue a
+  mesma regra do Quem é: fonte citada, nada classificado pelo ManuFlow.
+- **Bandeiras, feitos e premiações no Perfil** (pedido em 15/12/2026) — deputados federais e
+  senadores pelas APIs da Câmara e do Senado (frentes parlamentares, temas dos projetos,
+  leis aprovadas, liderança e comissões); premiações só com fonte (Wikipedia/Wikidata).
+  Para os demais, sem fonte pública: avaliar o próprio político preencher, com selo
+  "informado pelo candidato".
