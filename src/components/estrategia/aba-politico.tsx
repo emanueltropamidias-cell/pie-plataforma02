@@ -235,7 +235,7 @@ function Ficha({ icone, rotulo, valor, nota }: { icone: ReactNode; rotulo: strin
         {rotulo}
       </p>
       <p className="mt-2 line-clamp-3 text-[15px] font-extrabold leading-tight text-tinta-900 [overflow-wrap:anywhere]" title={valor}>
-        {valor}
+        {valor.replace(/\//g, "/\u200b")}
       </p>
       {nota && <p className="mt-1 text-[11.5px] leading-snug text-tinta-500">{nota}</p>}
     </div>
