@@ -1,242 +1,260 @@
+import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BadgeCheck,
-  Briefcase,
-  Database,
-  Landmark,
-  Map as IconeMapa,
-  MousePointerClick,
-  Newspaper,
-  Scale,
-  Search,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
-import { Cabecalho, Cartao } from "@/components/ui/pagina";
+import { ArrowRight, BadgeCheck, Briefcase, Landmark, Lightbulb, Newspaper, ShieldCheck, Users } from "lucide-react";
+import { Cartao } from "@/components/ui/pagina";
 import { ABAS } from "@/lib/abas-estrategia";
 import { AJUDA } from "@/lib/ajuda";
 import { CAPITAIS_SEM_MALHA } from "@/lib/bairros-salvador";
 
-// Sobre o ManuFlow: o que é, para quem serve, como usar e de onde vem cada dado.
+// Sobre o ManuFlow — um passeio guiado, com print de verdade de cada lugar.
 //
-// Pedido de 15/12/2026: "para que qualquer pessoa consiga ler e entender". Está
-// também no plano do site público (.agents/PLANO-PUBLICO.md): página dizendo de
-// onde vem cada dado e que os dados do TSE são públicos.
+// Pedidos de 15/12/2026: "para que qualquer pessoa consiga ler e entender";
+// "usar print dos lugares dentro da plataforma"; "não ser chato, descontraído e
+// intuitivo". Por isso: frase curta, um passo por vez, a imagem mostrando onde
+// clicar, e a explicação técnica só nas perguntas do fim.
 //
-// A lista de abas e o texto de cada uma NÃO são escritos aqui: vêm da mesma
-// lista que desenha a barra de abas (src/lib/abas-estrategia.ts) e dos textos
-// do "?" (src/lib/ajuda.ts). Aba nova aparece aqui sozinha, com o mesmo texto.
+// Os prints ficam em public/sobre/ e são tirados da própria plataforma
+// (Nikolas Ferreira, MG, 2026). Mudou a tela, tira de novo — o roteiro está no
+// DIARIO. As abas que não têm passo próprio vêm da mesma lista da barra
+// (src/lib/abas-estrategia.ts), com a 1ª frase do "?" (src/lib/ajuda.ts).
 
 export const metadata = { title: "Sobre o ManuFlow" };
 
+type Passo = {
+  emoji: string;
+  titulo: string;
+  texto: string;
+  dica?: string;
+  img: { src: string; w: number; h: number; alt: string };
+  link?: { href: string; rotulo: string };
+};
+
+const PASSOS: Passo[] = [
+  {
+    emoji: "🔎",
+    titulo: "Escolha alguém",
+    texto: "Tudo começa por um candidato. Escolha o ano, o estado e digite o nome, o número de urna ou o partido. Vale qualquer um: deputado, prefeito, vereador, presidente…",
+    dica: "Não sabe por onde começar? Filtre por cargo e veja quem foi mais votado.",
+    img: { src: "/sobre/busca.jpg", w: 1419, h: 408, alt: "Busca de candidato, com filtros de ano, estado, cargo e partido" },
+    link: { href: "/estrategia", rotulo: "Buscar um candidato" },
+  },
+  {
+    emoji: "🗺️",
+    titulo: "O mapa conta a história",
+    texto: "Cada cidade fica pintada pela votação da pessoa. Quanto mais escura, mais voto. Em dois segundos dá para ver onde ela é forte e onde quase não aparece.",
+    dica: "O alfinete verde marca a capital: clique nele e o mapa desce até os bairros.",
+    img: { src: "/sobre/mapa.jpg", w: 873, h: 873, alt: "Mapa de Minas Gerais pintado pela votação, com o alfinete de Belo Horizonte" },
+  },
+  {
+    emoji: "🏘️",
+    titulo: "Entre na cidade",
+    texto: "Clicou numa cidade, entrou nela. Dá para ver bairro por bairro, as zonas eleitorais e até cada escola onde as pessoas votaram — com quantos votos o candidato teve em cada uma.",
+    dica: "Toque num bairro para ver o número exato. Dois dedos aproximam o mapa.",
+    img: { src: "/sobre/cidade.jpg", w: 1074, h: 1313, alt: "Mapa de Belo Horizonte com os votos de cada bairro" },
+  },
+  {
+    emoji: "📈",
+    titulo: "Onde cresceu, onde caiu",
+    texto: "A aba Evolução compara duas eleições. Verde é onde o voto cresceu, vermelho é onde caiu. Do estado até a escola.",
+    dica: "Compare a pessoa com ela mesma na eleição anterior, ou com um aliado.",
+    img: { src: "/sobre/evolucao.jpg", w: 1419, h: 1142, alt: "Aba Evolução: mapa de ganho e perda de votos e as cidades que mais cresceram" },
+    link: { href: "/estrategia?aba=evolucao", rotulo: "Abrir a Evolução" },
+  },
+  {
+    emoji: "🎯",
+    titulo: "Onde dá para crescer",
+    texto: "A aba Oportunidades aponta os lugares com muito eleitor e pouco voto. Quanto mais laranja, mais votos ainda estão em jogo ali.",
+    dica: "A meta é tirada do próprio candidato: o que ele já faz no resto do estado.",
+    img: { src: "/sobre/oportunidades.jpg", w: 1419, h: 1064, alt: "Aba Oportunidades: mapa em laranja e lista de cidades com votos em jogo" },
+    link: { href: "/estrategia?aba=oportunidades", rotulo: "Abrir as Oportunidades" },
+  },
+];
+
+const COM_PASSO = new Set(["mapa", "evolucao", "oportunidades"]);
+
 const PUBLICOS = [
-  {
-    icone: Users,
-    titulo: "Quem gosta de política",
-    texto: "Ver em quem a sua cidade votou, quem foi eleito com quantos votos e entender por que um candidato com muito voto às vezes fica de fora.",
-  },
-  {
-    icone: Briefcase,
-    titulo: "Equipes de campanha",
-    texto: "Saber onde está o voto do candidato, onde ele cresceu ou caiu e onde há mais eleitor com espaço para conquistar, até o bairro e a escola.",
-  },
-  {
-    icone: Landmark,
-    titulo: "Mandatos e assessorias",
-    texto: "Conhecer a base eleitoral do parlamentar, cidade por cidade, e comparar com aliados e adversários de outras eleições.",
-  },
-  {
-    icone: Newspaper,
-    titulo: "Imprensa e pesquisa",
-    texto: "Checar números, comparar candidatos e partidos e encontrar a história por trás de um resultado, com a fonte oficial em cada dado.",
-  },
-];
-
-const PASSOS = [
-  { icone: Search, titulo: "Busque um candidato", texto: "Em Dados eleitorais, escolha o ano e o estado e digite o nome, o número ou o partido." },
-  { icone: IconeMapa, titulo: "Veja o mapa", texto: "Cada cidade aparece pintada pela votação dele: quanto mais escura, mais voto." },
-  { icone: MousePointerClick, titulo: "Abra uma cidade", texto: "Clique numa cidade para descer até os bairros, as zonas e cada local de votação." },
-  { icone: Scale, titulo: "Explore as abas", texto: "Disputa, partido, comparação, evolução, oportunidades, trajetória e gastos." },
-];
-
-const FONTES = [
-  {
-    nome: "TSE — Tribunal Superior Eleitoral",
-    itens: ["votos de cada candidato por cidade, zona e local de votação", "candidatos, partidos e resultado", "eleitores e perfil do eleitorado", "prestação de contas (receitas e gastos)"],
-  },
-  {
-    nome: "IBGE — Instituto Brasileiro de Geografia e Estatística",
-    itens: ["desenho dos municípios de cada estado", "desenho dos bairros das capitais (Censo 2022)"],
-  },
+  { icone: Users, titulo: "Curioso por política", texto: "Descobrir em quem a sua cidade votou e entender por que alguém com muito voto ficou de fora." },
+  { icone: Briefcase, titulo: "Equipe de campanha", texto: "Saber onde está o voto, onde caiu e onde vale a pena ir buscar mais." },
+  { icone: Landmark, titulo: "Mandato e assessoria", texto: "Conhecer a base do parlamentar cidade por cidade, e de olho nos adversários." },
+  { icone: Newspaper, titulo: "Imprensa e pesquisa", texto: "Checar número rápido, com a fonte oficial atrás de cada um." },
 ];
 
 const capitaisSem = Object.values(CAPITAIS_SEM_MALHA);
 const listaCapitais = `${capitaisSem.slice(0, -1).join(", ")} e ${capitaisSem[capitaisSem.length - 1]}`;
 
 const PERGUNTAS = [
+  { p: "Esses números são oficiais mesmo?", r: "São. Tudo vem dos dados abertos do TSE e do IBGE, sem nada digitado à mão. O nosso trabalho é organizar e deixar fácil de ler." },
+  { p: "Quais eleições tem aqui?", r: "2022 e 2026 (presidente, governador, senador e deputados) e 2024 (prefeito e vereador). Brasil inteiro, com o resultado oficial e definitivo." },
+  { p: "O ManuFlow torce para alguém?", r: "Não. Qualquer candidato, de qualquer partido, aparece com as mesmas contas. Nenhuma tela favorece ou esconde ninguém." },
   {
-    p: "Os números são oficiais?",
-    r: "Sim. Todos vêm dos dados abertos do TSE e do IBGE, sem nada digitado à mão. O trabalho do ManuFlow é juntar, organizar e mostrar de um jeito fácil de ler.",
+    p: "Por que a minha capital não tem mapa por bairro?",
+    r: `Em ${listaCapitais} o IBGE não publica a divisão oficial de bairros, e sem o limite de cada um não dá para pintar. Lá os votos aparecem no ponto de cada local de votação. São Paulo, Brasília e Goiânia usam distritos ou regiões administrativas — é a divisão que existe para elas.`,
   },
-  {
-    p: "Quais eleições estão aqui?",
-    r: "2022 (presidente, governador, senador e deputados), 2024 (prefeito e vereador) e 2026 (presidente, governador, senador e deputados), no Brasil inteiro, com os resultados oficiais e definitivos.",
-  },
-  {
-    p: "O ManuFlow apoia algum candidato ou partido?",
-    r: "Não. Toda tela mostra os mesmos dados para qualquer candidato, de qualquer partido. Nenhuma conta favorece ou esconde ninguém.",
-  },
-  {
-    p: "Por que algumas capitais não têm mapa por bairro?",
-    r: `Porque o IBGE não publica a divisão oficial de bairros de ${listaCapitais}. Sem o limite de cada bairro não há como pintar o mapa; nelas os votos aparecem no ponto de cada local de votação. São Paulo, Brasília e Goiânia usam distritos ou regiões administrativas, que é a divisão que o IBGE publica para elas.`,
-  },
-  {
-    p: "Preciso pagar?",
-    r: "Hoje, consultar os dados é gratuito para quem tem conta.",
-  },
-  {
-    p: "O que vocês fazem com os meus dados?",
-    r: "Guardamos só o necessário para a sua conta funcionar. Os detalhes, e como pedir a exclusão, estão na política de privacidade.",
-  },
+  { p: "Tem que pagar?", r: "Hoje, consultar é de graça para quem tem conta." },
+  { p: "E os meus dados?", r: "A gente guarda só o necessário para a sua conta funcionar, e você pode pedir para apagar quando quiser." },
 ];
 
 export default function SobrePage() {
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-3 py-4 sm:px-8 sm:py-8">
-      <Cabecalho
-        sobretitulo="ManuFlow"
-        titulo="Os dados das eleições, organizados para qualquer pessoa entender"
-        descricao="O ManuFlow reúne os resultados oficiais das eleições brasileiras de 2022, 2024 e 2026 e mostra onde cada candidato teve voto: no estado, na cidade, no bairro e em cada local de votação."
-        acoes={
-          <Link href="/estrategia" className="inline-flex items-center gap-2 rounded-xl bg-tema px-4 py-2.5 text-[13px] font-bold text-white transition hover:opacity-90">
-            Começar a explorar <ArrowRight size={15} />
+    <div className="mx-auto max-w-6xl space-y-14 px-3 py-6 sm:px-8 sm:py-10">
+      {/* ── Abertura ─────────────────────────────────────────────────── */}
+      <header className="max-w-3xl">
+        <span className="inline-flex items-center gap-2 rounded-full bg-tema/10 px-3 py-1 text-[12px] font-bold text-tema">👋 Bem-vindo ao ManuFlow</span>
+        <h1 className="mt-4 text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] text-tinta-900 sm:text-[42px]">
+          Eleição em mapa,
+          <br />
+          não em planilha.
+        </h1>
+        <p className="mt-4 text-[15px] leading-relaxed text-tinta-600 sm:text-[16.5px]">
+          Todo voto de 2022, 2024 e 2026, do estado até a escola onde a pessoa votou. Você escolhe um candidato e o ManuFlow mostra onde
+          ele é forte, onde perdeu voto e onde ainda dá para crescer.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link href="/estrategia" className="inline-flex items-center gap-2 rounded-xl bg-tema px-5 py-3 text-[14px] font-bold text-white transition hover:opacity-90">
+            Bora explorar <ArrowRight size={16} />
           </Link>
-        }
-      />
-
-      {/* ── Para que serve ───────────────────────────────────────────── */}
-      <section>
-        <Secao titulo="Para que serve" nota="Um mesmo dado, lido de jeitos diferentes por quem precisa dele." />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {PUBLICOS.map(({ icone: Icone, titulo, texto }) => (
-            <Cartao key={titulo} className="p-5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-tema/10 text-tema">
-                <Icone size={18} />
-              </span>
-              <h3 className="mt-3 text-[14px] font-bold text-tinta-900">{titulo}</h3>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-tinta-600">{texto}</p>
-            </Cartao>
-          ))}
+          <a href="#passeio" className="rounded-xl px-4 py-3 text-[14px] font-semibold text-tinta-600 hover:bg-tinta-100">
+            Me mostra como funciona ↓
+          </a>
         </div>
-      </section>
+      </header>
 
-      {/* ── Como usar ────────────────────────────────────────────────── */}
-      <section>
-        <Secao titulo="Como usar, em quatro passos" />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {PASSOS.map(({ icone: Icone, titulo, texto }, i) => (
-            <Cartao key={titulo} className="relative p-5">
-              <span className="absolute right-4 top-4 text-[28px] font-extrabold leading-none text-tinta-100">{i + 1}</span>
-              <Icone size={20} className="text-tema" />
-              <h3 className="mt-3 text-[14px] font-bold text-tinta-900">{titulo}</h3>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-tinta-600">{texto}</p>
-            </Cartao>
-          ))}
-        </div>
-      </section>
-
-      {/* ── As abas ──────────────────────────────────────────────────── */}
-      <section>
-        <Secao titulo="O que cada aba mostra" nota="Em Dados eleitorais, depois de escolher um candidato. Toque numa aba para abrir." />
-        <div className="grid gap-3 md:grid-cols-2">
-          {ABAS.map(({ id, rotulo, icone: Icone, ajuda }) => {
-            const t = AJUDA[ajuda];
-            return (
-              <Link key={id} href={`/estrategia?aba=${id}`} className="group">
-                <Cartao className="flex h-full gap-4 p-5 transition group-hover:border-tema/40">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tinta-50 text-tinta-700 ring-1 ring-tinta-200 group-hover:text-tema">
-                    <Icone size={19} />
+      {/* ── O passeio ────────────────────────────────────────────────── */}
+      <section id="passeio" className="scroll-mt-6">
+        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">O passeio</p>
+        <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-tinta-900 sm:text-[28px]">Cinco telas e você já sabe usar</h2>
+        <div className="mt-8 space-y-14">
+          {PASSOS.map((s, i) => (
+            <article key={s.titulo} className="grid items-center gap-6 lg:grid-cols-12 lg:gap-10">
+              <div className={`lg:col-span-5 ${i % 2 ? "lg:order-2" : ""}`}>
+                <span className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-tinta-900 text-[14px] font-extrabold text-white">{i + 1}</span>
+                  <span className="text-[26px]" aria-hidden>
+                    {s.emoji}
                   </span>
-                  <span className="min-w-0">
-                    <span className="flex items-center gap-1.5 text-[14px] font-bold text-tinta-900">
-                      {rotulo}
-                      <ArrowRight size={14} className="text-tinta-300 transition group-hover:translate-x-0.5 group-hover:text-tema" />
+                </span>
+                <h3 className="mt-3 text-[22px] font-extrabold tracking-[-0.02em] text-tinta-900">{s.titulo}</h3>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-tinta-600">{s.texto}</p>
+                {s.dica && (
+                  <p className="mt-4 flex gap-2 rounded-xl bg-[#f3f9df] px-3.5 py-2.5 text-[13px] leading-snug text-tinta-700 ring-1 ring-[#dcebb0]">
+                    <Lightbulb size={16} className="mt-px shrink-0 text-[#6f8f12]" />
+                    <span>
+                      <b>Dica:</b> {s.dica}
                     </span>
-                    {t.paragrafos.slice(0, 2).map((p) => (
-                      <span key={p} className="mt-1.5 block text-[12.5px] leading-relaxed text-tinta-600">
-                        {p}
-                      </span>
-                    ))}
-                  </span>
-                </Cartao>
-              </Link>
-            );
-          })}
+                  </p>
+                )}
+                {s.link && (
+                  <Link href={s.link.href} className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-tema hover:underline">
+                    {s.link.rotulo} <ArrowRight size={15} />
+                  </Link>
+                )}
+              </div>
+              <div className={`lg:col-span-7 ${i % 2 ? "lg:order-1" : ""}`}>
+                <div className="overflow-hidden rounded-2xl bg-white p-2 shadow-[0_12px_40px_-12px_rgba(22,32,46,0.25)] ring-1 ring-tinta-200">
+                  <Image
+                    src={s.img.src}
+                    width={s.img.w}
+                    height={s.img.h}
+                    alt={s.img.alt}
+                    sizes="(min-width: 1024px) 640px, 100vw"
+                    className={`h-auto w-full rounded-xl ${s.img.h > s.img.w ? "mx-auto max-h-[560px] w-auto" : ""}`}
+                  />
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
-        <p className="mt-3 text-[12px] text-tinta-500">
-          Em toda a tela, o ícone <b className="text-tinta-700">?</b> ao lado de um título explica aquele número em detalhe.
+      </section>
+
+      {/* ── E tem mais ───────────────────────────────────────────────── */}
+      <section>
+        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">E tem mais</p>
+        <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-tinta-900">As outras abas</h2>
+        <p className="mt-1 text-[14px] text-tinta-600">Ficam todas nesta barra, logo acima do mapa:</p>
+        <div className="mt-4 overflow-x-auto rounded-2xl bg-white p-2 ring-1 ring-tinta-200">
+          <Image src="/sobre/abas.jpg" width={1899} height={74} alt="Barra de abas da tela de Dados eleitorais" className="h-auto min-w-[720px] w-full" />
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {ABAS.filter((a) => !COM_PASSO.has(a.id)).map(({ id, rotulo, icone: Icone, ajuda }) => (
+            <Link key={id} href={`/estrategia?aba=${id}`} className="group">
+              <Cartao className="flex h-full gap-3 p-4 transition group-hover:-translate-y-0.5 group-hover:border-tema/40">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-tinta-50 text-tinta-700 ring-1 ring-tinta-200 group-hover:text-tema">
+                  <Icone size={17} />
+                </span>
+                <span className="min-w-0">
+                  <span className="text-[14px] font-bold text-tinta-900">{rotulo}</span>
+                  <span className="mt-0.5 block text-[12.5px] leading-snug text-tinta-600">{AJUDA[ajuda].paragrafos[0]}</span>
+                </span>
+              </Cartao>
+            </Link>
+          ))}
+        </div>
+        <p className="mt-4 text-[13px] text-tinta-500">
+          Ficou na dúvida em algum número? Procure o <b className="text-tinta-700">?</b> do lado do título — ele explica tudo.
         </p>
       </section>
 
-      {/* ── Fontes ───────────────────────────────────────────────────── */}
-      <section className="grid gap-3 lg:grid-cols-3">
-        <Cartao className="p-5 lg:col-span-2">
-          <h2 className="flex items-center gap-2 text-[15px] font-bold text-tinta-900">
-            <Database size={17} className="text-tema" /> De onde vêm os dados
-          </h2>
-          <p className="mt-1.5 text-[12.5px] leading-relaxed text-tinta-600">
-            Todos os dados são públicos e oficiais. O ManuFlow não cria nem altera nenhum número: baixa os arquivos abertos, confere e organiza.
+      {/* ── Pra quem é ───────────────────────────────────────────────── */}
+      <section>
+        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">Pra quem é</p>
+        <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-tinta-900">Feito para quem gosta de política — de qualquer nível</h2>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {PUBLICOS.map(({ icone: Icone, titulo, texto }) => (
+            <Cartao key={titulo} className="p-5">
+              <Icone size={20} className="text-tema" />
+              <h3 className="mt-3 text-[14.5px] font-bold text-tinta-900">{titulo}</h3>
+              <p className="mt-1 text-[13px] leading-relaxed text-tinta-600">{texto}</p>
+            </Cartao>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Confiança ────────────────────────────────────────────────── */}
+      <section className="grid gap-3 rounded-3xl bg-tinta-900 p-6 text-white sm:p-8 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <h2 className="text-[22px] font-extrabold tracking-[-0.02em]">Dado oficial, sem torcida</h2>
+          <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-white/75">
+            Tudo vem dos dados públicos do <b className="text-white">TSE</b> (votos, candidatos, eleitorado e gastos de campanha) e do{" "}
+            <b className="text-white">IBGE</b> (o desenho das cidades e dos bairros). A gente não cria nem mexe em nenhum número — só organiza.
           </p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {FONTES.map((f) => (
-              <div key={f.nome}>
-                <p className="text-[12.5px] font-bold text-tinta-800">{f.nome}</p>
-                <ul className="mt-1.5 space-y-1">
-                  {f.itens.map((i) => (
-                    <li key={i} className="flex gap-2 text-[12.5px] leading-snug text-tinta-600">
-                      <BadgeCheck size={14} className="mt-0.5 shrink-0 text-tema" /> {i}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </Cartao>
-        <Cartao className="p-5">
-          <h2 className="flex items-center gap-2 text-[15px] font-bold text-tinta-900">
-            <ShieldCheck size={17} className="text-tema" /> Neutro e transparente
-          </h2>
-          <ul className="mt-3 space-y-2.5 text-[12.5px] leading-relaxed text-tinta-600">
-            <li>Nenhuma tela toma lado: qualquer candidato, de qualquer partido, aparece com as mesmas contas.</li>
-            <li>Cada número diz de onde veio e como foi calculado.</li>
-            <li>
-              Seus dados pessoais seguem a LGPD.{" "}
-              <Link href="/privacidade" className="font-semibold text-tema hover:underline">
-                Política de privacidade
+        </div>
+        <ul className="space-y-2 text-[13.5px] text-white/85">
+          <li className="flex gap-2">
+            <BadgeCheck size={17} className="shrink-0 text-[#c8f169]" /> Mesmas contas para todo mundo
+          </li>
+          <li className="flex gap-2">
+            <BadgeCheck size={17} className="shrink-0 text-[#c8f169]" /> Fonte oficial em cada número
+          </li>
+          <li className="flex gap-2">
+            <ShieldCheck size={17} className="shrink-0 text-[#c8f169]" />
+            <span>
+              Seus dados protegidos pela LGPD ·{" "}
+              <Link href="/privacidade" className="font-semibold text-white underline underline-offset-2">
+                privacidade
               </Link>
-            </li>
-          </ul>
-        </Cartao>
+            </span>
+          </li>
+        </ul>
       </section>
 
       {/* ── Perguntas ────────────────────────────────────────────────── */}
       <section>
-        <Secao titulo="Perguntas frequentes" />
-        <Cartao className="divide-y divide-tinta-100">
+        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">Perguntas rápidas</p>
+        <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-tinta-900">O que todo mundo pergunta</h2>
+        <Cartao className="mt-5 divide-y divide-tinta-100">
           {PERGUNTAS.map(({ p, r }) => (
             <details key={p} className="group px-5 py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[13.5px] font-bold text-tinta-900">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[14px] font-bold text-tinta-900">
                 {p}
-                <span className="text-[18px] font-normal text-tinta-400 transition group-open:rotate-45">+</span>
+                <span className="text-[20px] font-normal leading-none text-tinta-400 transition group-open:rotate-45">+</span>
               </summary>
-              <p className="mt-2 max-w-3xl text-[13px] leading-relaxed text-tinta-600">
+              <p className="mt-2 max-w-3xl text-[13.5px] leading-relaxed text-tinta-600">
                 {r}
-                {p.startsWith("O que vocês fazem") && (
+                {p === "E os meus dados?" && (
                   <>
                     {" "}
                     <Link href="/privacidade" className="font-semibold text-tema hover:underline">
-                      Ler a política de privacidade
+                      Ver a política de privacidade
                     </Link>
                   </>
                 )}
@@ -245,15 +263,13 @@ export default function SobrePage() {
           ))}
         </Cartao>
       </section>
-    </div>
-  );
-}
 
-function Secao({ titulo, nota }: { titulo: string; nota?: string }) {
-  return (
-    <div className="mb-3">
-      <h2 className="text-[17px] font-extrabold tracking-[-0.01em] text-tinta-900">{titulo}</h2>
-      {nota && <p className="mt-0.5 text-[12.5px] text-tinta-500">{nota}</p>}
+      <div className="flex flex-col items-center gap-3 pb-4 text-center">
+        <p className="text-[18px] font-extrabold text-tinta-900">Pronto, agora é com você 🙂</p>
+        <Link href="/estrategia" className="inline-flex items-center gap-2 rounded-xl bg-tema px-5 py-3 text-[14px] font-bold text-white transition hover:opacity-90">
+          Começar a explorar <ArrowRight size={16} />
+        </Link>
+      </div>
     </div>
   );
 }
