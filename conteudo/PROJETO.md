@@ -8,6 +8,7 @@
 - **O que a plataforma mostra hoje (prints em `referencias/`):** mapa do Brasil com Câmara (513) e Senado (81) e os maiores colégios eleitorais; calor da votação por município, redutos e "votos sem liderança cadastrada"; comparação de candidatos por ano, estado e cargo.
 - **Origem:** nasceu como plataforma da pré-campanha de Talita Oliveira (BA); está preparada para instalar para outros candidatos.
 - **Marca-mãe:** "Manuflow, uma empresa Opifex" (`vertus.md`, Seção 7).
+- **Origem do nome (Emanuel, 15/12/2026):** surgiu de uma brincadeira: as pessoas deram o nome brincando, e ele gostou. Não inventar outra origem. Leitura que pode ser usada por cima, sem dizer que é a origem: "Manu" = mão em latim (corpo a corpo, de mão em mão); "Flow" = o fluxo dos votos pelo território. Frase candidata: "Voto tem endereço."
 - **Objetivo dos vídeos (decidido em 15/12/2026):** volume de visualizações no orgânico para atrair gente a conhecer e usar o ManuFlow. Fórmula: vídeo 100% IA sobre um assunto de política → no fim, chamada para conhecer o ManuFlow.
 
 ## 2. Para quem
