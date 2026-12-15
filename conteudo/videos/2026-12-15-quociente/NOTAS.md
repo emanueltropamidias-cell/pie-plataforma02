@@ -26,3 +26,8 @@ Simule a chapa com dados reais do TSE no ManuFlow — link na bio.
 ## Checagem
 
 - Quociente eleitoral = votos válidos ÷ vagas; brancos e nulos ficam fora (Código Eleitoral, art. 106). Cada partido leva tantas vagas quantas vezes atingir o quociente (art. 107). Sem números no vídeo, nada a conferir no TSE.
+
+## Versão feita (15/12/2026): série diária, modelo "explicador"
+
+- Sem imagem de IA: animação tipográfica da fábrica `videos-ia\explicador` (roteiro em `videos-ia\virais\01-quociente\cenas.json`). Voz Thalita +8%, 52 s, música "Inspired".
+- Roteiro: gancho → "não é fraude" → voto conta para o partido → conta 100.000 ÷ 10 = 10.000 (marcado "exemplo com números redondos") → cadeiras 5/3/2 → versus 7.000 fora × 3.000 eleito (marcado "exemplo simplificado") → branco e nulo fora da conta → CTA curte/segue/comenta + "no ManuFlow você vê quem entrou por quociente na sua cidade".
