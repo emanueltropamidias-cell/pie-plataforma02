@@ -12,6 +12,7 @@ cada ação concluída.
 
 ## Feito (mais recente no topo)
 
+- 15/12/2026 · Claude · site institucional na raiz (manuflow.site): objetivo (informar, não vender), quem somos (o que é, origem, nome), funcionalidades (de `areas-manuflow.ts`), apoio (doação + planilha R$ 67, valor em `CONTRIBUICAO`), LGPD, perguntas, contato; botões Entrar e Criar conta (`/login?criar=1` abre o cadastro). Quem está logado vê o site com "Abrir a plataforma" (antes a raiz mandava direto ao login/estratégia). FALTA: e-mail de contato (`NEXT_PUBLIC_CONTATO_EMAIL`; até lá o canal é o direct do Instagram), CNPJ (puxar da brasilapi), meio de pagamento (o "Quero apoiar" só leva ao contato), botão azul antigo no cadastro
 - 10/12/2026 · Claude · scripts acham a raiz do projeto no Windows (`fileURLToPath`; com espaço no caminho liam o `.env` errado) · `971b2e2`
 - 05/11/2026 · Claude · regra `05-manuflow.md` com o contexto do produto, importada no `CLAUDE.md`; conferida contra o código (provedor de WhatsApp corrigido, `/config` e bucket `urna` incluídos)
 - 27/10/2026 · Claude · endereço da plataforma vira manuflow-app.vercel.app (domínio do projeto na Vercel; `manuflow.vercel.app` é de outra conta) e os recados de acesso apontam para ele
