@@ -780,6 +780,135 @@ export async function fichaDe(id: number) {
   return { genero, nascimento, instrucao, ocupacao, chapa };
 }
 
+// ── PERFIL DO POLÍTICO ──────────────────────────────────────────────────────
+//
+// Quem é o candidato (gênero, idade, instrução, ocupação) contra três réguas:
+// todos que disputaram o mesmo cargo na mesma unidade, os que se elegeram e o
+// eleitorado dali. A escolaridade usa os mesmos cinco níveis do perfil do
+// eleitorado (nivelEscolaridade em gerar-eleicao-extras.mjs), para as barras
+// de candidatos e de eleitores serem comparáveis.
+
+function nivelInstrucao(ds: string) {
+  const s = (ds || "").toUpperCase();
+  if (s.startsWith("ANALFABETO")) return 0;
+  if (s.startsWith("LÊ E ESCREVE") || s.startsWith("LE E ESCREVE")) return 1;
+  if (s.includes("FUNDAMENTAL")) return 2;
+  if (s.includes("MÉDIO") || s.includes("MEDIO")) return 3;
+  if (s.includes("SUPERIOR")) return 4;
+  return -1;
+}
+
+/** Idade no ano da eleição (a mesma conta da página pública). */
+function idadeNaEleicao(nascimento: string, ano: number) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(nascimento || "");
+  return m ? ano - Number(m[3]) : null;
+}
+
+const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+
+function faixaDaIdade(a: number) {
+  return a < 25 ? 0 : a < 35 ? 1 : a < 45 ? 2 : a < 60 ? 3 : a < 70 ? 4 : 5;
+}
+
+type GrupoPerfil = { n: number; mulheres: number; idades: number[]; idadeMediana: number | null; instrucao: number[]; ocupacoes: [string, number][] };
+
+function agregar(pessoas: { genero: string; idade: number | null; nivel: number; ocupacao: string }[]): GrupoPerfil {
+  const idades = FAIXAS_IDADE.map(() => 0);
+  const instrucao = NIVEIS_ESCOLARIDADE.map(() => 0);
+  const ocup = new Map<string, number>();
+  const anos: number[] = [];
+  let mulheres = 0;
+  for (const p of pessoas) {
+    if (p.genero === "FEMININO") mulheres++;
+    if (p.idade !== null) {
+      anos.push(p.idade);
+      idades[faixaDaIdade(p.idade)]++;
+    }
+    if (p.nivel >= 0) instrucao[p.nivel]++;
+    if (p.ocupacao && p.ocupacao !== "OUTROS") ocup.set(p.ocupacao, (ocup.get(p.ocupacao) ?? 0) + 1);
+  }
+  anos.sort((a, b) => a - b);
+  return {
+    n: pessoas.length,
+    mulheres,
+    idades,
+    idadeMediana: anos.length ? anos[Math.floor(anos.length / 2)] : null,
+    instrucao,
+    ocupacoes: [...ocup.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6),
+  };
+}
+
+export async function perfilPoliticoDe(id: number) {
+  const achado = await linhaPorId(id);
+  if (!achado) return null;
+  const { ano, uf, l, indice } = achado;
+  const fichas = await lerDoAno<FichaArquivo>(ano, `ficha/${uf}.json`);
+  const minha = fichas?.[l[0]];
+  if (!fichas || !minha) return null;
+
+  const cargo = l[2];
+  const sgUe = l[11] ?? uf;
+  const daDisputa = indice.filter((x) => x[2] === cargo && (x[11] ?? uf) === sgUe && x[1] === 1);
+  const pessoas = daDisputa
+    .map((x) => {
+      const f = fichas[x[0]];
+      if (!f) return null;
+      return {
+        chave: x[0],
+        nome: x[4],
+        partido: x[6],
+        votos: x[9],
+        eleito: ELEITO.test(x[7]),
+        genero: f[0],
+        idade: idadeNaEleicao(f[1], ano),
+        nivel: nivelInstrucao(f[2]),
+        instrucao: f[2],
+        ocupacao: f[3],
+      };
+    })
+    .filter((p): p is NonNullable<typeof p> => p !== null);
+
+  const eu = pessoas.find((p) => p.chave === l[0]);
+  const comIdade = pessoas.filter((p) => p.idade !== null);
+  const maisNovos = eu?.idade != null ? comIdade.filter((p) => (p.idade as number) > eu.idade!).length : 0;
+
+  // O eleitorado da mesma unidade: a cidade (cargo municipal) ou o estado.
+  let eleitorado: { mulheres: number; idades: number[]; instrucao: number[]; total: number } | null = null;
+  if (uf !== "BR") {
+    const perfil = await lerDoAno<PerfilArquivo>(ano, `perfil/${uf}.json`);
+    if (perfil) {
+      const municipal = sgUe !== uf;
+      const cidades = municipal ? Object.entries(perfil).filter(([n]) => semAcento(n) === semAcento(l[8])).map(([, p]) => p) : Object.values(perfil);
+      if (cidades.length) {
+        eleitorado = { mulheres: 0, idades: FAIXAS_IDADE.map(() => 0), instrucao: NIVEIS_ESCOLARIDADE.map(() => 0), total: 0 };
+        for (const p of cidades) {
+          eleitorado.total += p.t;
+          eleitorado.mulheres += p.g.FEMININO ?? 0;
+          p.i.forEach((n, j) => (eleitorado!.idades[j] += n));
+          p.e.forEach((n, j) => (eleitorado!.instrucao[j] += n));
+        }
+      }
+    }
+  }
+
+  return {
+    eu: { genero: minha[0], idade: idadeNaEleicao(minha[1], ano), instrucao: minha[2], ocupacao: minha[3], chapa: minha[4], nivel: nivelInstrucao(minha[2]) },
+    unidade: l[8],
+    // Fatia dos candidatos com ficha que são mais velhos que ele: "mais novo que X%".
+    mais_novo_que: comIdade.length > 1 ? maisNovos / (comIdade.length - 1) : null,
+    todos: agregar(pessoas),
+    eleitos: agregar(pessoas.filter((p) => p.eleito)),
+    eleitorado,
+    // Disputa pequena (governador, senador, prefeito): a lista inteira cabe na tela.
+    lista:
+      pessoas.length <= 20
+        ? pessoas
+            .sort((a, b) => b.votos - a.votos)
+            .map((p) => ({ nome: p.nome, partido: p.partido, votos: p.votos, eleito: p.eleito, genero: p.genero, idade: p.idade, instrucao: p.instrucao, ocupacao: p.ocupacao, eu: p.chave === l[0] }))
+        : null,
+  };
+}
+
 /** O candidato pelo id, sem os votos (página pública, metadados). */
 export async function candidatoPorId(id: number) {
   const achado = await linhaPorId(id);

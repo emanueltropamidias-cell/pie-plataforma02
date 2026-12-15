@@ -17,6 +17,7 @@ import {
   partidoNoEstado,
   perfilDoEleitorado,
   perfilDoEstado,
+  perfilPoliticoDe,
   quocienteDe,
   trajetoriaDe, resumoDisputa, locaisNaCidade } from "@/lib/eleicao-arquivos";
 
@@ -61,7 +62,7 @@ export async function GET(request: Request) {
   // Abas do painel: cada uma pede só o que vai desenhar.
   const extra = sp.get("extra");
   if (Number.isFinite(id) && extra) {
-    const leitor = { quociente: quocienteDe, contas: contasDe, trajetoria: trajetoriaDe, ficha: fichaDe }[extra];
+    const leitor = { quociente: quocienteDe, contas: contasDe, trajetoria: trajetoriaDe, ficha: fichaDe, perfil: perfilPoliticoDe }[extra];
     if (!leitor) return NextResponse.json({ erro: "extra desconhecido" }, { status: 400 });
     return NextResponse.json({ dados: await leitor(id) });
   }

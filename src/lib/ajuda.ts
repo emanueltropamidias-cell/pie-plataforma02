@@ -66,6 +66,15 @@ export const AJUDA = {
       "Para vereador e prefeito, mostra o retrato da cidade comparado com a média do estado. O perfil por local de votação ainda não foi importado.",
     ],
   },
+  "aba-politico": {
+    titulo: "Perfil do político",
+    paragrafos: [
+      "Mostra quem é o candidato pela ficha de candidatura do TSE (gênero, idade, instrução e ocupação) e compara com quem disputou o mesmo cargo no mesmo lugar.",
+      "As barras vêm em três tons: cinza é o eleitorado, azul são todos os candidatos e marinho são os eleitos. A faixa do candidato fica marcada em verde.",
+      "Serve para ver se o candidato se parece com quem vota e com quem costuma ganhar. Em disputa pequena (governador, senador, prefeito), a aba lista todos os candidatos lado a lado.",
+      "A idade é contada no ano da eleição. A escolaridade usa os mesmos cinco níveis do perfil do eleitorado, para as barras serem comparáveis.",
+    ],
+  },
   "aba-oportunidades": {
     titulo: "Oportunidades",
     paragrafos: [
