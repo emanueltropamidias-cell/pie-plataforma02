@@ -48,7 +48,7 @@
 - Vídeos feitos: `conteudo/videos/<AAAA-MM-DD>-<tema>/` (`material.json` + `NOTAS.md`; o MP4 fica fora do git)
 
 ## 9. Aprendizados (ajustes que viraram regra)
-- 2026-12-15 · **Perfil do Instagram definido (@manuflow.oficial):** nome "ManuFlow | Política em dados"; bio "Política, com clareza. / Sem lado. Sem ruído." (clean, sem emoji). A bio dá o tom e não lista o que a plataforma faz: o perfil vai tratar de notícias, políticos e dados, e os vídeos institucionais é que explicam. "Voto tem endereço" fica como frase de vídeo sobre a parte de dados.
+- 2026-12-15 · **Perfil do Instagram definido (@manuflow.oficial):** nome "ManuFlow | Política em dados"; bio "Política se estuda. Se aprende. Se faz. / Inteligência política, sem lado." + link com título "Conheça a ManuFlow" (clean, sem emoji; no ar em 15/12). A bio dá o tom e não lista o que a plataforma faz: o perfil vai tratar de notícias, políticos e dados, e os vídeos institucionais é que explicam. "Voto tem endereço" fica como frase de vídeo sobre a parte de dados.
 - 2026-12-15 · **Foto de perfil definida:** fundo papel claro com textura, Brasil inteiro em traço petróleo, pino petróleo no centro com a ponta em Brasília (neutro). Arquivo: `Desktop\Videos IA\foto-perfil-instagram-FINAL.png`; fonte em `C:\Users\Emanuel Silva\videos-ia\perfil\v2\papel-mapa.html` (versão 8).
 - 2026-12-15 · **Vídeo de 60 s com motion aprovado ("ficou perfeito") e escolhido como o primeiro post.** Vira o modelo dos próximos: `C:\Users\Emanuel Silva\videos-ia\manuflow-60s` (video.html + render-par.mjs). Próximo: mesmo formato falando das outras atividades da plataforma.
 - 2026-12-15 · Emanuel definiu objetivo, canal e a fórmula assunto político → CTA ManuFlow. Ainda aberto: se o perfil toma lado.
