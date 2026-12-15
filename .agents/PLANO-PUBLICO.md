@@ -103,6 +103,13 @@ Sua cidade, Quociente, Rankings, Comparar, Partidos, Quiz, Doe, Sobre os dados.
 
 ## Lista de próximas áreas e melhorias (pedidos do Emanuel)
 
+- **Aba Notícias** (pedido em 15/12/2026; etapa 1 no ar em 15/12: `/noticias` com 16 feeds RSS
+  testados, título + resumo + link, nunca texto inteiro; filtro por tema, estado, veículo e busca;
+  coluna de checagens (Lupa, Estadão Verifica); cache de 10 min, sem cron). Próximas etapas, na
+  ordem combinada: (2) notícia ligada ao político e ao partido — reconhecer nomes da base e mostrar
+  no Perfil e na página do partido; (3) mesmo assunto agrupado entre veículos + agenda do Congresso
+  (APIs da Câmara e do Senado); (4) seguir político e resumo por IA (custo por uso; Emanuel pediu
+  para deixar a IA por último). Mais portais regionais por estado conforme acharmos feed que funcione.
 - **Aba Partidos** (pedido em 15/12/2026; etapa 1 no ar em 15/12: vitrine `/partidos` com a régua,
   tamanho, extintos; página `/partidos/[sigla]` com evolução 2010–2026, mapa, origem, quem
   chegou e saiu, eleitos de 2026. Etapa 2 em 15/12: busca + grade de logos na vitrine, régua

@@ -21,7 +21,7 @@ import { LogoManuFlow } from "@/components/marca/logo-manuflow";
 type Item = { href: string; label: string; icone: LucideIcon };
 
 // As abas do ManuFlow público (.agents/PLANO-PUBLICO.md). Entram aqui conforme
-// ficam prontas: Quiz e Notícias ainda não existem.
+// ficam prontas: o Quiz ainda não existe.
 const GRUPOS: { titulo: string; itens: Item[] }[] = [
   {
     titulo: "Explorar",

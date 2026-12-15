@@ -47,15 +47,16 @@ export const AREAS: Area[] = [
     resumo: "Qualquer candidato do Brasil com as redes que declarou ao TSE, link direto e um resumo de quem é. Seguidores chegam em breve.",
   },
   {
+    rotulo: "Notícias",
+    icone: Newspaper,
+    href: "/noticias",
+    estado: "pronta",
+    resumo: "As manchetes de política de 16 veículos, a cada 10 minutos, com filtro por tema, estado e veículo, e as checagens de fatos do dia.",
+  },
+  {
     rotulo: "Quiz político",
     icone: ListChecks,
     estado: "em-breve",
     resumo: "Responda sobre votações que aconteceram de verdade e descubra com quais políticos você mais concorda.",
-  },
-  {
-    rotulo: "Notícias",
-    icone: Newspaper,
-    estado: "em-breve",
-    resumo: "As últimas notícias de política e as da sua cidade, num lugar só.",
   },
 ];
