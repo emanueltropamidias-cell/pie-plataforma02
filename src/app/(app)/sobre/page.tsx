@@ -1,12 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Briefcase, Download, GraduationCap, HandHeart, Landmark, Lightbulb, Newspaper, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Lightbulb } from "lucide-react";
 import { Cartao } from "@/components/ui/pagina";
 import { ABAS } from "@/lib/abas-estrategia";
 import { AREAS, type Area } from "@/lib/areas-manuflow";
 import { AJUDA } from "@/lib/ajuda";
 import { CAPITAIS_SEM_MALHA } from "@/lib/bairros-salvador";
-import { APOIO, INSTAGRAM, NOME, OBJETIVO, ORIGEM, O_QUE_E, PERGUNTAS as PERGUNTAS_GERAIS } from "@/lib/sobre-manuflow";
+import { PERGUNTAS as PERGUNTAS_GERAIS } from "@/lib/sobre-manuflow";
 
 // Sobre o ManuFlow — um passeio guiado, com print de verdade de cada lugar.
 //
@@ -22,10 +22,10 @@ import { APOIO, INSTAGRAM, NOME, OBJETIVO, ORIGEM, O_QUE_E, PERGUNTAS as PERGUNT
 // áreas (Dados, Redes, Quiz…) vêm da mesma lista do menu lateral
 // (src/lib/areas-manuflow.ts): área nova aparece aqui com o estado dela.
 //
-// Atualizado em 15/12/2026, depois do site institucional (manuflow.site): o
-// objetivo, a história, o nome e o apoio vêm de src/lib/sobre-manuflow.ts, o
-// mesmo texto do site. Redes saiu do menu (fica no Perfil); entraram Partidos
-// e Notícias. O print das Notícias é só dos filtros: as fotos são dos
+// Desde 15/12/2026 a página é só sobre as funcionalidades: quem somos, apoio,
+// público e privacidade ficam no site institucional (manuflow.site), sem
+// repetir aqui. Redes saiu do menu (fica no Perfil); entraram Partidos e
+// Notícias. O print das Notícias é só dos filtros: as fotos são dos
 // veículos e não são copiadas para cá.
 
 export const metadata = { title: "Sobre o ManuFlow" };
@@ -116,25 +116,18 @@ const SELO: Record<Area["estado"], { rotulo: string; classe: string }> = {
   'em-breve': { rotulo: "Em breve", classe: "bg-tinta-100 text-tinta-600" },
 };
 
-const PUBLICOS = [
-  { icone: Users, titulo: "Curioso por política", texto: "Descobrir em quem a sua cidade votou e entender por que alguém com muito voto ficou de fora." },
-  { icone: Briefcase, titulo: "Equipe de campanha", texto: "Saber onde está o voto, onde caiu e onde vale a pena ir buscar mais." },
-  { icone: Landmark, titulo: "Mandato e assessoria", texto: "Conhecer a base do parlamentar cidade por cidade, e de olho nos adversários." },
-  { icone: Newspaper, titulo: "Imprensa e pesquisa", texto: "Checar número rápido, com a fonte oficial atrás de cada um." },
-  { icone: GraduationCap, titulo: "Estudante e professor", texto: "Aprender como o voto funciona com eleição de verdade: quociente, partidos, quem entrou e por quê." },
-];
-
 const capitaisSem = Object.values(CAPITAIS_SEM_MALHA);
 const listaCapitais = `${capitaisSem.slice(0, -1).join(", ")} e ${capitaisSem[capitaisSem.length - 1]}`;
 
-// As gerais são as mesmas do site; aqui somam-se as de quem já está dentro.
+// Só perguntas de uso. Quem somos, apoio e privacidade ficam no site (manuflow.site),
+// pedido do Emanuel em 15/12/2026: "não precisa repetir o que tem no site".
 const PERGUNTAS = [
-  ...PERGUNTAS_GERAIS,
+  ...PERGUNTAS_GERAIS.filter((x) => /eleições estão|oficiais|notícias são/.test(x.p)),
   {
     p: "Por que a minha capital não tem mapa por bairro?",
     r: `Em ${listaCapitais} o IBGE não publica a divisão oficial de bairros, e sem o limite de cada um não dá para pintar. Lá os votos aparecem no ponto de cada local de votação. São Paulo, Brasília e Goiânia usam distritos ou regiões administrativas — é a divisão que existe para elas.`,
   },
-  { p: "E os meus dados?", r: `A gente guarda só nome e e-mail, para a conta funcionar. Não vende nem cede dados, e não coleta opinião política. Para saber o que temos, corrigir ou apagar a conta, fale pelo direct do ${INSTAGRAM.arroba}.` },
+  { p: "O que é o ? do lado dos títulos?", r: "É a explicação daquele número ou daquela tela: de onde vem o dado e como ler. Ficou na dúvida, clica nele." },
 ];
 
 export default function SobrePage() {
@@ -144,11 +137,14 @@ export default function SobrePage() {
       <header className="max-w-3xl">
         <span className="inline-flex items-center gap-2 rounded-full bg-tema/10 px-3 py-1 text-[12px] font-bold text-tema">👋 Bem-vindo ao ManuFlow</span>
         <h1 className="mt-4 text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] text-tinta-900 sm:text-[42px]">
-          Política é para todo mundo
+          Tudo o que dá para fazer
           <br />
-          entender.
+          aqui dentro.
         </h1>
-        <p className="mt-4 text-[15px] leading-relaxed text-tinta-600 sm:text-[16.5px]">{OBJETIVO}</p>
+        <p className="mt-4 text-[15px] leading-relaxed text-tinta-600 sm:text-[16.5px]">
+          O mapa de votos de 2022, 2024 e 2026, o perfil de qualquer político, os partidos do Brasil e as notícias do dia. Esta página mostra
+          cada área e como usar, tela por tela.
+        </p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <Link href="/estrategia" className="inline-flex items-center gap-2 rounded-xl bg-tema px-5 py-3 text-[14px] font-bold text-white transition hover:opacity-90">
             Bora explorar <ArrowRight size={16} />
@@ -156,48 +152,9 @@ export default function SobrePage() {
           <a href="#passeio" className="rounded-xl px-4 py-3 text-[14px] font-semibold text-tinta-600 hover:bg-tinta-100">
             Me mostra como funciona ↓
           </a>
-          <Link href="/" className="rounded-xl px-4 py-3 text-[14px] font-semibold text-tinta-600 hover:bg-tinta-100">
-            Ver o site do ManuFlow
-          </Link>
+
         </div>
       </header>
-
-      {/* ── Quem somos ───────────────────────────────────────────────── */}
-      <section>
-        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">Quem somos</p>
-        <div className="mt-3 grid gap-3 lg:grid-cols-12">
-          <Cartao className="p-6 lg:col-span-7">
-            <h2 className="text-[22px] font-extrabold tracking-[-0.02em] text-tinta-900">O que é o ManuFlow</h2>
-            {O_QUE_E.map((p) => (
-              <p key={p.slice(0, 20)} className="mt-2.5 text-[14px] leading-relaxed text-tinta-600">
-                {p}
-              </p>
-            ))}
-          </Cartao>
-          <div className="rounded-2xl bg-tema p-6 text-white lg:col-span-5">
-            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#c8f169]">Por que nasceu</p>
-            <p className="mt-2.5 text-[14px] leading-relaxed text-white/85">{ORIGEM}</p>
-          </div>
-          <div className="grid items-center gap-5 rounded-2xl bg-[#c8f169] p-6 md:grid-cols-12 lg:col-span-12">
-            <div className="md:col-span-5">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#2f4a00]">Por que ManuFlow</p>
-              <h3 className="mt-1.5 text-[20px] font-extrabold leading-tight tracking-[-0.02em] text-[#002f30]">{NOME.titulo}</h3>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#1e3a00]/80">{NOME.texto}</p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 md:col-span-7">
-              {NOME.partes.map((n, i) => (
-                <div key={n.palavra} className={`rounded-2xl p-5 ${i ? "bg-[#002f30] text-white" : "bg-white/60 text-[#002f30]"}`}>
-                  <p className="text-[26px] font-extrabold tracking-[-0.03em]">
-                    {n.palavra}{" "}
-                    <span className={`text-[12px] font-bold uppercase tracking-[0.12em] ${i ? "text-[#c8f169]" : "text-[#2f4a00]"}`}>{n.sentido}</span>
-                  </p>
-                  <p className={`mt-1 text-[13px] leading-relaxed ${i ? "text-white/75" : "text-[#1e3a00]/80"}`}>{n.texto}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* ── As áreas ───────────────────────────────────────────────── */}
       <section>
@@ -343,82 +300,6 @@ export default function SobrePage() {
         </div>
       </section>
 
-      {/* ── Pra quem é ───────────────────────────────────────────────── */}
-      <section>
-        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">Pra quem é</p>
-        <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-tinta-900">Feito para quem gosta de política — de qualquer nível</h2>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {PUBLICOS.map(({ icone: Icone, titulo, texto }) => (
-            <Cartao key={titulo} className="p-5">
-              <Icone size={20} className="text-tema" />
-              <h3 className="mt-3 text-[14.5px] font-bold text-tinta-900">{titulo}</h3>
-              <p className="mt-1 text-[13px] leading-relaxed text-tinta-600">{texto}</p>
-            </Cartao>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Apoie ───────────────────────────────────────────────────── */}
-      <section className="rounded-3xl bg-[#c8f169] p-6 sm:p-8">
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-4">
-            <p className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-[#2f4a00]">
-              <HandHeart size={15} /> Apoie o projeto
-            </p>
-            <h2 className="mt-1.5 text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-[#002f30]">Consultar é grátis. Quem acredita, mantém.</h2>
-            <a
-              href={INSTAGRAM.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#002f30] px-5 py-3 text-[14px] font-bold text-white transition hover:opacity-90"
-            >
-              Quero apoiar <ArrowRight size={16} />
-            </a>
-            <p className="mt-2 text-[12px] text-[#1e3a00]/70">Fale com a gente pelo direct do {INSTAGRAM.arroba}.</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3 lg:col-span-8">
-            {APOIO.map((a, i) => {
-              const Icone = [Sparkles, HandHeart, Download][i] ?? Sparkles;
-              return (
-                <div key={a.titulo} className="rounded-2xl bg-white/65 p-5">
-                  <Icone size={19} className="text-[#2f4a00]" />
-                  <h3 className="mt-2.5 text-[14.5px] font-extrabold text-[#002f30]">{a.titulo}</h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-[#1e3a00]/80">{a.texto}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Confiança ────────────────────────────────────────────────── */}
-      <section className="grid gap-3 rounded-3xl bg-tinta-900 p-6 text-white sm:p-8 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <h2 className="text-[22px] font-extrabold tracking-[-0.02em]">Dado oficial, sem torcida</h2>
-          <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-white/75">
-            Tudo vem dos dados públicos do <b className="text-white">TSE</b> (votos, candidatos, eleitorado e gastos de campanha) e do{" "}
-            <b className="text-white">IBGE</b> (o desenho das cidades e dos bairros). A gente não cria nem mexe em nenhum número — só organiza.
-          </p>
-        </div>
-        <ul className="space-y-2 text-[13.5px] text-white/85">
-          <li className="flex gap-2">
-            <BadgeCheck size={17} className="shrink-0 text-[#c8f169]" /> Mesmas contas para todo mundo
-          </li>
-          <li className="flex gap-2">
-            <BadgeCheck size={17} className="shrink-0 text-[#c8f169]" /> Fonte oficial em cada número
-          </li>
-          <li className="flex gap-2">
-            <ShieldCheck size={17} className="shrink-0 text-[#c8f169]" />
-            <span>
-              Seus dados protegidos pela LGPD ·{" "}
-              <Link href="/privacidade" className="font-semibold text-white underline underline-offset-2">
-                privacidade
-              </Link>
-            </span>
-          </li>
-        </ul>
-      </section>
-
       {/* ── Perguntas ────────────────────────────────────────────────── */}
       <section>
         <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">Perguntas rápidas</p>
@@ -448,6 +329,13 @@ export default function SobrePage() {
 
       <div className="flex flex-col items-center gap-3 pb-4 text-center">
         <p className="text-[18px] font-extrabold text-tinta-900">Pronto, agora é com você 🙂</p>
+        <p className="text-[13px] text-tinta-500">
+          Quer saber quem faz o ManuFlow, por que ele existe e como apoiar?{" "}
+          <Link href="/" className="font-semibold text-tema hover:underline">
+            Veja o site
+          </Link>
+          .
+        </p>
         <Link href="/estrategia" className="inline-flex items-center gap-2 rounded-xl bg-tema px-5 py-3 text-[14px] font-bold text-white transition hover:opacity-90">
           Começar a explorar <ArrowRight size={16} />
         </Link>
