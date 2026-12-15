@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { LogoManuFlow } from "@/components/marca/logo-manuflow";
 import { CaixaTurnstile } from "@/components/auth/turnstile";
 import { destinoSeguro } from "@/lib/destino-seguro";
+import { SENHA_MINIMA } from "@/lib/senha";
 
 type Msg = { tipo: "erro" | "ok"; texto: string } | null;
 
@@ -102,8 +103,8 @@ export default function LoginPage() {
     setMsg(null);
     if (!nome.trim() || !email || !senha)
       return setMsg({ tipo: "erro", texto: "Preencha nome, e-mail e senha." });
-    if (senha.length < 6)
-      return setMsg({ tipo: "erro", texto: "A senha deve ter no mínimo 6 caracteres." });
+    if (senha.length < SENHA_MINIMA)
+      return setMsg({ tipo: "erro", texto: `A senha deve ter no mínimo ${SENHA_MINIMA} caracteres.` });
     if (!captcha) return setMsg(SEM_CAPTCHA);
     setCarregando(true);
     const { data, error } = await supabase.auth.signUp({
@@ -337,7 +338,7 @@ function traduzErro(m: string) {
   if (m.includes("Email not confirmed")) return "Confirme o seu e-mail pelo link que enviamos e tente de novo.";
   if (m.includes("provider is not enabled") || m.includes("Unsupported provider")) return "O login com Google ainda não está disponível. Entre com e-mail.";
   if (m.includes("already registered")) return "Esse e-mail já tem conta. Clique em Entrar.";
-  if (m.includes("Password should be")) return "A senha deve ter no mínimo 6 caracteres.";
+  if (m.includes("Password should be")) return `A senha deve ter no mínimo ${SENHA_MINIMA} caracteres.`;
   if (m.toLowerCase().includes("captcha")) return "A confirmação expirou. Marque a caixinha de novo e tente outra vez.";
   return m;
 }

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { Cabecalho } from "@/components/ui/pagina";
 import { ContaConfig } from "@/components/config/conta-config";
 import { GerenciarUsuarios, type Perfil } from "@/components/config/gerenciar-usuarios";
 
@@ -32,17 +33,17 @@ export default async function ConfigPage() {
     usuarios = (data ?? []) as Perfil[];
   }
 
+  const provedores = ((user?.app_metadata?.providers as string[] | undefined) ?? [
+    (user?.app_metadata?.provider as string | undefined) ?? "email",
+  ]).filter(Boolean);
+
   return (
-    <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
-      <span className="text-[11px] font-semibold uppercase tracking-widest text-tema">Sistema</span>
-      <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-tinta-900">Configurações</h1>
-      <p className="mt-1 text-sm text-tinta-500">Sua conta e ajustes da plataforma.</p>
+    <div className="mx-auto max-w-3xl space-y-6 px-5 py-8 sm:px-8 sm:py-10">
+      <Cabecalho sobretitulo="Sistema" titulo="Configurações" descricao="Sua conta, sua senha e seus dados." />
 
-      <div className="mt-8 grid max-w-2xl gap-6">
-        {admin && <GerenciarUsuarios usuarios={usuarios} meuId={user?.id ?? ""} />}
-      </div>
+      <ContaConfig userId={user?.id ?? ""} email={email} nomeInicial={nomeInicial} provedores={provedores} />
 
-      <ContaConfig email={email} nomeInicial={nomeInicial} />
+      {admin && <GerenciarUsuarios usuarios={usuarios} meuId={user?.id ?? ""} />}
     </div>
   );
 }
