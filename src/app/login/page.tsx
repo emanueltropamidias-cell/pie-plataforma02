@@ -52,6 +52,24 @@ export default function LoginPage() {
     window.history.replaceState({}, "", destino ? `${window.location.pathname}?proximo=${encodeURIComponent(destino)}` : window.location.pathname);
   }, []);
 
+  // O botão do Google só aparece com o Google ligado no Supabase
+  // (Authentication → Providers). Desligado, o clique dava erro: em 15/12/2026
+  // o botão estava no ar e o provedor não. Perguntando ao próprio Supabase, o
+  // botão surge sozinho no dia em que o provedor for ligado.
+  const [googleLigado, setGoogleLigado] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "" },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => vivo && setGoogleLigado(!!j?.external?.google))
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
   function trocarModo(novo: "geral" | "criar") {
     setModo(novo);
     setMsg(null);
@@ -133,12 +151,16 @@ export default function LoginPage() {
           {modo === "geral" ? "Entre na sua conta" : "Criar sua conta"}
         </div>
 
-        <BotaoGoogle onClick={entrarComGoogle} disabled={carregando} />
-        <div className="mt-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
-          <span className="h-px flex-1 bg-zinc-200" />
-          ou com e-mail
-          <span className="h-px flex-1 bg-zinc-200" />
-        </div>
+        {googleLigado && (
+          <>
+            <BotaoGoogle onClick={entrarComGoogle} disabled={carregando} />
+            <div className="mt-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              <span className="h-px flex-1 bg-zinc-200" />
+              ou com e-mail
+              <span className="h-px flex-1 bg-zinc-200" />
+            </div>
+          </>
+        )}
 
         {/* ══ GERAL ══ */}
         {modo === "geral" && (
@@ -290,7 +312,8 @@ function Aviso({ msg, detalhe }: { msg: NonNullable<Msg>; detalhe?: string | nul
 
 function traduzErro(m: string) {
   if (m.includes("Invalid login credentials")) return "E-mail ou senha incorretos.";
-  if (m.includes("Email not confirmed")) return "Confirme seu e-mail (ou desative a confirmação no Supabase).";
+  if (m.includes("Email not confirmed")) return "Confirme o seu e-mail pelo link que enviamos e tente de novo.";
+  if (m.includes("provider is not enabled") || m.includes("Unsupported provider")) return "O login com Google ainda não está disponível. Entre com e-mail.";
   if (m.includes("already registered")) return "Esse e-mail já tem conta. Clique em Entrar.";
   if (m.includes("Password should be")) return "A senha deve ter no mínimo 6 caracteres.";
   return m;

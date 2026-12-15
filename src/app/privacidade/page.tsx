@@ -79,6 +79,11 @@ export default function PrivacidadePage() {
               <b>Conta:</b> nome e e-mail, quando você cria um acesso. Servem só para você entrar.
             </li>
             <li>
+              <b>Entrar com o Google:</b> se você escolher essa opção, o Google nos passa o seu nome, e-mail e
+              foto de perfil. Usamos só o nome e o e-mail, para a conta funcionar. Não recebemos a sua senha
+              nem nenhum outro dado da sua conta Google.
+            </li>
+            <li>
               <b>Dados técnicos:</b> registros de acesso que o servidor guarda automaticamente (endereço
               IP, data e hora), exigidos pelo Marco Civil da Internet.
             </li>

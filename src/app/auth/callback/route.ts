@@ -3,8 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 
 // Recebe o retorno do Supabase e troca o código por uma sessão.
 //
-// Hoje quem passa por aqui é o link de redefinição de senha. O login social foi
-// retirado da plataforma; esta rota continua porque a recuperação depende dela.
+// Passam por aqui: o login com Google (botão na tela de login), a confirmação
+// de e-mail do cadastro e o link de redefinição de senha.
 //
 // Quando dá errado, o Supabase manda a pessoa de volta com ?error na URL. Isso
 // caía num redirecionamento mudo para /login — a tela piscava e voltava ao
@@ -18,8 +18,8 @@ function motivo(codigo: string | null, descricao: string | null) {
   if (c.includes("otp_expired") || d.includes("expired"))
     return "Esse link já expirou. Peça um novo em “Esqueci minha senha”.";
   if (c === "access_denied" || d.includes("access_denied"))
-    return "O link não foi aceito. Peça um novo em “Esqueci minha senha”.";
-  return "Não conseguimos concluir. Peça um novo link em “Esqueci minha senha”.";
+    return "A entrada não foi concluída. Tente de novo; se veio de um link de senha, peça um novo em “Esqueci minha senha”.";
+  return "Não conseguimos concluir a entrada. Tente de novo; se veio de um link de senha, peça um novo em “Esqueci minha senha”.";
 }
 
 export async function GET(request: Request) {
