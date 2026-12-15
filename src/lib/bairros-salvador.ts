@@ -66,6 +66,24 @@ const PLURAL: Record<string, string> = {
   região: "regiões",
   "região administrativa": "regiões administrativas",
 };
+/**
+ * Capitais sem mapa de bairros: o IBGE não publica divisão de bairros delas
+ * (o Censo 2022 não traz polígono nenhum), e sem limite oficial não há como
+ * pintar. Ficam com o mapa de pontos dos locais. A tela explica isso em vez de
+ * só não mostrar nada — quem abre Rio Branco não pode achar que é defeito.
+ */
+export const CAPITAIS_SEM_MALHA: Record<string, string> = { AC: "Rio Branco", MA: "São Luís", TO: "Palmas" };
+
+export function avisoSemMalha(cidade: string) {
+  return `${cidade} ainda não tem mapa de votos por bairro: o IBGE não publica a divisão oficial de bairros desta capital, e sem ela não há como desenhar o limite de cada bairro. Os votos aparecem no ponto de cada local de votação, e a lista por bairro usa o nome que o TSE registra para cada local.`;
+}
+
+/** Quando a malha não é de bairros (São Paulo, Brasília, Goiânia), por quê. */
+export function avisoUnidade(malha: MalhaSalvador | null | undefined, cidade: string) {
+  const { um, varios } = unidadeDe(malha);
+  return um === "bairro" ? null : `O IBGE não publica bairros de ${cidade}: a divisão oficial disponível é a de ${varios}, e é ela que o mapa usa.`;
+}
+
 /** Nome da divisão no singular e no plural, para os textos da tela. */
 export function unidadeDe(malha: MalhaSalvador | null | undefined) {
   const um = malha?.unidade ?? "bairro";

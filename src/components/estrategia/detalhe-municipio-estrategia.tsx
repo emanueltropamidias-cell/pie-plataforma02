@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Building2, MapPin, School, Search } from "lucide-react";
+import { ArrowLeft, Building2, Info, MapPin, School, Search } from "lucide-react";
 import { Indicador } from "@/components/ui/pagina";
 import { BairrosSalvador } from "@/components/estrategia/bairros-salvador";
-import { carregarIndiceBairros, carregarMalhaBairros, somarPorBairro, unidadeDe, type MalhaSalvador } from "@/lib/bairros-salvador";
+import { avisoSemMalha, avisoUnidade, CAPITAIS_SEM_MALHA, carregarIndiceBairros, carregarMalhaBairros, somarPorBairro, unidadeDe, type MalhaSalvador } from "@/lib/bairros-salvador";
 import { MapaLocais } from "@/components/estrategia/mapa-locais";
+import { chave } from "@/lib/eleicao";
 import { Barra, pct } from "@/components/estrategia/comum";
 
 // Camada 3 — o município, para o candidato que estiver aberto.
@@ -293,6 +294,21 @@ export function DetalheMunicipioEstrategia({
                 : `Os ${dados.locais.length} locais onde ${nomeCandidato} teve voto, nas coordenadas do cadastro do TSE.`}{" "}
               Aproxime com o scroll ou os botões.
             </p>
+            {(() => {
+              const capital = CAPITAIS_SEM_MALHA[uf];
+              const texto =
+                malha && bairros
+                  ? avisoUnidade(malha.malha, municipio)
+                  : capital && chave(capital) === chave(municipio)
+                    ? avisoSemMalha(capital)
+                    : null;
+              return texto ? (
+                <p className="mt-3 flex items-start gap-2 rounded-xl bg-tinta-50 px-3 py-2.5 text-[12px] leading-relaxed text-tinta-600 ring-1 ring-tinta-200">
+                  <Info size={15} className="mt-0.5 shrink-0 text-tinta-400" />
+                  {texto}
+                </p>
+              ) : null;
+            })()}
           </div>
           {malha && bairros ? (
             <BairrosSalvador bairros={bairros} locais={dados.locais} url={malha.url} ano={ano} />
@@ -315,10 +331,10 @@ export function DetalheMunicipioEstrategia({
             </p>
             <BuscaLista valor={buscaBairro} onMudar={setBuscaBairro} placeholder={`Buscar ${un.um}…`} />
           </div>
-          <div className="mt-3 grid max-h-[340px] gap-x-8 gap-y-1.5 overflow-y-auto overscroll-contain pr-2 md:grid-cols-2">
+          <div className="mt-3 grid max-h-[340px] grid-cols-1 gap-x-8 gap-y-1.5 overflow-y-auto overscroll-contain pr-2 md:grid-cols-2">
             {bairrosVistos.length === 0 && <p className="text-[12px] text-tinta-400">Nenhum bairro com esse nome.</p>}
             {bairrosVistos.map((b) => (
-              <div key={b.nome} className="flex items-center gap-3">
+              <div key={b.nome} className="flex min-w-0 items-center gap-3">
                 <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-tinta-700" title={b.nome}>
                   {b.nome}
                 </span>

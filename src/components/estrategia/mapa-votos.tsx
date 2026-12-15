@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { geoMercator, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import type { Feature, Geometry } from "geojson";
 import APELIDOS_MUNICIPIOS from "@/lib/municipios-apelidos.json";
-import { MapPinned, Search } from "lucide-react";
-import { carregarIndiceBairros } from "@/lib/bairros-salvador";
+import { Info, MapPinned, Search } from "lucide-react";
+import { avisoSemMalha, CAPITAIS_SEM_MALHA, carregarIndiceBairros } from "@/lib/bairros-salvador";
 import { RAMPA_VOTOS } from "@/lib/rampa-votos";
 import { chave } from "@/lib/eleicao";
 
@@ -245,6 +245,23 @@ export function MapaVotos({
           ))}
         </div>
       </div>
+
+      {onAbrirMunicipio && CAPITAIS_SEM_MALHA[ufUpper] && (
+        <div className="flex items-start gap-2 rounded-xl bg-tinta-50 px-3 py-2.5 text-[12px] leading-relaxed text-tinta-600 ring-1 ring-tinta-200">
+          <Info size={15} className="mt-0.5 shrink-0 text-tinta-400" />
+          <span>
+            {avisoSemMalha(CAPITAIS_SEM_MALHA[ufUpper])}{" "}
+            {(() => {
+              const p = desenho?.find((x) => x.k === chave(CAPITAIS_SEM_MALHA[ufUpper]));
+              return p ? (
+                <button onClick={() => abrir(p.k, p.nome)} className="font-bold text-tema underline-offset-2 hover:underline">
+                  Abrir {CAPITAIS_SEM_MALHA[ufUpper]} →
+                </button>
+              ) : null;
+            })()}
+          </span>
+        </div>
+      )}
 
       {destaques.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-[12px] text-tinta-600">
