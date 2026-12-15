@@ -2,12 +2,14 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Cabecalho, Cartao } from "@/components/ui/pagina";
 import { EspectroPartidos } from "@/components/partidos/espectro";
+import { EscolhaPartido } from "@/components/partidos/escolha-partido";
 import { SeloPartido } from "@/components/redes/partidos-pessoa";
 import { FONTE_IDEOLOGIA, faixaDe, partido, partidoDeHoje, partidosAtivos, partidosExtintos, rotuloPartido, slugPartido } from "@/lib/partidos";
 import { ULTIMA_GERAL, ULTIMA_MUNICIPAL, resumoDosPartidos } from "@/lib/partidos-brasil";
 
-// Partidos do Brasil (pedido do Emanuel em 15/12/2026): a vitrine. Em cima, os
-// partidos arrumados entre esquerda e direita; embaixo, um cartão por partido
+// Partidos do Brasil (pedido do Emanuel em 15/12/2026): a vitrine. Em cima, a
+// busca no formato do Perfil com a grade de logos para escolher; depois, a
+// régua de esquerda e direita; embaixo, um cartão por partido
 // com o tamanho dele hoje; no fim, os que deixaram de existir e o que viraram.
 
 export const revalidate = 3600;
@@ -38,7 +40,12 @@ export default async function PartidosDoBrasil({ searchParams }: { searchParams:
         descricao="Os partidos em atividade, onde cada um fica entre esquerda e direita, quantos eleitos tem e de onde veio. Clique num partido para ver tudo sobre ele."
       />
 
-      <Cartao titulo="Da esquerda para a direita" descricao="Cada partido na faixa em que 519 cientistas políticos o colocaram. Passe o mouse para ver a nota.">
+      <EscolhaPartido ativos={ativos} extintos={extintos} />
+
+      <Cartao
+        titulo="Da esquerda para a direita"
+        descricao="Cada logo está na nota que 519 cientistas políticos deram ao partido, de 0 (extrema-esquerda) a 10 (extrema-direita). Logos empilhadas têm notas muito próximas. Passe o mouse para ver a nota."
+      >
         <div className="p-4 sm:p-5">
           <EspectroPartidos partidos={ativos} />
           <p className="mt-3 text-[11px] leading-snug text-tinta-400">

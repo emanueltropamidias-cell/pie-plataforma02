@@ -2,19 +2,23 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, GitMerge, LogIn, LogOut, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, ExternalLink, GitMerge, LogIn, LogOut, Users } from "lucide-react";
 import { Cartao, Indicador } from "@/components/ui/pagina";
 import { ReguaPartido, SeloPartido } from "@/components/redes/partidos-pessoa";
 import { MapaPartido } from "@/components/partidos/mapa-partido";
 import {
   FONTE_IDEOLOGIA,
+  estatutoDe,
   faixaDe,
+  federacaoDe,
+  partido,
   mesmoPartido,
   origensDe,
   partidoDeHoje,
   partidoPorSlug,
   rotuloPartido,
   slugPartido,
+  type Partido,
 } from "@/lib/partidos";
 import { ULTIMA_GERAL, ULTIMA_MUNICIPAL, detalheDoPartido, type Troca } from "@/lib/partidos-brasil";
 
@@ -111,6 +115,9 @@ export default async function PaginaPartido({ params }: Props) {
         </div>
       </Cartao>
 
+      {/* ── Estatuto ── */}
+      <Estatuto p={p} />
+
       {!d ? (
         <Cartao>
           <p className="px-5 py-4 text-[13px] text-tinta-600">Os números dos partidos ainda não foram importados.</p>
@@ -181,7 +188,7 @@ export default async function PaginaPartido({ params }: Props) {
           </Cartao>
 
           {/* ── Onde elege ── */}
-          {!extinto && <MapaPartido nome={rotuloPartido(p)} geral={d.ufsGeral} municipal={d.ufsMunicipal} anoGeral={ULTIMA_GERAL} anoMunicipal={ULTIMA_MUNICIPAL} />}
+          {!extinto && <MapaPartido nome={rotuloPartido(p)} cor={p.cor} geral={d.ufsGeral} municipal={d.ufsMunicipal} anoGeral={ULTIMA_GERAL} anoMunicipal={ULTIMA_MUNICIPAL} />}
 
           {/* ── De onde veio ── */}
           {origens.length > 0 && (
@@ -338,3 +345,88 @@ function Fluxo({ titulo, icone, lista }: { titulo: string; icone: ReactNode; lis
   );
 }
 
+
+/**
+ * O estatuto: link para a página do partido no TSE (lá ficam todas as versões,
+ * com a data em que o TSE aprovou cada uma) e, ao lado, o que é um estatuto.
+ */
+function Estatuto({ p }: { p: Partido }) {
+  const hoje = partidoDeHoje(p);
+  const extinto = hoje.sigla !== p.sigla;
+  const { url, proprio } = estatutoDe(p);
+  const federacao = federacaoDe(hoje);
+  return (
+    <Cartao titulo="Estatuto do partido" descricao="As regras que o próprio partido escreveu e registrou no TSE.">
+      <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[1fr_1.15fr]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-tema/10 text-tema">
+              <BookOpen size={20} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[15px] font-extrabold leading-tight text-tinta-900">
+                {extinto ? `O estatuto em vigor é o do ${rotuloPartido(hoje)}` : `Estatuto do ${rotuloPartido(p)}`}
+              </p>
+              <p className="mt-1 text-[12.5px] leading-snug text-tinta-600">
+                {extinto
+                  ? `O ${p.sigla} ${p.comoVirou}. As regras antigas ficam guardadas no TSE junto com as do partido de hoje.`
+                  : proprio
+                    ? "A página oficial do partido no TSE tem o estatuto em PDF, todas as versões anteriores e a data em que o tribunal aprovou cada mudança."
+                    : "O TSE guarda o estatuto de todos os partidos. Na lista oficial, clique no nome do partido para abrir o PDF."}
+              </p>
+            </div>
+          </div>
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-fit items-center gap-2 rounded-xl bg-tinta-900 px-4 py-2.5 text-[13px] font-bold text-white transition hover:bg-tinta-700"
+          >
+            {proprio ? "Ler o estatuto no site do TSE" : "Abrir a lista de partidos do TSE"} <ExternalLink size={14} />
+          </a>
+          {federacao && (
+            <p className="rounded-xl border border-tinta-200 bg-tinta-50 px-3 py-2.5 text-[12px] leading-snug text-tinta-600">
+              <span className="font-bold text-tinta-800">Em federação:</span> o {rotuloPartido(hoje)} faz parte da {federacao.nome}, com{" "}
+              {federacao.siglas
+                .filter((s) => s !== hoje.sigla)
+                .map((s) => { const x = partido(s); return x ? rotuloPartido(x) : s; })
+                .join(" e ")}
+              . Até 2030 eles disputam a eleição e atuam no Congresso como um partido só, e a federação tem estatuto próprio, que também fica no TSE.
+            </p>
+          )}
+          <p className="text-[11px] leading-snug text-tinta-400">Fonte: Tribunal Superior Eleitoral, página de partidos registrados.</p>
+        </div>
+
+        <aside className="rounded-2xl border border-tinta-200 bg-tinta-50/70 p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-tema">Entenda</p>
+          <h3 className="mt-1 text-[15px] font-extrabold text-tinta-900">O que é o estatuto de um partido?</h3>
+          <p className="mt-1.5 text-[12.5px] leading-relaxed text-tinta-600">
+            É a “constituição” do partido: o documento em que ele diz quem é e como funciona por dentro. A Lei dos Partidos Políticos (Lei
+            9.096/1995, art. 15) obriga todo estatuto a definir:
+          </p>
+          <ul className="mt-2 grid gap-x-4 gap-y-1 text-[12.5px] text-tinta-700 sm:grid-cols-2">
+            {[
+              "nome, sigla e sede",
+              "como se filiar e como sair",
+              "direitos e deveres dos filiados",
+              "como se organiza e quem manda",
+              "fidelidade e punições",
+              "as finanças e o repasse do Fundo Partidário",
+              "como escolhe seus candidatos",
+              "como muda o próprio estatuto",
+            ].map((x) => (
+              <li key={x} className="flex gap-1.5">
+                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-tema" />
+                {x}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[12.5px] leading-relaxed text-tinta-600">
+            <span className="font-bold text-tinta-800">Por que importa:</span> só o partido com estatuto registrado no TSE pode lançar candidatos,
+            receber dinheiro do Fundo Partidário e ter tempo grátis no rádio e na TV. Toda mudança no estatuto precisa ser aprovada pelo tribunal.
+          </p>
+        </aside>
+      </div>
+    </Cartao>
+  );
+}

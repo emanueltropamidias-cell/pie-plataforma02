@@ -105,7 +105,9 @@ Sua cidade, Quociente, Rankings, Comparar, Partidos, Quiz, Doe, Sobre os dados.
 
 - **Aba Partidos** (pedido em 15/12/2026; etapa 1 no ar em 15/12: vitrine `/partidos` com a régua,
   tamanho, extintos; página `/partidos/[sigla]` com evolução 2010–2026, mapa, origem, quem
-  chegou e saiu, eleitos de 2026. Faltam: filiados, fundo partidário e eleitoral, fundação,
+  chegou e saiu, eleitos de 2026. Etapa 2 em 15/12: busca + grade de logos na vitrine, régua
+  contínua 0–10, mapa na cor do partido, estatuto (link da página do TSE + “O que é o estatuto”;
+  PCdoB, Novo e Agir sem endereço próprio, caem na lista geral) e federações de 2026. Faltam: filiados, fundo partidário e eleitoral, fundação,
   presidente, e programa/estatuto resumidos) — todos os partidos do Brasil, cada um com página
   própria: logo, número, nome, fundação, o que virou (fusões e trocas de nome), ideais e
   doutrina, estatuto e programa, posição entre esquerda e direita, presidente, quantos

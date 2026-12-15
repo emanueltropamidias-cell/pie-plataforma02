@@ -23,7 +23,14 @@ const W = 600;
 const H = 580;
 
 // A rampa única do voto (src/lib/rampa-votos.ts): 5 classes por quintil dos estados com voto.
-const RAMPA = RAMPA_VOTOS;
+const RAMPA_PADRAO = RAMPA_VOTOS;
+
+/** Texto branco ou escuro, conforme o fundo (rampa de partido amarelo precisa de texto escuro). */
+function textoSobre(hex: string) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum < 0.6 ? "#ffffff" : "#3b3a35";
+}
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
 
@@ -33,6 +40,8 @@ export function MapaBrasil({
   ufsComDados,
   onSelecionarUf,
   textos,
+  rampa,
+  corBarra,
 }: {
   ufAtiva?: string;
   votosPorUf?: Record<string, number>;
@@ -40,7 +49,12 @@ export function MapaBrasil({
   onSelecionarUf?: (uf: string) => void;
   /** Para contar outra coisa que não voto (a aba Partidos conta eleitos). */
   textos?: { titulo: string; dica: string; unidade: string; ranking: string; vazio: string };
+  /** 5 cores do claro ao escuro; sem ela, a rampa do voto. A aba Partidos usa a cor do partido. */
+  rampa?: readonly string[];
+  /** Cor das barras do ranking; sem ela, a cor da marca. */
+  corBarra?: string;
 }) {
+  const RAMPA = rampa && rampa.length === 5 ? rampa : RAMPA_PADRAO;
   const t = textos ?? {
     titulo: "Votos em cada estado",
     dica: "Clique num estado para ver cidade por cidade.",
@@ -155,7 +169,7 @@ export function MapaBrasil({
                     textAnchor="middle"
                     dominantBaseline="central"
                     className="text-[10px] font-semibold"
-                    fill={classe(votos[e.uf] ?? 0) >= 2 && (votos[e.uf] ?? 0) > 0 ? "#ffffff" : "#3b3a35"}
+                    fill={(votos[e.uf] ?? 0) > 0 ? textoSobre(RAMPA[classe(votos[e.uf] ?? 0)]) : "#3b3a35"}
                   >
                     {e.uf}
                   </text>
@@ -201,7 +215,7 @@ export function MapaBrasil({
                 </span>
               </span>
               <span className="block h-1.5 overflow-hidden rounded-full bg-tinta-100">
-                <span className="block h-full rounded-full bg-tema" style={{ width: `${(v / maior) * 100}%` }} />
+                <span className={`block h-full rounded-full ${corBarra ? "" : "bg-tema"}`} style={{ width: `${(v / maior) * 100}%`, background: corBarra }} />
               </span>
             </button>
           ))}

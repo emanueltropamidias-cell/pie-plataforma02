@@ -163,6 +163,69 @@ export function partidoDeHoje(p: Partido): Partido {
   return atual;
 }
 
+// ── Estatuto ───────────────────────────────────────────────────────────────
+// A página de cada partido no portal do TSE: lá ficam todas as versões do
+// estatuto em PDF, com a data em que o TSE aprovou cada uma. Linkamos a
+// página, não o PDF: a cada mudança aprovada sai um arquivo novo e o link
+// direto envelheceria. O TSE recusa leitura automática (403), então os
+// endereços vêm da busca e foram conferidos um a um em 15/12/2026. Partido
+// sem endereço aqui cai na lista geral do TSE.
+
+const TSE = "https://www.tse.jus.br/partidos/partidos-registrados-no-tse/";
+const PAGINA_TSE: Record<string, string> = {
+  PT: "partido-dos-trabalhadores",
+  PL: "partido-da-republica",
+  "UNIÃO": "uniao-brasil",
+  PP: "partido-progressista",
+  MDB: "movimento-democratico-brasileiro",
+  PSD: "partido-social-democratico",
+  REPUBLICANOS: "republicanos",
+  PSDB: "partido-da-social-democracia-brasileira",
+  PDT: "https://www.tse.jus.br/partidos/partidos-politicos/partidos-registrados-no-tse/partido-democratico-trabalhista",
+  PSB: "partido-socialista-brasileiro",
+  PSOL: "https://www.tse.jus.br/partidos/partidos-politicos/partidos-registrados-no-tse/partido-socialismo-e-liberdade",
+  PODE: "partido-trabalhista-nacional",
+  AVANTE: "https://www.tse.jus.br/partidos/partidos-politicos/partidos-registrados-no-tse/partido-trabalhista-do-brasil",
+  SOLIDARIEDADE: "solidariedade",
+  CIDADANIA: "cidadania",
+  PV: "https://www.tse.jus.br/partidos/partidos-politicos/partidos-registrados-no-tse/partido-verde",
+  REDE: "rede",
+  PRD: "partido-renovacao-democratica-prd",
+  PRTB: "partido-renovador-trabalhista-brasileiro",
+  DC: "partido-social-democrata-cristao",
+  MOBILIZA: "partido-da-mobilizacao-nacional",
+  DEMOCRATA: "democrata",
+  PCB: "partido-comunista-brasileiro",
+  PSTU: "partido-socialista-dos-trabalhadores-unificado",
+  PCO: "partido-da-causa-operaria",
+  UP: "unidade-popular",
+  "MISSÃO": "partido-missao",
+};
+
+export const LISTA_PARTIDOS_TSE = "https://www.tse.jus.br/partidos/partidos-registrados-no-tse";
+
+/** Onde ler o estatuto. `proprio` = página do partido; senão, a lista geral do TSE. */
+export function estatutoDe(p: Partido): { url: string; proprio: boolean } {
+  const atual = partidoDeHoje(p);
+  const pagina = PAGINA_TSE[atual.sigla];
+  return pagina ? { url: pagina.startsWith("http") ? pagina : TSE + pagina, proprio: true } : { url: LISTA_PARTIDOS_TSE, proprio: false };
+}
+
+// Federações registradas no TSE para 2026: partidos que se uniram por pelo
+// menos quatro anos e funcionam como um só na eleição e no Congresso. A
+// federação tem estatuto próprio, que vale junto com o de cada partido.
+export const FEDERACOES: { nome: string; siglas: string[] }[] = [
+  { nome: "Federação Brasil da Esperança", siglas: ["PT", "PCdoB", "PV"] },
+  { nome: "Federação PSOL Rede", siglas: ["PSOL", "REDE"] },
+  { nome: "Federação PSDB Cidadania", siglas: ["PSDB", "CIDADANIA"] },
+  { nome: "Federação Renovação Solidária", siglas: ["PRD", "SOLIDARIEDADE", "AVANTE"] },
+  { nome: "Federação União Progressista", siglas: ["UNIÃO", "PP"] },
+];
+
+export function federacaoDe(p: Partido) {
+  return FEDERACOES.find((f) => f.siglas.includes(p.sigla)) ?? null;
+}
+
 // ── Esquerda e direita (faixas do artigo) ──────────────────────────────────
 
 export const FAIXAS = [
