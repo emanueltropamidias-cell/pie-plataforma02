@@ -10,8 +10,12 @@ export const SITE = {
   url: (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://manuflow.site").replace(/\/+$/, ""),
   /** Imagem de prévia quando o link é compartilhado, e fundo do login. */
   capa: "/marca/manuflow/capa.jpg",
-  /** Canal de contato sobre dados pessoais (LGPD). Vazio = ainda não definido. */
-  contato: process.env.NEXT_PUBLIC_CONTATO_EMAIL?.trim() ?? "",
+  /**
+   * Suporte e canal de dados pessoais (LGPD) — definido em 15/12/2026.
+   * Aparece no rodapé/contato da página inicial e na de privacidade. A variável
+   * de ambiente só existe para trocar sem mexer no código.
+   */
+  contato: process.env.NEXT_PUBLIC_CONTATO_EMAIL?.trim() || "manuflow.contato@gmail.com",
 } as const;
 
 /** Estado aberto quando nada foi escolhido. */
