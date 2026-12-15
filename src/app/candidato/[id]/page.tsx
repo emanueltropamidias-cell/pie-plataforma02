@@ -5,6 +5,7 @@ import { ArrowRight, AtSign, MapPin, UserRound } from "lucide-react";
 import { candidatoPorId, contasDe, fichaDe, raioX, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
 import { historiaDe, noEstado } from "@/lib/historia-candidato";
 import { LinksRedes } from "@/components/redes/links-redes";
+import { Compartilhar } from "@/components/redes/compartilhar";
 import { municipiosDaUf } from "@/lib/estados";
 import { ondeDisputa } from "@/lib/eleicao";
 import { FotoUrna } from "@/components/estrategia/seletor-candidatos";
@@ -39,7 +40,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: titulo,
     description: descricao,
-    openGraph: { title: titulo, description: descricao, type: "profile", images: c.foto_url ? [c.foto_url] : undefined },
+    // A imagem vem de opengraph-image.tsx, ao lado: nome, resultado, votos e o @.
+    openGraph: { title: titulo, description: descricao, type: "profile" },
+    twitter: { card: "summary_large_image", title: titulo, description: descricao },
   };
 }
 
@@ -93,6 +96,12 @@ export default async function PaginaCandidato({ params }: Params) {
             </p>
             <div className="mt-2">
               <SeloResultado situacao={c.situacao} segundo={c.segundo_turno} />
+            </div>
+            <div className="mt-4">
+              <Compartilhar
+                texto={`Quem é ${c.nome_urna}: votos, trajetória e redes sociais, com dados oficiais do TSE.`}
+                caminho={`/candidato/${c.id}`}
+              />
             </div>
           </div>
         </section>

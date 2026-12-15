@@ -61,7 +61,7 @@ export function FotoUrna({
           alt={nome}
           loading="lazy"
           referrerPolicy="origin"
-          className="h-full w-full object-cover object-top"
+          className="h-full w-full object-cover object-top text-transparent"
           onError={() =>
             setTimeout(() => setTentativa({ src, n: n + 1 }), n === 0 ? 800 : 0)
           }
