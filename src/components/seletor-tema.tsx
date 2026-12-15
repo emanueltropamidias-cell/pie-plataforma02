@@ -36,12 +36,23 @@ export const CORES = [
 const CHAVE_COR = "mf_tema_cor";
 const CHAVE_MODO = "mf_tema_modo";
 
-export type Modo = "escuro" | "claro";
+// "escuro" é o grafite: o nome antigo fica para quem já tinha escolhido.
+export type Modo = "claro" | "preto" | "escuro";
+
+const MENU: Record<Modo, string> = { claro: "claro", preto: "preto", escuro: "grafite" };
+
+function lerModo(v: string | null): Modo {
+  return v === "escuro" || v === "preto" ? v : "claro";
+}
 
 export function aplicarTema(hex: string, modo: Modo) {
   const raiz = document.documentElement;
   raiz.style.setProperty("--tema", hex);
-  raiz.setAttribute("data-tema", modo);
+  // Desde 15/12/2026 os três modos mudam só o MENU (Branco, Preto, Grafite);
+  // o conteúdo fica sempre no papel claro. O escuro de tela inteira
+  // (data-tema="escuro" no globals.css) ficou guardado, sem uso.
+  raiz.setAttribute("data-tema", "claro");
+  raiz.setAttribute("data-menu", MENU[modo]);
 }
 
 export function SeletorTema({ recolhido = false }: { recolhido?: boolean }) {
@@ -54,7 +65,7 @@ export function SeletorTema({ recolhido = false }: { recolhido?: boolean }) {
     try {
       const c = localStorage.getItem(CHAVE_COR);
       if (c) setCor(c);
-      setModo(localStorage.getItem(CHAVE_MODO) === "escuro" ? "escuro" : "claro");
+      setModo(lerModo(localStorage.getItem(CHAVE_MODO)));
     } catch {
       /* navegador sem armazenamento: fica no padrão */
     }
@@ -93,7 +104,7 @@ export function SeletorTema({ recolhido = false }: { recolhido?: boolean }) {
     } catch {}
   }
 
-  const IconeModo = modo === "escuro" ? Moon : Sun;
+  const IconeModo = modo === "claro" ? Sun : Moon;
 
   return (
     <div ref={caixa} className="relative">
@@ -124,11 +135,12 @@ export function SeletorTema({ recolhido = false }: { recolhido?: boolean }) {
           className="absolute bottom-full left-0 z-50 mb-2 w-[244px] rounded-xl border border-tinta-200 bg-white p-4 shadow-[0_12px_32px_rgba(0,0,0,0.28)]"
         >
           <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-tinta-500">Modo</p>
-          <div className="mt-2 grid grid-cols-2 gap-1.5">
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
             {(
               [
-                { id: "claro", nome: "Claro", Icone: Sun, amostra: "linear-gradient(90deg,#e4e1da 0 30%,#f3f1ec 30%)" },
-                { id: "escuro", nome: "Escuro", Icone: Moon, amostra: "linear-gradient(135deg,#080b14,#1a2240)" },
+                { id: "claro", nome: "Branco", Icone: Sun, amostra: "linear-gradient(90deg,#e4e1da 0 30%,#f3f1ec 30%)" },
+                { id: "preto", nome: "Preto", Icone: Moon, amostra: "linear-gradient(90deg,#000000 0 30%,#ebe8e1 30%)" },
+                { id: "escuro", nome: "Grafite", Icone: Moon, amostra: "linear-gradient(90deg,#1c1d1f 0 30%,#ebe8e1 30%)" },
               ] as const
             ).map((m) => (
               <button

@@ -66,7 +66,7 @@ export default function RootLayout({
             // Claro (papel e petróleo) é o padrão; "escuro" só se a pessoa escolheu.
             // Chaves novas (mf_*): quem tinha o azul e o escuro antigos guardados
             // recomeça na identidade nova.
-            __html: `try{var d=document.documentElement;var m=localStorage.getItem('mf_tema_modo');d.setAttribute('data-tema',m==='escuro'?'escuro':'claro');var c=localStorage.getItem('mf_tema_cor');if(c)d.style.setProperty('--tema',c)}catch(e){document.documentElement.setAttribute('data-tema','claro')}`,
+            __html: `try{var d=document.documentElement;var m=localStorage.getItem('mf_tema_modo');d.setAttribute('data-tema','claro');d.setAttribute('data-menu',m==='escuro'?'grafite':m==='preto'?'preto':'claro');var c=localStorage.getItem('mf_tema_cor');if(c)d.style.setProperty('--tema',c)}catch(e){document.documentElement.setAttribute('data-tema','claro');document.documentElement.setAttribute('data-menu','claro')}`,
           }}
         />
       </head>

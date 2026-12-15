@@ -240,7 +240,7 @@ export function AppSidebar({
   return (
     <>
       {/* Barra superior (só no celular) */}
-      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-barra-traco bg-barra px-4 md:hidden">
+      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-barra-traco bg-barra px-4 md:hidden barra-app">
         <LogoManuFlow tamanho={28} className="text-barra-texto" />
         <button
           onClick={() => setAberto(true)}
@@ -258,7 +258,7 @@ export function AppSidebar({
             className="absolute inset-0 bg-black/50"
             onClick={() => setAberto(false)}
           />
-          <aside className="absolute left-0 top-0 flex h-full w-64 flex-col bg-barra px-4 py-5 text-barra-texto">
+          <aside className="absolute left-0 top-0 barra-app flex h-full w-64 flex-col bg-barra px-4 py-5 text-barra-texto">
             <button
               onClick={() => setAberto(false)}
               className="mb-2 self-end text-barra-suave hover:text-barra-texto"
@@ -280,7 +280,7 @@ export function AppSidebar({
 
       {/* Barra fixa (computador) */}
       <aside
-        className={`sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-barra-traco bg-barra px-3.5 py-5 text-barra-texto transition-[width] duration-200 md:flex ${
+        className={`sticky top-0 hidden h-dvh shrink-0 flex-col barra-app border-r border-barra-traco bg-barra px-3.5 py-5 text-barra-texto transition-[width] duration-200 md:flex ${
           recolhido ? "w-[76px]" : "w-64"
         }`}
       >

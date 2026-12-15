@@ -523,6 +523,34 @@
   --barra-traco: transparent;
   --barra-realce: #004243;
 }
+/* ── MODO "ESCURO" = MENU GRAFITE (15/12/2026) ───────────────────────────────
+   Pedido: preto ou grafite, e sutil — sem trocar o fundo inteiro. O conteúdo
+   fica no papel do modo claro; só a barra lateral escurece. Vem DEPOIS do
+   bloco claro acima de propósito: mesma especificidade, ganha o último.
+   O escuro de tela inteira (data-tema="escuro", acima e abaixo) não é mais
+   aplicado pelo seletor; ficou guardado. */
+:root:is([data-menu="grafite"], [data-menu="preto"]) {
+  --barra-fundo: #1c1d1f;
+  --barra-texto: #f2f2f2;
+  --barra-suave: rgba(242, 242, 242, 0.62);
+  --barra-fraca: rgba(242, 242, 242, 0.38);
+  --barra-ativo: rgba(255, 255, 255, 0.1);
+  --barra-ativo-texto: #ffffff;
+  --barra-hover: rgba(255, 255, 255, 0.05);
+  --barra-traco: rgba(255, 255, 255, 0.07);
+  --barra-realce: #ffffff;
+}
+/* Preto: o mesmo menu, no preto puro. */
+:root[data-menu="preto"] {
+  --barra-fundo: #000000;
+  --barra-traco: rgba(255, 255, 255, 0.09);
+}
+/* O pino petróleo some no escuro: no menu ele vira branco com o M do fundo. */
+:root:is([data-menu="grafite"], [data-menu="preto"]) .barra-app {
+  --marca-pino: #ffffff;
+  --marca-letra: var(--barra-fundo);
+}
+
 :root[data-tema="claro"] .area-app {
   --background: #e4e1da;
   --foreground: #16201f;
