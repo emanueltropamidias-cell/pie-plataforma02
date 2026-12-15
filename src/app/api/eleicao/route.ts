@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { temAcessoPlanilha } from "@/lib/acesso-planilha";
 import { nomeDeArquivo, planilha } from "@/lib/planilha";
 import {
   aleatorio,
@@ -122,6 +123,16 @@ export async function GET(request: Request) {
   if (sp.get("lista") === "1" && uf) {
     const resultado = (["eleito", "segundo", "suplente", "nao"] as const).find((r) => r === sp.get("resultado")) ?? null;
     const csv = sp.get("formato") === "csv";
+    // Planilha é paga (R$ 67, migração 0063). A tela já oferece a compra antes
+    // de chegar aqui; esta é a tranca de verdade, para quem chamar o endereço direto.
+    if (csv) {
+      const sb = await createClient();
+      const {
+        data: { user },
+      } = await sb.auth.getUser();
+      if (!user || !(await temAcessoPlanilha(sb, user.id)))
+        return NextResponse.json({ erro: "A planilha é liberada para quem apoia o ManuFlow. Abra a tela de dados e toque em Planilha." }, { status: 402 });
+    }
     const lista = await listarCandidatos({
       ano,
       uf,

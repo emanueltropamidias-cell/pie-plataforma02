@@ -88,9 +88,10 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Arquivos estáticos (imagem e áudio) e /api/versao não passam por aqui:
+    // Arquivos estáticos (imagem e áudio), /api/versao e o webhook do Asaas
+    // (que se autentica pelo próprio token) não passam por aqui:
     // não há sessão para renovar e cada passagem custaria uma ida ao servidor
     // de autenticação.
-    "/((?!_next/static|_next/image|favicon.ico|api/versao|.*\\.(?:svg|png|jpg|jpeg|gif|webp|wav|mp3|ogg|m4a)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/versao|api/asaas|.*\\.(?:svg|png|jpg|jpeg|gif|webp|wav|mp3|ogg|m4a)$).*)",
   ],
 };
