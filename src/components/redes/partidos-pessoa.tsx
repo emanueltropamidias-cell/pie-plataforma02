@@ -85,7 +85,7 @@ export function PartidosDaPessoa({ candidaturas }: { candidaturas: { ano: number
         <a href={FONTE_IDEOLOGIA.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-tinta-600">
           {FONTE_IDEOLOGIA.curta}
         </a>
-        . Não é classificação do ManuFlow. Logos: Wikimedia Commons, licença livre.
+        . Não é classificação do ManuFlow. Logos: marcas dos partidos, só para identificá-los (Wikimedia Commons e Wikipedia).
         {creditos.length ? ` ${creditos.join(" · ")}.` : ""}
       </p>
     </div>

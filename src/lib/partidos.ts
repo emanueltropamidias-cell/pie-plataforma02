@@ -3,10 +3,12 @@
 // pública e o que mais vier mostrar partido.
 //
 // ── Logo ───────────────────────────────────────────────────────────────────
-// Do Wikimedia Commons, só arquivo com licença livre (quase todos domínio
-// público; PCB e PSTU pedem atribuição — `credito`). Ficam em public/partidos/.
-// Sem logo livre (Republicanos, PDT, Missão, UP e os extintos): selo com a cor
-// e o número.
+// Do Wikimedia Commons, quase todas em domínio público (PCB e PSTU pedem
+// atribuição — `credito`). Republicanos e Missão vêm da Wikipedia em português,
+// onde são de uso restrito: marca do partido, usada só para identificá-lo, como
+// a própria Wikipedia faz. Partido que só trocou de nome usa a logo do nome
+// atual (PMDB → MDB). Ficam em public/partidos/. Sem logo (PRP): selo com a
+// cor e o número.
 //
 // ── Esquerda e direita ─────────────────────────────────────────────────────
 // NÃO é opinião do ManuFlow. É a nota (0 = extrema-esquerda, 10 =
@@ -48,9 +50,9 @@ const P: Partido[] = [
   { sigla: "PP", numero: 11, nome: "Progressistas", cor: "#2a6db3", logo: "pp.png", nota: 8.2 },
   { sigla: "MDB", numero: 15, nome: "Movimento Democrático Brasileiro", cor: "#e8a314", logo: "mdb.png", nota: 7.01 },
   { sigla: "PSD", numero: 55, nome: "Partido Social Democrático", cor: "#1b5fa8", logo: "psd.png", nota: 7.09, doutrina: "social-democrata" },
-  { sigla: "REPUBLICANOS", numero: 10, nome: "Republicanos", cor: "#1c6db5", nota: 7.78, notaComo: "PRB" },
+  { sigla: "REPUBLICANOS", numero: 10, nome: "Republicanos", cor: "#1c6db5", logo: "republicanos.png", nota: 7.78, notaComo: "PRB" },
   { sigla: "PSDB", numero: 45, nome: "Partido da Social Democracia Brasileira", cor: "#1d4f9e", logo: "psdb.png", nota: 7.11, doutrina: "social-democrata" },
-  { sigla: "PDT", numero: 12, nome: "Partido Democrático Trabalhista", cor: "#d8262e", nota: 3.92, doutrina: "trabalhista" },
+  { sigla: "PDT", numero: 12, nome: "Partido Democrático Trabalhista", cor: "#d8262e", logo: "pdt.png", nota: 3.92, doutrina: "trabalhista" },
   { sigla: "PSB", numero: 40, nome: "Partido Socialista Brasileiro", cor: "#e3262d", logo: "psb.png", nota: 4.05, doutrina: "socialista" },
   { sigla: "PSOL", numero: 50, nome: "Partido Socialismo e Liberdade", cor: "#6a2a8f", logo: "psol.png", nota: 1.28, doutrina: "socialista" },
   { sigla: "PCdoB", numero: 65, nome: "Partido Comunista do Brasil", cor: "#c8102e", logo: "pcdob.png", nota: 1.92, doutrina: "comunista" },
@@ -70,30 +72,30 @@ const P: Partido[] = [
   { sigla: "PCB", numero: 21, nome: "Partido Comunista Brasileiro", cor: "#d0021b", logo: "pcb.png", credito: "Logo: PCB, CC BY-SA 2.5 BR, via Wikimedia Commons", nota: 0.91, doutrina: "comunista" },
   { sigla: "PSTU", numero: 16, nome: "Partido Socialista dos Trabalhadores Unificado", cor: "#d6101c", logo: "pstu.png", credito: "Logo: PSTU, com atribuição, via Wikimedia Commons", nota: 0.51, doutrina: "socialista" },
   { sigla: "PCO", numero: 29, nome: "Partido da Causa Operária", cor: "#b5121b", logo: "pco.png", nota: 0.61 },
-  { sigla: "UP", numero: 80, nome: "Unidade Popular", cor: "#b71c1c" },
-  { sigla: "MISSÃO", numero: 14, nome: "Partido Missão", cor: "#3b4a9c" },
+  { sigla: "UP", numero: 80, nome: "Unidade Popular", cor: "#b71c1c", logo: "up.png" },
+  { sigla: "MISSÃO", numero: 14, nome: "Partido Missão", cor: "#3b4a9c", logo: "missao.png" },
 
   // ── extintos ou com outro nome hoje ──
-  { sigla: "PMDB", numero: 15, nome: "Partido do Movimento Democrático Brasileiro", cor: "#e8a314", virou: "MDB", comoVirou: "mudou o nome para MDB em 2017", nota: 7.01, notaComo: "MDB" },
-  { sigla: "PRB", numero: 10, nome: "Partido Republicano Brasileiro", cor: "#1c6db5", virou: "REPUBLICANOS", comoVirou: "mudou o nome para Republicanos em 2019", nota: 7.78 },
-  { sigla: "PR", numero: 22, nome: "Partido da República", cor: "#1f4e9c", virou: "PL", comoVirou: "mudou o nome para PL em 2019", nota: 7.78 },
-  { sigla: "PPS", numero: 23, nome: "Partido Popular Socialista", cor: "#e2007a", virou: "CIDADANIA", comoVirou: "mudou o nome para Cidadania em 2019", nota: 4.92, doutrina: "socialista" },
-  { sigla: "SD", numero: 77, nome: "Solidariedade", cor: "#f26522", virou: "SOLIDARIEDADE", comoVirou: "passou a usar a sigla Solidariedade", nota: 6.5 },
-  { sigla: "PTN", numero: 19, nome: "Partido Trabalhista Nacional", cor: "#1aa36a", virou: "PODE", comoVirou: "virou Podemos em 2017", nota: 7.24, notaComo: "Podemos", doutrina: "trabalhista" },
-  { sigla: "PSDC", numero: 27, nome: "Partido Social Democrata Cristão", cor: "#1d3f94", virou: "DC", comoVirou: "virou Democracia Cristã em 2017", nota: 8.11, notaComo: "DC", doutrina: "cristã" },
-  { sigla: "PT do B", numero: 70, nome: "Partido Trabalhista do Brasil", cor: "#f08a1c", virou: "AVANTE", comoVirou: "virou Avante em 2017", nota: 6.32, notaComo: "Avante", doutrina: "trabalhista" },
-  { sigla: "PTC", numero: 36, nome: "Partido Trabalhista Cristão", cor: "#1d4fa3", virou: "AGIR", comoVirou: "virou Agir em 2022", nota: 7.86, doutrina: "cristã" },
-  { sigla: "PMN", numero: 33, nome: "Partido da Mobilização Nacional", cor: "#d32f2f", virou: "MOBILIZA", comoVirou: "mudou o nome para Mobiliza", nota: 6.88 },
-  { sigla: "PMB", numero: 35, nome: "Partido da Mulher Brasileira", cor: "#1e5aa8", virou: "DEMOCRATA", comoVirou: "mudou o nome para Democrata", nota: 6.9 },
-  { sigla: "PATRIOTA", numero: 51, nome: "Patriota", cor: "#1b7a3e", virou: "PRD", comoVirou: "juntou-se ao PTB e formou o PRD em 2023", nota: 8.55 },
-  { sigla: "PEN", numero: 51, nome: "Partido Ecológico Nacional", cor: "#1b7a3e", virou: "PRD", comoVirou: "virou Patriota em 2018, hoje PRD", nota: 8.55, notaComo: "Patriota", doutrina: "ecologista" },
-  { sigla: "PTB", numero: 14, nome: "Partido Trabalhista Brasileiro", cor: "#1a1a1a", virou: "PRD", comoVirou: "juntou-se ao Patriota e formou o PRD em 2023", nota: 6.1, doutrina: "trabalhista" },
-  { sigla: "DEM", numero: 25, nome: "Democratas", cor: "#0d6b3a", virou: "UNIÃO", comoVirou: "juntou-se ao PSL e formou o União Brasil em 2022", nota: 8.57 },
-  { sigla: "PSL", numero: 17, nome: "Partido Social Liberal", cor: "#1d3a8a", virou: "UNIÃO", comoVirou: "juntou-se ao DEM e formou o União Brasil em 2022", nota: 8.11, doutrina: "liberal" },
-  { sigla: "PHS", numero: 31, nome: "Partido Humanista da Solidariedade", cor: "#2c7a4b", virou: "PODE", comoVirou: "foi incorporado ao Podemos em 2019", nota: 6.96 },
+  { sigla: "PMDB", numero: 15, nome: "Partido do Movimento Democrático Brasileiro", cor: "#e8a314", logo: "mdb.png", virou: "MDB", comoVirou: "mudou o nome para MDB em 2017", nota: 7.01, notaComo: "MDB" },
+  { sigla: "PRB", numero: 10, nome: "Partido Republicano Brasileiro", cor: "#1c6db5", logo: "republicanos.png", virou: "REPUBLICANOS", comoVirou: "mudou o nome para Republicanos em 2019", nota: 7.78 },
+  { sigla: "PR", numero: 22, nome: "Partido da República", cor: "#1f4e9c", logo: "pl.png", virou: "PL", comoVirou: "mudou o nome para PL em 2019", nota: 7.78 },
+  { sigla: "PPS", numero: 23, nome: "Partido Popular Socialista", cor: "#e2007a", logo: "cidadania.png", virou: "CIDADANIA", comoVirou: "mudou o nome para Cidadania em 2019", nota: 4.92, doutrina: "socialista" },
+  { sigla: "SD", numero: 77, nome: "Solidariedade", cor: "#f26522", logo: "solidariedade.png", virou: "SOLIDARIEDADE", comoVirou: "passou a usar a sigla Solidariedade", nota: 6.5 },
+  { sigla: "PTN", numero: 19, nome: "Partido Trabalhista Nacional", cor: "#1aa36a", logo: "pode.png", virou: "PODE", comoVirou: "virou Podemos em 2017", nota: 7.24, notaComo: "Podemos", doutrina: "trabalhista" },
+  { sigla: "PSDC", numero: 27, nome: "Partido Social Democrata Cristão", cor: "#1d3f94", logo: "dc.png", virou: "DC", comoVirou: "virou Democracia Cristã em 2017", nota: 8.11, notaComo: "DC", doutrina: "cristã" },
+  { sigla: "PT do B", numero: 70, nome: "Partido Trabalhista do Brasil", cor: "#f08a1c", logo: "avante.png", virou: "AVANTE", comoVirou: "virou Avante em 2017", nota: 6.32, notaComo: "Avante", doutrina: "trabalhista" },
+  { sigla: "PTC", numero: 36, nome: "Partido Trabalhista Cristão", cor: "#1d4fa3", logo: "agir.png", virou: "AGIR", comoVirou: "virou Agir em 2022", nota: 7.86, doutrina: "cristã" },
+  { sigla: "PMN", numero: 33, nome: "Partido da Mobilização Nacional", cor: "#d32f2f", logo: "mobiliza.png", virou: "MOBILIZA", comoVirou: "mudou o nome para Mobiliza", nota: 6.88 },
+  { sigla: "PMB", numero: 35, nome: "Partido da Mulher Brasileira", cor: "#1e5aa8", logo: "democrata.png", virou: "DEMOCRATA", comoVirou: "mudou o nome para Democrata", nota: 6.9 },
+  { sigla: "PATRIOTA", numero: 51, nome: "Patriota", cor: "#1b7a3e", logo: "patriota.png", virou: "PRD", comoVirou: "juntou-se ao PTB e formou o PRD em 2023", nota: 8.55 },
+  { sigla: "PEN", numero: 51, nome: "Partido Ecológico Nacional", cor: "#1b7a3e", logo: "patriota.png", virou: "PRD", comoVirou: "virou Patriota em 2018, hoje PRD", nota: 8.55, notaComo: "Patriota", doutrina: "ecologista" },
+  { sigla: "PTB", numero: 14, nome: "Partido Trabalhista Brasileiro", cor: "#1a1a1a", logo: "ptb.png", virou: "PRD", comoVirou: "juntou-se ao Patriota e formou o PRD em 2023", nota: 6.1, doutrina: "trabalhista" },
+  { sigla: "DEM", numero: 25, nome: "Democratas", cor: "#0d6b3a", logo: "dem.png", virou: "UNIÃO", comoVirou: "juntou-se ao PSL e formou o União Brasil em 2022", nota: 8.57 },
+  { sigla: "PSL", numero: 17, nome: "Partido Social Liberal", cor: "#1d3a8a", logo: "psl.png", virou: "UNIÃO", comoVirou: "juntou-se ao DEM e formou o União Brasil em 2022", nota: 8.11, doutrina: "liberal" },
+  { sigla: "PHS", numero: 31, nome: "Partido Humanista da Solidariedade", cor: "#2c7a4b", logo: "phs.png", virou: "PODE", comoVirou: "foi incorporado ao Podemos em 2019", nota: 6.96 },
   { sigla: "PRP", numero: 44, nome: "Partido Republicano Progressista", cor: "#1d4f8f", virou: "PATRIOTA", comoVirou: "foi incorporado ao Patriota em 2019, hoje PRD", nota: 7.59 },
-  { sigla: "PPL", numero: 54, nome: "Partido Pátria Livre", cor: "#b71c1c", virou: "PCdoB", comoVirou: "foi incorporado ao PCdoB em 2019", nota: 7.27 },
-  { sigla: "PROS", numero: 90, nome: "Partido Republicano da Ordem Social", cor: "#f39200", virou: "SOLIDARIEDADE", comoVirou: "foi incorporado ao Solidariedade em 2023", nota: 7.47 },
+  { sigla: "PPL", numero: 54, nome: "Partido Pátria Livre", cor: "#b71c1c", logo: "ppl.png", virou: "PCdoB", comoVirou: "foi incorporado ao PCdoB em 2019", nota: 7.27 },
+  { sigla: "PROS", numero: 90, nome: "Partido Republicano da Ordem Social", cor: "#f39200", logo: "pros.png", virou: "SOLIDARIEDADE", comoVirou: "foi incorporado ao Solidariedade em 2023", nota: 7.47 },
   { sigla: "PSC", numero: 20, nome: "Partido Social Cristão", cor: "#0f7a3d", logo: "psc.png", virou: "PODE", comoVirou: "foi incorporado ao Podemos em 2023", nota: 8.33, doutrina: "cristã" },
 ];
 
