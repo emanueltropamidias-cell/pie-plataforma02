@@ -15,7 +15,9 @@ ManuFlow. O engajamento da série é o que traz gente para a plataforma.
 - **Tipos de cena:** `gancho` (frase de impacto no escuro), `frase` (texto grande; `*palavra*`
   destaca), `conta` (A ÷ B = resultado, com contagem), `cadeiras` (cadeiras enchendo por
   grupo), `versus` (dois cartões lado a lado), `print` (tela da plataforma), `cta` (curte,
-  segue, comenta + ManuFlow).
+  segue, comenta + ManuFlow), `personagem` (boneco falando com balão).
+- **Personagens (pedido do Emanuel, 15/12/2026):** bonecos desenhados em código, nunca pessoa real. Cada um escolhe pele, cabelo (curto, lateral, longo, coque, cacheado, careca), roupa (terno com gravata, camiseta, blusa), óculos e barba. A expressão muda na cena: no `versus`, quem perde fica triste e quem ganha sorri.
+- **Cores livres:** a série não precisa seguir a identidade da plataforma. Cada vídeo pode ter `tema` próprio no `cenas.json`. O 01 usa creme, azul-marinho, coral e amarelo.
 - **Regras da série:**
   - 35 a 55 s, uma ideia por vídeo, e o gancho nos 2 primeiros segundos;
   - terminar com pergunta, que puxa comentário;
