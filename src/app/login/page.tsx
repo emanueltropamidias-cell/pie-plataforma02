@@ -40,6 +40,8 @@ export default function LoginPage() {
   const [detalhe, setDetalhe] = useState<string | null>(null);
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
+    // O botão "Criar conta" do site (/) chega com ?criar=1 e já abre o cadastro.
+    if (p.has("criar")) setModo("criar");
     const erro = p.get("erro");
     if (!erro) return;
     setMsg({ tipo: "erro", texto: erro });

@@ -78,7 +78,7 @@ export default async function Home() {
     data: { user },
   } = await supabase.auth.getUser();
   const entrar = user ? { href: "/estrategia", rotulo: "Abrir a plataforma" } : { href: "/login", rotulo: "Entrar" };
-  const criar = user ? entrar : { href: "/login", rotulo: "Criar conta grátis" };
+  const criar = user ? entrar : { href: "/login?criar=1", rotulo: "Criar conta grátis" };
 
   const contato = SITE.contato
     ? { href: `mailto:${SITE.contato}`, rotulo: SITE.contato, tipo: "E-mail", icone: Mail }
@@ -108,9 +108,17 @@ export default async function Home() {
               </a>
             ))}
           </nav>
-          <Link href={entrar.href} className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-[13.5px] font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
-            {entrar.rotulo} <ArrowRight size={15} />
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href={entrar.href} className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13.5px] font-bold text-white ring-1 ring-white/20 transition hover:bg-white/10">
+              {entrar.rotulo}
+              {user && <ArrowRight size={15} />}
+            </Link>
+            {!user && (
+              <Link href={criar.href} className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13.5px] font-extrabold transition hover:brightness-105" style={{ backgroundColor: C.lima, color: C.fundo }}>
+                Criar conta <ArrowRight size={15} />
+              </Link>
+            )}
+          </div>
         </header>
 
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-10 pt-8 sm:px-8 lg:grid-cols-12 lg:pt-14">
