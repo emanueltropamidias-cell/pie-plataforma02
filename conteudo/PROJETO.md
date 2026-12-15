@@ -28,7 +28,7 @@
 - **Fonte da verdade:** `src/app/globals.css` (bloco "IDENTIDADE MANUFLOW", 20/10/2026) e `src/app/layout.tsx`. Se mudar lá, vale para os vídeos.
 - **Resumo (22/10/2026):** azul elétrico `#3b6cff` (tema); modo escuro padrão com fundo `#080b14` e cartões `#111727`; modo claro com menu preto. Fontes: **Inter** no texto e **Sora** em títulos e números.
 - **Logo:** "**Manu**Flow" (Manu em negrito, Flow fino) com o ícone "M"; `conteudo/referencias/logo.png`. Subtítulo: "Plataforma de Inteligência".
-- **Assinatura no fim do vídeo:** "uma empresa Opifex" (usado no vídeo de 2026-10-22; confirmar)
+- **Assinatura no fim do vídeo:** nenhuma. Emanuel pediu em 15/12/2026 para tirar "uma empresa Opifex" dos vídeos.
 - **Chamada (CTA):** fechar todo vídeo convidando a conhecer o ManuFlow (link na bio). Texto exato e endereço a definir: hoje o site é `pie-plataforma02.vercel.app`, que não serve de vitrine.
 
 ## 6. Formatos que o projeto usa

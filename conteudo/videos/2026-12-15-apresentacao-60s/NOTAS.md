@@ -19,9 +19,18 @@
 | evolucao | Compare duas eleições. Verde é onde o voto cresceu. Vermelho, onde caiu. | `evolucao.jpg` (só o mapa) |
 | oportunidades | E descubra onde ainda tem voto em jogo: muito eleitor, e pouco voto. | `oportunidades.jpg` (só o mapa) |
 | fonte | Tudo vem do TSE e do IBGE… 2022, 2024 e 2026, no Brasil inteiro. | Brasil por estados + anos |
-| cta | ManuFlow. Consultar é de graça. Crie a sua conta: o link está na bio. | Logo, botão, "uma empresa Opifex" |
+| cta | ManuFlow. Consultar é de graça. Crie a sua conta: o link está na bio. | Logo e botão (sem "uma empresa Opifex", a pedido em 15/12) |
 
 ## Pendências
 
-- Sem trilha: pôr música da biblioteca do Instagram ao postar (ajuda o alcance).
+- Trilha resolvida na versão 2 (abaixo).
 - Link da bio ainda é `pie-plataforma02.vercel.app`.
+
+## Versão 2 (motion), 15/12/2026
+
+- Pedido do Emanuel: mais motion, música de fundo e sem "uma empresa Opifex".
+- Motion: transição de empurrão com mola, títulos palavra a palavra, prints em 3D, Brasil se desenhando, legenda que acende a palavra falada, fundo com grade e luzes.
+- Música: "Inspired", Kevin MacLeod (incompetech.com), CC BY 4.0. **O crédito vai na legenda do post.** Abaixa sozinha quando a voz fala.
+- Saída: `Desktop\Videos IA\manuflow-60s-motion.mp4`
+- Voz continua a do Edge: o serviço grátis recusa SSML (pausa, tom, ênfase). Entonação natural depende da voz do Gemini (chave do Google AI Studio).
+- Skill do Remotion (`remotion-dev/skills`) avaliada; a instalação foi barrada pela permissão do Claude Code. Licença do Remotion: grátis até 3 funcionários.
