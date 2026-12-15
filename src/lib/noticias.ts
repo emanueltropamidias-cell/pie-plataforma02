@@ -55,9 +55,20 @@ export const FONTES: Fonte[] = [
     url: "https://www.cnnbrasil.com.br/feed/",
     tipo: "portal",
     cor: "#cc0000",
+    // O feed não traz a foto da matéria, só as dos "Leia também" (de outras
+    // matérias). Melhor sem foto que com foto errada.
+    semFoto: true,
     soPolitica: (n) => n.link.includes("/politica/"),
   },
-  { id: "poder360", nome: "Poder360", url: "https://www.poder360.com.br/feed/", tipo: "politica", cor: "#1d4f91" },
+  {
+    id: "poder360",
+    nome: "Poder360",
+    url: "https://www.poder360.com.br/feed/",
+    tipo: "politica",
+    cor: "#1d4f91",
+    // O feed também traz esporte e variedades (seção no endereço).
+    soPolitica: (n) => !/\/poder-(sportsmkt|esportes|entretenimento|saude|tecnologia|cultura)\//.test(n.link),
+  },
   { id: "jota", nome: "JOTA", url: "https://www.jota.info/feed", tipo: "politica", cor: "#e4002b" },
   { id: "gazeta", nome: "Gazeta do Povo", url: "https://www.gazetadopovo.com.br/feed/rss/republica.xml", tipo: "portal", cor: "#00539f" },
   { id: "carta", nome: "CartaCapital", url: "https://www.cartacapital.com.br/politica/feed/", tipo: "portal", cor: "#d71920" },
@@ -208,19 +219,42 @@ function linkDe(item: string) {
   return /^https?:/.test(guid) ? guid : "";
 }
 
+// Imagens de "Leia também" e de matéria relacionada não são da notícia.
+const IMG_DE_OUTRA = /read-too|related|relacionad|leia-tambem|thumbnail-image|box-player/i;
+
 function fotoDe(item: string): string | undefined {
-  const achados = [
-    item.match(/<media:(?:content|thumbnail)[^>]*url="([^"]+)"/i),
-    item.match(/<enclosure[^>]*url="([^"]+)"[^>]*type="image/i),
-    item.match(/<enclosure[^>]*type="image[^"]*"[^>]*url="([^"]+)"/i),
-    item.match(/<img[^>]*src=["']([^"']+)/i),
-    item.match(/&lt;img[^&]*src=(?:&quot;|")([^&"]+)/i),
+  const candidatos: (string | undefined)[] = [
+    item.match(/<media:content[^>]*url="([^"]+)"/i)?.[1],
+    item.match(/<enclosure[^>]*url="([^"]+)"[^>]*type="image/i)?.[1],
+    item.match(/<enclosure[^>]*type="image[^"]*"[^>]*url="([^"]+)"/i)?.[1],
+    item.match(/<media:thumbnail[^>]*url="([^"]+)"/i)?.[1],
   ];
-  for (const m of achados) {
-    const u = m?.[1]?.replace(/&amp;/g, "&");
-    if (u && /^https:\/\//.test(u) && !/logo|\.svg|\.gif|avatar|placeholder/i.test(u)) return u;
+  // Depois, a primeira <img> do texto (crua ou escapada) que não seja de outra matéria.
+  for (const m of item.matchAll(/(?:<|&lt;)img([\s\S]*?)(?:>|&gt;)/gi)) {
+    const attrs = m[1].replace(/&quot;/g, '"');
+    if (IMG_DE_OUTRA.test(attrs)) continue;
+    candidatos.push(attrs.match(/src="([^"]+)"/i)?.[1] ?? attrs.match(/src='([^']+)'/i)?.[1]);
+    break;
+  }
+  for (const c of candidatos) {
+    const u = c?.replace(/&amp;/g, "&");
+    if (u && /^https:\/\//.test(u) && !/logo|\.svg|\.gif|avatar|placeholder/i.test(u)) return tamanhoOriginal(u);
   }
   return undefined;
+}
+
+/**
+ * WordPress põe o tamanho no nome ("foto-150x150.jpg"); sem o sufixo é a foto
+ * original, que sempre existe no mesmo endereço. Assim a manchete grande não
+ * fica borrada.
+ */
+function tamanhoOriginal(u: string) {
+  return /\/wp-content\/uploads\//.test(u) ? u.replace(/-\d{2,4}x\d{2,4}(?=\.(?:jpe?g|png|webp)(?:\.webp)?(?:$|\?))/i, "").replace(/(\.(?:jpe?g|png))\.webp$/i, "$1") : u;
+}
+
+/** Foto de vídeo do YouTube (480 px) fica fora da manchete grande. */
+export function fotoNitida(u: string) {
+  return !/ytimg\.com|youtube\.com|[?&]w=\d{1,3}(?:&|$)/.test(u);
 }
 
 function cortar(s: string, max = 240) {

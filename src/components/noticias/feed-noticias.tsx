@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Foto } from "@/components/noticias/foto";
 import { ArrowUpRight, Clock, MapPin, Newspaper, Search, ShieldCheck } from "lucide-react";
 import UFS from "@/lib/ufs.json";
-import { ROTULO_TIPO, TEMAS, type Noticia, type TemaId, type TipoFonte } from "@/lib/noticias";
+import { ROTULO_TIPO, TEMAS, fotoNitida, type Noticia, type TemaId, type TipoFonte } from "@/lib/noticias";
 
 // A lista de notícias com os filtros: tema, estado, veículo e busca por
 // palavra. As checagens (Lupa, Estadão Verifica) ficam numa coluna à parte,
@@ -83,6 +83,9 @@ export function FeedNoticias({
     if (destaques.length >= 5) break;
     if (n.foto && !destaques.some((d) => d.fonte === n.fonte)) destaques.push(n);
   }
+  // A grande precisa de foto nítida (vídeo do YouTube vem em 480 px e borra).
+  const iNitida = destaques.findIndex((d) => fotoNitida(d.foto!));
+  if (iNitida > 0) destaques.unshift(...destaques.splice(iNitida, 1));
   const idsDestaque = new Set(destaques.map((d) => d.id));
   const resto = filtradas.filter((n) => !idsDestaque.has(n.id));
   const visiveis = resto.slice(0, limite);
