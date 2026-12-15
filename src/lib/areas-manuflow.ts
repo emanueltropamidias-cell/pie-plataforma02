@@ -1,4 +1,4 @@
-import { BarChart3, ListChecks, Newspaper, Share2, UserRound, type LucideIcon } from "lucide-react";
+import { BarChart3, Landmark, ListChecks, Newspaper, Share2, UserRound, type LucideIcon } from "lucide-react";
 
 // As áreas do ManuFlow, num lugar só: o menu lateral lista as que já abrem e a
 // página Sobre apresenta todas, com o estado de cada uma. Área nova entra aqui
@@ -31,6 +31,13 @@ export const AREAS: Area[] = [
     href: "/estrategia/perfil",
     estado: "pronta",
     resumo: "Quem é cada candidato do Brasil: a história, as redes e como ele se compara, em gênero, idade e estudo, com quem disputou e com quem vota.",
+  },
+  {
+    rotulo: "Partidos do Brasil",
+    icone: Landmark,
+    href: "/partidos",
+    estado: "pronta",
+    resumo: "Todos os partidos entre esquerda e direita, quantos eleitos têm, onde elegem, de onde vieram e quem entrou e saiu de cada um.",
   },
   {
     rotulo: "Redes sociais dos políticos",

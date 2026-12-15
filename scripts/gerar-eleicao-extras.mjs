@@ -36,6 +36,12 @@
 //                        2022–2026, [ano, UF, chave] — só quem disputou mais
 //                        de um ano. A ligação é o TÍTULO DE ELEITOR: o CPF
 //                        vem "-4" (oculto) em 2024, e nome repete.
+//   partidos-brasil.json (só em 2026, vale para todos os anos) — a aba
+//                        Partidos: por partido, candidatos e eleitos por cargo
+//                        de 2010 a 2026, eleitos por estado, os eleitos de 2026
+//                        para cargo federal/estadual e quem trocou de partido
+//                        entre duas candidaturas (pelo título). Rodar com
+//                        --partidos.
 //   anteriores/<UF>.json por chave: as candidaturas da mesma pessoa de 2010 a
 //                        2020, que não têm voto na plataforma — [ano, cargo,
 //                        UF, unidade, partido, resultado, foi ao 2º turno].
@@ -458,10 +464,87 @@ async function pessoas() {
   console.log(`anteriores: ${antigos.size} pessoas com candidatura antes de 2022`);
 }
 
+// ── PARTIDOS DO BRASIL (2010 a 2026) ───────────────────────────────────────
+
+const CARGOS_PARTIDO = new Set(["PRESIDENTE", "GOVERNADOR", "SENADOR", "DEPUTADO FEDERAL", "DEPUTADO ESTADUAL", "DEPUTADO DISTRITAL", "PREFEITO", "VEREADOR"]);
+const DESTAQUE = new Set(["PRESIDENTE", "GOVERNADOR", "SENADOR", "DEPUTADO FEDERAL"]);
+const ELEITO = new Set(["ELEITO", "ELEITO POR QP", "ELEITO POR MÉDIA", "MÉDIA"]);
+// A mesma sigla grafada de jeitos diferentes pelo TSE.
+const siglaUnica = (s) => ({ "PC DO B": "PCdoB", PCDOB: "PCdoB", "PT DO B": "PT do B" })[s.toUpperCase()] ?? s;
+
+async function partidosBrasil() {
+  const ANOS = [2010, 2012, 2014, 2016, 2018, 2020, 2022, 2024, 2026];
+  const P = {}; // sigla → { anos: {ano: {c, e: {cargo: n}}}, ufs: {ano: {uf: n}}, destaque: [] }
+  const pessoas = new Map(); // título → [[ano, sigla]]
+  const contados = new Set();
+  const de = (sg) => (P[sg] ??= { anos: {}, ufs: {}, destaque: [] });
+  for (const ano of ANOS) {
+    const z = zip(`consulta_cand_${ano}.zip`);
+    if (!z) continue;
+    const dentro = noZip(z);
+    let n = 0;
+    for (const uf of ["BR", ...SIGLAS]) {
+      const nome = `consulta_cand_${ano}_${uf}.csv`;
+      if (!dentro.has(nome)) continue;
+      await lerCsv(z, nome, (v) => {
+        const cargo = (v("DS_CARGO") || "").toUpperCase();
+        if (!CARGOS_PARTIDO.has(cargo)) return;
+        // Só a eleição normal: a suplementar (prefeito cassado, nova eleição)
+        // contaria o mesmo cargo duas vezes.
+        if (!/ORDIN/i.test(v("NM_TIPO_ELEICAO") || "")) return;
+        const sg = siglaUnica(v("SG_PARTIDO") || "");
+        if (!sg || nulo(sg)) return;
+        const turno = inteiro(v("NR_TURNO")) || 1;
+        const sit = (v("DS_SIT_TOT_TURNO") || "").toUpperCase();
+        const p = de(sg);
+        const a = (p.anos[ano] ??= { c: 0, e: {} });
+        if (turno === 1 && sit && !sit.startsWith("#NULO")) a.c++;
+        // Uma pessoa conta uma vez: o TSE marca às vezes "ELEITO" nos dois turnos
+        // (Marconi Perillo, GO 2014).
+        const sq = `${ano}|${v("SQ_CANDIDATO")}`;
+        if (ELEITO.has(sit) && !contados.has(sq)) {
+          contados.add(sq);
+          a.e[cargo] = (a.e[cargo] ?? 0) + 1;
+          const u = v("SG_UF");
+          const porUf = (p.ufs[ano] ??= {});
+          porUf[u] = (porUf[u] ?? 0) + 1;
+          if (ano === 2026 && DESTAQUE.has(cargo))
+            p.destaque.push([uf, chaveDe(v("SQ_CANDIDATO"), 1), cargo, v("NM_URNA_CANDIDATO"), u]);
+        }
+        if (turno === 1) {
+          const titulo = v("NR_TITULO_ELEITORAL_CANDIDATO");
+          if (!nulo(titulo) && /^\d{8,}$/.test(titulo)) {
+            const l = pessoas.get(titulo) ?? [];
+            l.push([ano, sg]);
+            pessoas.set(titulo, l);
+          }
+        }
+        n++;
+      });
+    }
+    console.log(`partidos ${ano}: ${n} candidaturas`);
+  }
+  // Quem trocou de partido entre duas candidaturas seguidas: [de, para, ano da 2ª, pessoas].
+  const trocas = new Map();
+  for (const l of pessoas.values()) {
+    l.sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < l.length; i++) {
+      if (l[i][0] === l[i - 1][0] || l[i][1] === l[i - 1][1]) continue;
+      const k = `${l[i - 1][1]}|${l[i][1]}|${l[i][0]}`;
+      trocas.set(k, (trocas.get(k) ?? 0) + 1);
+    }
+  }
+  const lista = [...trocas].map(([k, n]) => { const [a, b, ano] = k.split("|"); return [a, b, Number(ano), n]; });
+  escritor(2026)("partidos-brasil.json", { anos: ANOS, partidos: P, trocas: lista });
+  console.log(`partidos: ${Object.keys(P).length} siglas, ${lista.length} trocas`);
+}
+
 // ── EXECUÇÃO ────────────────────────────────────────────────────────────────
 
 if (args.includes("--pessoas")) {
   await pessoas();
+} else if (args.includes("--partidos")) {
+  await partidosBrasil();
 } else {
   const ano = parseInt(arg("ano", "2022"), 10);
   const so = new Set(arg("so", "apuracao,quociente,perfil,contas,partido,redes").split(","));

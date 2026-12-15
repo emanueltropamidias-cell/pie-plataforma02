@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { ArrowRight, Flag } from "lucide-react";
-import { FAIXAS, FONTE_IDEOLOGIA, faixaDe, formadoPor, partidoDeHoje, rotuloPartido, passagens, type Partido } from "@/lib/partidos";
+import { FAIXAS, FONTE_IDEOLOGIA, faixaDe, formadoPor, partidoDeHoje, rotuloPartido, slugPartido, passagens, type Partido } from "@/lib/partidos";
 
 // Os partidos por onde a pessoa passou, com logo e número, e onde o partido
 // atual fica entre esquerda e direita. A régua é a de um estudo acadêmico
@@ -54,8 +55,10 @@ export function PartidosDaPessoa({ candidaturas }: { candidaturas: { ano: number
           return (
             <li key={`${x.sigla}${x.de}`} className="flex items-center gap-2">
               {i > 0 && <ArrowRight size={15} className="shrink-0 text-tinta-300" />}
-              <div
-                className={`flex min-w-[132px] flex-col gap-2 rounded-xl border p-3 ${eAtual ? "border-tema bg-tinta-50" : "border-tinta-200 bg-white"}`}
+              <Link
+                href={x.partido ? `/partidos/${slugPartido(x.partido)}` : "/partidos"}
+                title="Ver o partido"
+                className={`flex min-w-[132px] flex-col gap-2 rounded-xl border p-3 transition hover:border-tinta-400 ${eAtual ? "border-tema bg-tinta-50" : "border-tinta-200 bg-white"}`}
               >
                 <div className="flex h-10 items-center">
                   <SeloPartido p={x.partido} sigla={x.sigla} />
@@ -72,13 +75,13 @@ export function PartidosDaPessoa({ candidaturas }: { candidaturas: { ano: number
                   {hoje && hoje.sigla !== x.partido?.sigla && <p className="mt-0.5 text-[11px] font-semibold text-tinta-500">hoje {hoje.nome}</p>}
                 </div>
                 {x.partido?.nota !== undefined && <Faixa nota={x.partido.nota} />}
-              </div>
+              </Link>
             </li>
           );
         })}
       </ol>
 
-      <Regua p={pa} sigla={atual.sigla} />
+      <ReguaPartido p={pa} sigla={atual.sigla} />
 
       <p className="mt-3 text-[11px] leading-snug text-tinta-400">
         Esquerda e direita:{" "}
@@ -92,7 +95,7 @@ export function PartidosDaPessoa({ candidaturas }: { candidaturas: { ano: number
   );
 }
 
-function Regua({ p, sigla }: { p: Partido | null; sigla: string }) {
+export function ReguaPartido({ p, sigla }: { p: Partido | null; sigla: string }) {
   const nome = p?.nome ?? sigla;
   if (!p || p.nota === undefined) {
     return (

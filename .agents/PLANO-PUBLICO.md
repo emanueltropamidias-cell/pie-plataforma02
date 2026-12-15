@@ -103,7 +103,10 @@ Sua cidade, Quociente, Rankings, Comparar, Partidos, Quiz, Doe, Sobre os dados.
 
 ## Lista de próximas áreas e melhorias (pedidos do Emanuel)
 
-- **Aba Partidos** (pedido em 15/12/2026) — todos os partidos do Brasil, cada um com página
+- **Aba Partidos** (pedido em 15/12/2026; etapa 1 no ar em 15/12: vitrine `/partidos` com a régua,
+  tamanho, extintos; página `/partidos/[sigla]` com evolução 2010–2026, mapa, origem, quem
+  chegou e saiu, eleitos de 2026. Faltam: filiados, fundo partidário e eleitoral, fundação,
+  presidente, e programa/estatuto resumidos) — todos os partidos do Brasil, cada um com página
   própria: logo, número, nome, fundação, o que virou (fusões e trocas de nome), ideais e
   doutrina, estatuto e programa, posição entre esquerda e direita, presidente, quantos
   eleitos tem e onde, e a lista dos seus políticos. Já existe a base em

@@ -88,7 +88,7 @@ const P: Partido[] = [
   { sigla: "PMN", numero: 33, nome: "Partido da Mobilização Nacional", cor: "#d32f2f", logo: "mobiliza.png", virou: "MOBILIZA", comoVirou: "mudou o nome para Mobiliza", nota: 6.88 },
   { sigla: "PMB", numero: 35, nome: "Partido da Mulher Brasileira", cor: "#1e5aa8", logo: "democrata.png", virou: "DEMOCRATA", comoVirou: "mudou o nome para Democrata", nota: 6.9 },
   { sigla: "PATRIOTA", numero: 51, nome: "Patriota", cor: "#1b7a3e", logo: "patriota.png", virou: "PRD", comoVirou: "juntou-se ao PTB e formou o PRD em 2023", nota: 8.55 },
-  { sigla: "PEN", numero: 51, nome: "Partido Ecológico Nacional", cor: "#1b7a3e", logo: "patriota.png", virou: "PRD", comoVirou: "virou Patriota em 2018, hoje PRD", nota: 8.55, notaComo: "Patriota", doutrina: "ecologista" },
+  { sigla: "PEN", numero: 51, nome: "Partido Ecológico Nacional", cor: "#1b7a3e", logo: "patriota.png", virou: "PATRIOTA", comoVirou: "mudou o nome para Patriota em 2018", nota: 8.55, notaComo: "Patriota", doutrina: "ecologista" },
   { sigla: "PTB", numero: 14, nome: "Partido Trabalhista Brasileiro", cor: "#1a1a1a", logo: "ptb.png", virou: "PRD", comoVirou: "juntou-se ao Patriota e formou o PRD em 2023", nota: 6.1, doutrina: "trabalhista" },
   { sigla: "DEM", numero: 25, nome: "Democratas", cor: "#0d6b3a", logo: "dem.png", virou: "UNIÃO", comoVirou: "juntou-se ao PSL e formou o União Brasil em 2022", nota: 8.57 },
   { sigla: "PSL", numero: 17, nome: "Partido Social Liberal", cor: "#1d3a8a", logo: "psl.png", virou: "UNIÃO", comoVirou: "juntou-se ao DEM e formou o União Brasil em 2022", nota: 8.11, doutrina: "liberal" },
@@ -108,6 +108,41 @@ export function partido(sigla: string | null | undefined): Partido | null {
   if (!sigla) return null;
   const s = sigla.trim().toUpperCase();
   return POR_SIGLA.get((APELIDOS[s] ?? s).toUpperCase()) ?? null;
+}
+
+/** Endereço da página do partido: "REPUBLICANOS" → "republicanos", "PT do B" → "pt-do-b". */
+export function slugPartido(p: Partido) {
+  return p.sigla.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, "-");
+}
+
+export function partidoPorSlug(slug: string) {
+  return P.find((p) => slugPartido(p) === slug) ?? null;
+}
+
+/** Os partidos em atividade (os que não viraram outro). */
+export function partidosAtivos() {
+  return P.filter((p) => !p.virou);
+}
+
+/** Os que deixaram de existir com esse nome. */
+export function partidosExtintos() {
+  return P.filter((p) => p.virou);
+}
+
+const trocouSoONome = (x: Partido) => !!x.virou && !/juntou-se|incorporado/.test(x.comoVirou ?? "");
+
+/**
+ * As siglas que são o MESMO partido (só troca de nome), do mais antigo ao atual:
+ * Republicanos → ["PRB", "REPUBLICANOS"]. Fusão e incorporação não entram.
+ */
+export function mesmoPartido(p: Partido): string[] {
+  const antes = P.filter((x) => x.virou === p.sigla && trocouSoONome(x)).flatMap((x) => mesmoPartido(x));
+  return [...antes, p.sigla];
+}
+
+/** De onde o partido veio: trocas de nome, fusões e incorporações que deram nele. */
+export function origensDe(p: Partido): Partido[] {
+  return P.filter((x) => x.virou === p.sigla);
 }
 
 /** Como mostrar a sigla: "REPUBLICANOS" vira "Republicanos"; "PSDB" fica. */

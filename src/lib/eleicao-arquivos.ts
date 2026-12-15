@@ -783,6 +783,17 @@ export async function anterioresDe(id: number): Promise<CandidaturaAnterior[]> {
   return (arq?.[achado.l[0]] ?? []).map(([ano, cargo, uf, ue, partido, situacao, segundoTurno]) => ({ ano, cargo, uf, ue, partido, situacao, segundoTurno }));
 }
 
+/** O resumo nacional dos partidos (gerar-eleicao-extras.mjs --partidos), guardado no ano de 2026. */
+export type PartidosBrasilArquivo = {
+  anos: number[];
+  partidos: Record<string, { anos: Record<string, { c: number; e: Record<string, number> }>; ufs: Record<string, Record<string, number>>; destaque: [ufArquivo: string, chave: number, cargo: string, nome: string, uf: string][] }>;
+  trocas: [de: string, para: string, ano: number, pessoas: number][];
+};
+
+export function partidosBrasilArquivo() {
+  return lerDoAno<PartidosBrasilArquivo>(2026, "partidos-brasil.json");
+}
+
 type FichaArquivo = Record<string, [genero: string, nascimento: string, instrucao: string, ocupacao: string, chapa: string, ufNascimento?: string]>;
 
 export async function fichaDe(id: number) {

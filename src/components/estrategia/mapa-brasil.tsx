@@ -32,12 +32,22 @@ export function MapaBrasil({
   votosPorUf,
   ufsComDados,
   onSelecionarUf,
+  textos,
 }: {
   ufAtiva?: string;
   votosPorUf?: Record<string, number>;
   ufsComDados?: string[];
-  onSelecionarUf: (uf: string) => void;
+  onSelecionarUf?: (uf: string) => void;
+  /** Para contar outra coisa que não voto (a aba Partidos conta eleitos). */
+  textos?: { titulo: string; dica: string; unidade: string; ranking: string; vazio: string };
 }) {
+  const t = textos ?? {
+    titulo: "Votos em cada estado",
+    dica: "Clique num estado para ver cidade por cidade.",
+    unidade: "votos",
+    ranking: "Onde teve mais voto",
+    vazio: "Sem votos por estado nesta eleição.",
+  };
   const [features, setFeatures] = useState<EstadoFeature[] | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; uf: string; nome: string } | null>(null);
 
@@ -95,8 +105,8 @@ export function MapaBrasil({
         <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-500">Brasil · por estado</p>
-            <h3 className="mt-1 text-[17px] font-bold tracking-[-0.02em] text-tinta-900">Votos em cada estado</h3>
-            <p className="mt-0.5 text-[12.5px] text-tinta-500">Clique num estado para ver cidade por cidade.</p>
+            <h3 className="mt-1 text-[17px] font-bold tracking-[-0.02em] text-tinta-900">{t.titulo}</h3>
+            <p className="mt-0.5 text-[12.5px] text-tinta-500">{t.dica}</p>
           </div>
           {cortes.length > 0 && (
             <div className="flex items-center gap-1.5 text-[11px] text-tinta-500">
@@ -127,7 +137,7 @@ export function MapaBrasil({
                     stroke={ativo ? "var(--tinta-900)" : "var(--card)"}
                     strokeWidth={ativo ? 2.2 : 1.2}
                     className={bloqueado ? "cursor-not-allowed" : "cursor-pointer transition-opacity hover:opacity-85"}
-                    onClick={() => !bloqueado && onSelecionarUf(e.uf)}
+                    onClick={() => !bloqueado && onSelecionarUf?.(e.uf)}
                     onMouseMove={(ev) => {
                       const r = (ev.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect();
                       setTip({ x: ev.clientX - r.left, y: ev.clientY - r.top, uf: e.uf, nome: e.nome });
@@ -159,7 +169,7 @@ export function MapaBrasil({
               >
                 <div className="font-bold">{tip.nome}</div>
                 <div className="tabular text-tinta-300">
-                  {fmt(votos[tip.uf] ?? 0)} votos
+                  {fmt(votos[tip.uf] ?? 0)} {t.unidade}
                   {total
                     ? ` · ${(((votos[tip.uf] ?? 0) / total) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% do total`
                     : ""}
@@ -171,13 +181,13 @@ export function MapaBrasil({
       </div>
 
       <div className="min-w-0 rounded-[20px] border border-tinta-200 bg-white p-5 xl:col-span-4">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-500">Onde teve mais voto</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-500">{t.ranking}</p>
         <div className="mt-3 space-y-0.5">
           {ranking.slice(0, 10).map(([uf, v], i) => (
             <button
               key={uf}
               type="button"
-              onClick={() => onSelecionarUf(uf)}
+              onClick={() => onSelecionarUf?.(uf)}
               className="group flex w-full flex-col gap-1.5 rounded-xl p-2 text-left transition hover:bg-tinta-50"
             >
               <span className="flex min-w-0 items-center justify-between gap-2 text-[13px]">
@@ -195,7 +205,7 @@ export function MapaBrasil({
               </span>
             </button>
           ))}
-          {!ranking.length && <p className="text-[12.5px] text-tinta-500">Sem votos por estado nesta eleição.</p>}
+          {!ranking.length && <p className="text-[12.5px] text-tinta-500">{t.vazio}</p>}
         </div>
       </div>
     </div>
