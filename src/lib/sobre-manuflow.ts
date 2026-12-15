@@ -39,3 +39,14 @@ export const APOIO = [
     texto: "Para baixar os dados de eleição de um candidato em planilha, pedimos essa contribuição. Ela vai inteira para o projeto.",
   },
 ];
+
+/** Perguntas frequentes comuns ao site e à página Sobre (cada um pode somar as suas). */
+export const PERGUNTAS = [
+  { p: "Esses números são oficiais?", r: "São. Tudo vem dos dados abertos do TSE e do IBGE, sem nada digitado à mão. O nosso trabalho é organizar e deixar fácil de ler." },
+  { p: "O ManuFlow torce para alguém?", r: "Não. Qualquer candidato, de qualquer partido, aparece com as mesmas contas. Nenhuma tela favorece ou esconde ninguém." },
+  { p: "Tem que pagar?", r: `Não. Consultar é de graça. Só baixar em planilha os dados de eleição de um candidato pede uma contribuição de ${CONTRIBUICAO}, que ajuda a manter o projeto.` },
+  { p: "Por que preciso criar uma conta?", r: "Para proteger a plataforma de robôs e saber quantas pessoas ela alcança. A conta pede só nome e e-mail." },
+  { p: "Quais eleições estão aqui?", r: "2022 e 2026 (presidente, governador, senador e deputados) e 2024 (prefeito e vereador), com o resultado oficial." },
+  { p: "As notícias são do ManuFlow?", r: "Não. São as manchetes que cada veículo publica no próprio feed, com o link para ler no site dele. O ManuFlow não escreve, não edita e põe lado a lado veículos de linhas diferentes." },
+  { p: "Posso usar os números num trabalho?", r: "Pode. Os dados são públicos: cite o TSE como fonte e, se quiser, o ManuFlow como a ferramenta que organizou." },
+];

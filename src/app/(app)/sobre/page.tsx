@@ -6,7 +6,7 @@ import { ABAS } from "@/lib/abas-estrategia";
 import { AREAS, type Area } from "@/lib/areas-manuflow";
 import { AJUDA } from "@/lib/ajuda";
 import { CAPITAIS_SEM_MALHA } from "@/lib/bairros-salvador";
-import { APOIO, CONTRIBUICAO, INSTAGRAM, NOME, OBJETIVO, ORIGEM, O_QUE_E } from "@/lib/sobre-manuflow";
+import { APOIO, INSTAGRAM, NOME, OBJETIVO, ORIGEM, O_QUE_E, PERGUNTAS as PERGUNTAS_GERAIS } from "@/lib/sobre-manuflow";
 
 // Sobre o ManuFlow — um passeio guiado, com print de verdade de cada lugar.
 //
@@ -127,18 +127,13 @@ const PUBLICOS = [
 const capitaisSem = Object.values(CAPITAIS_SEM_MALHA);
 const listaCapitais = `${capitaisSem.slice(0, -1).join(", ")} e ${capitaisSem[capitaisSem.length - 1]}`;
 
+// As gerais são as mesmas do site; aqui somam-se as de quem já está dentro.
 const PERGUNTAS = [
-  { p: "Esses números são oficiais mesmo?", r: "São. Tudo vem dos dados abertos do TSE e do IBGE, sem nada digitado à mão. O nosso trabalho é organizar e deixar fácil de ler." },
-  { p: "Quais eleições tem aqui?", r: "2022 e 2026 (presidente, governador, senador e deputados) e 2024 (prefeito e vereador). Brasil inteiro, com o resultado oficial e definitivo." },
-  { p: "O ManuFlow torce para alguém?", r: "Não. Qualquer candidato, de qualquer partido, aparece com as mesmas contas. Nenhuma tela favorece ou esconde ninguém." },
+  ...PERGUNTAS_GERAIS,
   {
     p: "Por que a minha capital não tem mapa por bairro?",
     r: `Em ${listaCapitais} o IBGE não publica a divisão oficial de bairros, e sem o limite de cada um não dá para pintar. Lá os votos aparecem no ponto de cada local de votação. São Paulo, Brasília e Goiânia usam distritos ou regiões administrativas — é a divisão que existe para elas.`,
   },
-  { p: "Tem que pagar?", r: `Não. Consultar é de graça. Só baixar em planilha os dados de eleição de um candidato pede uma contribuição de ${CONTRIBUICAO}, que ajuda a manter o projeto.` },
-  { p: "Por que preciso criar uma conta?", r: "Para proteger a plataforma de robôs e saber quantas pessoas ela alcança. A conta pede só nome e e-mail." },
-  { p: "As notícias são do ManuFlow?", r: "Não. São as manchetes que cada veículo publica no próprio feed, com o link para ler no site dele. O ManuFlow não escreve, não edita e põe lado a lado veículos de linhas diferentes." },
-  { p: "Posso usar os números num trabalho?", r: "Pode. Os dados são públicos: cite o TSE como fonte e, se quiser, o ManuFlow como a ferramenta que organizou." },
   { p: "E os meus dados?", r: `A gente guarda só nome e e-mail, para a conta funcionar. Não vende nem cede dados, e não coleta opinião política. Para saber o que temos, corrigir ou apagar a conta, fale pelo direct do ${INSTAGRAM.arroba}.` },
 ];
 

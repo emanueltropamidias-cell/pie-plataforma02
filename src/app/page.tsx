@@ -6,6 +6,7 @@ import { ArrowRight, AtSign, Download, Eye, HandHeart, Lock, Mail, ShieldCheck, 
 import { LogoManuFlow } from "@/components/marca/logo-manuflow";
 import { AREAS, type Area } from "@/lib/areas-manuflow";
 import { SITE } from "@/lib/site";
+import { APOIO, INSTAGRAM, NOME, OBJETIVO, ORIGEM, O_QUE_E, PERGUNTAS, RESPONSAVEL } from "@/lib/sobre-manuflow";
 import { createClient } from "@/lib/supabase/server";
 
 // Site institucional do ManuFlow — a porta de entrada de manuflow.site.
@@ -21,6 +22,9 @@ import { createClient } from "@/lib/supabase/server";
 // - consultar é grátis; o projeto aceita doação e pede R$ 67,00 de contribuição
 //   para baixar em planilha os dados de eleição de um candidato (Emanuel,
 //   15/12/2026). Mudou o valor, mudar em CONTRIBUICAO;
+// - objetivo, história, nome, apoio, @ e perguntas ficam em
+//   src/lib/sobre-manuflow.ts, o mesmo texto da página Sobre de dentro da
+//   plataforma (unificado em 15/12/2026, a pedido do Emanuel);
 // - as áreas vêm de src/lib/areas-manuflow.ts, a mesma lista do menu lateral;
 // - não há CNPJ ainda. Quando houver, puxar do registro público
 //   (brasilapi.com.br/api/cnpj/v1/<cnpj>) e não digitar.
@@ -34,9 +38,6 @@ export const metadata: Metadata = {
     "Informação política para todo mundo, de graça e sem lado. Todo voto de 2022, 2024 e 2026 no mapa, com dado oficial do TSE.",
 };
 
-const INSTAGRAM = { arroba: "@manuflow.oficial", url: "https://www.instagram.com/manuflow.oficial/" };
-const RESPONSAVEL = "Emanuel Rodrigues Silva";
-const CONTRIBUICAO = "R$ 67,00";
 
 const C = { petroleo: "#004243", fundo: "#002f30", papel: "#e4e1da", lima: "#c4e86b" };
 
@@ -62,14 +63,6 @@ const SELO: Record<Area["estado"], { rotulo: string; classe: string }> = {
   "em-breve": { rotulo: "Em breve", classe: "bg-tinta-100 text-tinta-600" },
 };
 
-const PERGUNTAS = [
-  { p: "Esses números são oficiais?", r: "São. Tudo vem dos dados abertos do TSE e do IBGE, sem nada digitado à mão. O nosso trabalho é organizar e deixar fácil de ler." },
-  { p: "O ManuFlow torce para alguém?", r: "Não. Qualquer candidato, de qualquer partido, aparece com as mesmas contas. Nenhuma tela favorece ou esconde ninguém." },
-  { p: "Tem que pagar?", r: `Não. Consultar é de graça. Só baixar em planilha os dados de eleição de um candidato pede uma contribuição de ${CONTRIBUICAO}, que ajuda a manter o projeto.` },
-  { p: "Por que preciso criar uma conta?", r: "Para proteger a plataforma de robôs e saber quantas pessoas ela alcança. A conta pede só nome e e-mail." },
-  { p: "Quais eleições estão aqui?", r: "2022 e 2026 (presidente, governador, senador e deputados) e 2024 (prefeito e vereador), com o resultado oficial." },
-  { p: "Posso usar os números num trabalho?", r: "Pode. Os dados são públicos: cite o TSE como fonte e, se quiser, o ManuFlow como a ferramenta que organizou." },
-];
 
 export default async function Home() {
   // Quem já tem conta vê o mesmo site, com o botão levando para dentro.
@@ -129,10 +122,7 @@ export default async function Home() {
             <h1 className="mt-5 text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] sm:text-[58px]">
               Política é para <span style={{ color: C.lima }}>todo mundo</span> entender.
             </h1>
-            <p className="mt-6 max-w-xl text-[16.5px] leading-relaxed text-white/75">
-              O ManuFlow não existe para vender. Existe para levar informação e conhecimento político, de graça e sem lado, a jovens, adultos e
-              idosos. Quem entende como o voto funciona escolhe melhor, cobra melhor e participa mais.
-            </p>
+            <p className="mt-6 max-w-xl text-[16.5px] leading-relaxed text-white/75">{OBJETIVO}</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href={criar.href} className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-[14.5px] font-extrabold transition hover:brightness-105" style={{ backgroundColor: C.lima, color: C.fundo }}>
                 {criar.rotulo} <ArrowRight size={16} />
@@ -182,15 +172,11 @@ export default async function Home() {
         <div className="mt-5 grid gap-4 lg:grid-cols-12">
           <Bloco className="bg-white lg:col-span-7">
             <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.025em]">O que é o ManuFlow</h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-tinta-600">
-              Uma plataforma que transforma os dados abertos do TSE e do IBGE em mapas e respostas claras. Você escolhe um candidato, um partido
-              ou uma cidade e vê onde estão os votos, como mudaram de uma eleição para outra e quem é quem na política, do estado até a escola
-              onde a pessoa votou.
-            </p>
-            <p className="mt-3 text-[15px] leading-relaxed text-tinta-600">
-              Sem torcida: qualquer candidato, de qualquer partido, aparece com as mesmas contas. A gente não cria nem mexe em número, só
-              organiza.
-            </p>
+            {O_QUE_E.map((p) => (
+              <p key={p.slice(0, 20)} className="mt-3 text-[15px] leading-relaxed text-tinta-600">
+                {p}
+              </p>
+            ))}
           </Bloco>
 
           <Bloco className="text-white lg:col-span-5" style={{ backgroundColor: C.petroleo }}>
@@ -198,9 +184,12 @@ export default async function Home() {
               Por que nasceu
             </p>
             <p className="mt-3 text-[15px] leading-relaxed text-white/85">
-              Começou em 2026, como ferramenta de uma pré-campanha na Bahia, para responder <b className="text-white">onde estão os votos</b>.
-              A resposta existia, mas em planilhas que ninguém conseguia ler. Viramos planilha em mapa, deu certo, e em outubro de 2026 o
-              ManuFlow foi aberto para o Brasil inteiro: entender eleição não pode ser privilégio de quem paga consultoria.
+              {ORIGEM.split("onde estão os votos").map((parte, i) => (
+                <span key={i}>
+                  {i > 0 && <b className="text-white">onde estão os votos</b>}
+                  {parte}
+                </span>
+              ))}
             </p>
           </Bloco>
 
@@ -209,25 +198,26 @@ export default async function Home() {
               <div className="md:col-span-5">
                 <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-[#2f4a00]">Por que ManuFlow</p>
                 <h2 className="mt-2 text-[24px] font-extrabold leading-tight tracking-[-0.025em]" style={{ color: C.fundo }}>
-                  O nome veio de uma brincadeira. E pegou.
+                  {NOME.titulo}
                 </h2>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-[#1e3a00]/80">
-                  Foram as pessoas em volta do projeto que começaram a chamar assim. A gente gostou e ficou. Depois percebemos que ele conta bem o
-                  que a plataforma faz:
-                </p>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-[#1e3a00]/80">{NOME.texto}</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 md:col-span-7">
                 <div className="rounded-2xl bg-white/60 p-5">
                   <p className="text-[28px] font-extrabold tracking-[-0.03em]" style={{ color: C.fundo }}>
-                    Manu <span className="text-[13px] font-bold uppercase tracking-[0.12em] text-[#2f4a00]">mão, em latim</span>
+                    {NOME.partes[0].palavra}{" "}
+                    <span className="text-[13px] font-bold uppercase tracking-[0.12em] text-[#2f4a00]">{NOME.partes[0].sentido}</span>
                   </p>
-                  <p className="mt-1 text-[13.5px] leading-relaxed text-[#1e3a00]/80">O voto conquistado de mão em mão, rua por rua.</p>
+                  <p className="mt-1 text-[13.5px] leading-relaxed text-[#1e3a00]/80">{NOME.partes[0].texto}</p>
                 </div>
                 <div className="rounded-2xl p-5 text-white" style={{ backgroundColor: C.fundo }}>
                   <p className="text-[28px] font-extrabold tracking-[-0.03em]">
-                    Flow <span className="text-[13px] font-bold uppercase tracking-[0.12em]" style={{ color: C.lima }}>fluxo</span>
+                    {NOME.partes[1].palavra}{" "}
+                    <span className="text-[13px] font-bold uppercase tracking-[0.12em]" style={{ color: C.lima }}>
+                      {NOME.partes[1].sentido}
+                    </span>
                   </p>
-                  <p className="mt-1 text-[13.5px] leading-relaxed text-white/75">O caminho dos votos pelo território, de uma eleição para a outra.</p>
+                  <p className="mt-1 text-[13.5px] leading-relaxed text-white/75">{NOME.partes[1].texto}</p>
                 </div>
               </div>
             </div>
@@ -283,15 +273,11 @@ export default async function Home() {
           </span>
           <h2 className="mt-3 text-[28px] font-extrabold leading-tight tracking-[-0.03em]">Consultar é grátis. Quem acredita, mantém.</h2>
           <ul className="mt-6 space-y-4">
-            <Item icone={Eye} titulo="Consultar é grátis, sempre">
-              Mapas, perfis, partidos e redes: tudo aberto para quem tem conta, sem cobrança.
-            </Item>
-            <Item icone={HandHeart} titulo="Doações de qualquer valor">
-              Servidor, dados e desenvolvimento custam. A doação é o que mantém o ManuFlow no ar.
-            </Item>
-            <Item icone={Download} titulo={`Planilha do candidato: ${CONTRIBUICAO}`}>
-              Para baixar os dados de eleição de um candidato em planilha, pedimos essa contribuição. Ela vai inteira para o projeto.
-            </Item>
+            {APOIO.map((a, i) => (
+              <Item key={a.titulo} icone={[Eye, HandHeart, Download][i] ?? Eye} titulo={a.titulo}>
+                {a.texto}
+              </Item>
+            ))}
           </ul>
           <a href={contato.href} className="mt-7 inline-flex items-center gap-2 rounded-xl px-5 py-3 text-[14px] font-extrabold transition hover:brightness-105" style={{ backgroundColor: C.lima, color: C.fundo }}>
             Quero apoiar <ArrowRight size={16} />
