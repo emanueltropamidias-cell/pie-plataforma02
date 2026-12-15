@@ -27,6 +27,16 @@ export async function POST(req: Request) {
   if (!historico.length || historico[historico.length - 1].papel !== "usuario")
     return NextResponse.json({ erro: "Sem pergunta." }, { status: 400 });
 
+  // Teto diário por conta (supabase/migrations/0066): cada pergunta é cobrada
+  // na chave da IA. Conta antes de chamar; a pergunta recusada não gasta nada.
+  // Enquanto a 0066 não está no banco (função inexistente, PGRST202), segue
+  // sem teto; qualquer outro erro de banco recusa, para não abrir a torneira.
+  const { data: restam, error: erroTeto } = await supabase.rpc("registrar_pergunta_ia");
+  if (erroTeto && erroTeto.code !== "PGRST202")
+    return NextResponse.json({ erro: "Não foi possível conferir seu limite de perguntas. Tente em instantes." }, { status: 503 });
+  if (!erroTeto && restam === -1)
+    return NextResponse.json({ erro: "Você chegou ao limite de 30 perguntas por dia. Volte amanhã." }, { status: 429 });
+
   try {
     return NextResponse.json(await responder(historico, corpo.contexto));
   } catch (err) {

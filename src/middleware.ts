@@ -31,6 +31,15 @@ async function usuarioDaSessao(
   }
 }
 
+/** Caminhos que visitante sem login pode abrir. Todo o resto pede login. */
+const PUBLICOS = ["/login", "/pendente", "/privacidade", "/candidato", "/auth", "/api"];
+const ARQUIVOS_PUBLICOS = /^\/(robots\.txt|sitemap.*\.xml|icon\.svg|opengraph-image.*|manifest.*)$/;
+
+function caminhoPublico(caminho: string): boolean {
+  if (caminho === "/" || ARQUIVOS_PUBLICOS.test(caminho)) return true;
+  return PUBLICOS.some((p) => caminho === p || caminho.startsWith(p + "/"));
+}
+
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -75,9 +84,28 @@ export async function middleware(request: NextRequest) {
   // entrou, o pior que acontece é a pessoa ver a tela de login.
   //
   // Lento vira degradado, não vira queda.
-  const { authExpirou } = await usuarioDaSessao(supabase);
+  const { user, authExpirou } = await usuarioDaSessao(supabase);
 
   const caminho = request.nextUrl.pathname;
+
+  // ── TRANCA NA PORTA, ANTES DA PÁGINA ────────────────────────────────────
+  //
+  // O layout de (app) manda visitante para o login, mas no Next 16 a página
+  // renderiza EM PARALELO com o layout: a resposta 307 já saía com os dados
+  // da tela no corpo (medido em 15/12: /noticias entregava 362 KB a quem não
+  // tinha login). Aqui o visitante é barrado antes de qualquer página rodar.
+  //
+  // Lista do que é público, e não do que é fechado: tela nova nasce trancada.
+  // Com a autenticação lenta, o critério cai para "tem cookie de sessão?" —
+  // quem tem cookie segue e é conferido pelo layout e pelo RLS, como antes.
+  const temCookieDeSessao = request.cookies.getAll().some((c) => /^sb-.*-auth-token/.test(c.name));
+  const barrado = authExpirou ? !temCookieDeSessao : !user;
+  if (barrado && !caminhoPublico(caminho)) {
+    const destino = request.nextUrl.clone();
+    destino.pathname = "/login";
+    destino.search = caminho !== "/" ? `?proximo=${encodeURIComponent(caminho)}` : "";
+    return NextResponse.redirect(destino);
+  }
 
   // O caminho viaja num cabeçalho porque o layout do servidor não o enxerga
   // sozinho: é ele que devolve quem caiu no login para onde ia.
