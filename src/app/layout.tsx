@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter_Tight } from "next/font/google";
 import "./globals.css";
+import { Analytics } from "@vercel/analytics/next";
 import { SITE } from "@/lib/site";
 
 // UMA FONTE SÓ: INTER TIGHT (identidade aprovada em 10/12/2026).
@@ -71,6 +72,10 @@ export default function RootLayout({
       </head>
       <body suppressHydrationWarning className="flex min-h-full flex-col bg-background font-sans">
         {children}
+        {/* Contagem de visitas da Vercel (desde 15/12/2026, para medir o tráfego
+            pago). Não usa cookie nem guarda dado pessoal: dispensa aviso de LGPD.
+            Só conta depois de ligada no painel: Projeto › Analytics › Enable. */}
+        <Analytics />
       </body>
     </html>
   );
