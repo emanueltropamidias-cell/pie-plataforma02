@@ -1,14 +1,13 @@
 // A rampa de cor do voto: a MESMA em todos os mapas (estado, país, bairros,
 // locais), para a cor querer dizer a mesma coisa em qualquer tela.
 //
-// Lima → petróleo, aprovada em 10/12/2026 numa prévia com o mapa real de BH.
-// A anterior (petróleo clareado em direção ao branco) parava num tom lavado e
-// tinha pouca distância entre as faixas: no celular não se distinguia nada.
-// Esta varia a claridade de ponta a ponta — do lima quase branco ao petróleo
-// cheio — e o matiz acompanha, o que separa as faixas também para quem enxerga
-// cor de forma diferente. Continua dentro da marca: o lima é o realce e o
-// petróleo, a cor da identidade.
-export const RAMPA_VOTOS = ["#eef6b4", "#b4de8c", "#5bbb87", "#14857a", "#003f40"];
+// Ardósia (azul acinzentado), escolhida pelo Emanuel em 15/12/2026 entre oito
+// opções numa prévia com os mapas reais de MG e BH. Substituiu o lima → petróleo,
+// de que ele não gostou. Vai do quase branco ao azul-marinho, com claridade
+// bem espaçada entre as faixas (o que se lê no celular), e não se confunde com
+// as outras duas escalas da plataforma: âmbar (Oportunidades) e tijolo/verde
+// (ganho e perda na Evolução). O realce lima da marca contrasta bem com ela.
+export const RAMPA_VOTOS = ["#dfe7ef", "#aac0d6", "#7192b4", "#41658c", "#1d3550"];
 
 /**
  * Bairro sem voto. Nas malhas das capitais (bairro pela coordenada do local)
