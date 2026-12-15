@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Input } from "@/components/ui/input";
 import { LogoManuFlow } from "@/components/marca/logo-manuflow";
 import { CaixaTurnstile } from "@/components/auth/turnstile";
 import { destinoSeguro } from "@/lib/destino-seguro";
 import { SENHA_MINIMA } from "@/lib/senha";
+import { ArteLogin } from "@/components/auth/arte-login";
 
 type Msg = { tipo: "erro" | "ok"; texto: string } | null;
 
@@ -19,6 +20,26 @@ const INPUT_CLS =
  * Para onde voltar depois de entrar (`?proximo=/estrategia?c=…`): quem chega
  * pela página pública de um candidato quer abrir a análise dele. Só caminho interno — "//site.com" levaria para fora da plataforma.
  */
+/**
+ * Qual forma de entrar a pessoa usou da última vez, para a etiqueta "Último
+ * usado" (ideia do Reel @jorgedaweb, 15/12/2026). Fica só no navegador dela.
+ */
+const CHAVE_ULTIMO = "mf_ultimo_login";
+type Forma = "google" | "email";
+function lerForma(): Forma | null {
+  try {
+    const u = localStorage.getItem(CHAVE_ULTIMO);
+    return u === "google" || u === "email" ? u : null;
+  } catch {
+    return null;
+  }
+}
+function lembrarForma(f: Forma) {
+  try {
+    localStorage.setItem(CHAVE_ULTIMO, f);
+  } catch {}
+}
+
 function destinoDepoisDeEntrar() {
   return destinoSeguro(new URLSearchParams(window.location.search).get("proximo"));
 }
@@ -27,7 +48,11 @@ export default function LoginPage() {
   const router = useRouter();
   const supabase = createClient();
 
-  const [modo, setModo] = useState<"geral" | "criar">("geral");
+  // inicio: só os botões (Google e "Continuar com e-mail"). O formulário de
+  // e-mail abre num segundo passo: quase todo mundo entra pelo Google.
+  const [modo, setModo] = useState<"inicio" | "geral" | "criar">("inicio");
+  // Lido do navegador sem efeito: no servidor (página pré-gerada) vale null.
+  const ultimo = useSyncExternalStore(() => () => {}, lerForma, () => null);
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -80,7 +105,7 @@ export default function LoginPage() {
     };
   }, []);
 
-  function trocarModo(novo: "geral" | "criar") {
+  function trocarModo(novo: "inicio" | "geral" | "criar") {
     setModo(novo);
     setMsg(null);
     setCaptcha(null); // a caixinha remonta no outro formulário
@@ -95,6 +120,7 @@ export default function LoginPage() {
     setCarregando(false);
     novoToken();
     if (error) return setMsg({ tipo: "erro", texto: traduzErro(error.message) });
+    lembrarForma("email");
     router.push(destinoDepoisDeEntrar());
     router.refresh();
   }
@@ -119,6 +145,7 @@ export default function LoginPage() {
     setCarregando(false);
     novoToken();
     if (error) return setMsg({ tipo: "erro", texto: traduzErro(error.message) });
+    lembrarForma("email");
     // Com a confirmação de e-mail ligada no Supabase, signUp não abre sessão:
     // a pessoa entra pelo link. Desligada, a sessão já vem e ela segue direto.
     if (data.session) {
@@ -134,6 +161,7 @@ export default function LoginPage() {
   async function entrarComGoogle() {
     setMsg(null);
     setCarregando(true);
+    lembrarForma("google");
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -159,108 +187,164 @@ export default function LoginPage() {
     setMsg({ tipo: "ok", texto: "Enviamos um link de redefinição para o seu e-mail." });
   }
 
+  const titulo = modo === "inicio" ? "Entre no ManuFlow" : modo === "geral" ? "Entrar com e-mail" : "Criar sua conta";
+
   return (
-    <main className="area-app fundo-app relative flex min-h-dvh w-full items-center justify-center p-4 sm:p-6">
-      <div className="relative z-10 w-full max-w-[420px] rounded-[22px] border border-tinta-200 bg-white p-8 text-center text-tinta-900 shadow-[0_24px_64px_rgba(0,0,0,0.35)] backdrop-blur sm:p-10">
-        <LogoManuFlow tamanho={46} className="mx-auto mb-4 justify-center" />
-        <div className="mx-auto inline-block rounded-full border border-tema/25 bg-tema/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.15em] text-tema">
-          Inteligência eleitoral
-        </div>
-        <div className="mt-2 text-sm text-zinc-500">
-          {modo === "geral" ? "Entre na sua conta" : "Criar sua conta"}
-        </div>
+    <main className="area-app fundo-app flex min-h-dvh w-full flex-col lg:grid lg:grid-cols-[1.05fr_1fr]">
+      <ArteLogin />
 
-        {googleLigado && (
-          <>
-            <BotaoGoogle onClick={entrarComGoogle} disabled={carregando} />
-            <div className="mt-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
-              <span className="h-px flex-1 bg-zinc-200" />
-              ou com e-mail
-              <span className="h-px flex-1 bg-zinc-200" />
-            </div>
-          </>
-        )}
-
-        {/* ══ GERAL ══ */}
-        {modo === "geral" && (
-          <form onSubmit={entrar} className="mt-5 flex flex-col gap-3 text-left">
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail" autoComplete="email" className={INPUT_CLS} />
-            <SenhaInput senha={senha} setSenha={setSenha} verSenha={verSenha} setVerSenha={setVerSenha} />
-
-            <button type="button" onClick={esqueciSenha} className="-mt-1 self-end text-[12px] text-tema hover:underline">
-              Esqueci minha senha
+      {/* No celular os botões ficam embaixo, onde o polegar alcança; no
+          computador, centralizados ao lado da arte. */}
+      <section className="relative z-10 -mt-7 rounded-t-[28px] bg-background px-5 pb-6 pt-7 shadow-[0_-12px_32px_rgba(0,0,0,0.18)] sm:px-8 lg:mt-0 lg:flex lg:flex-col lg:justify-center lg:rounded-none lg:py-12 lg:shadow-none">
+        <div className="mx-auto w-full max-w-[380px]">
+          {modo !== "inicio" && (
+            <button
+              type="button"
+              onClick={() => trocarModo("inicio")}
+              className="mb-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-tinta-500 hover:text-tinta-900"
+            >
+              <ArrowLeft size={15} /> Outras formas de entrar
             </button>
+          )}
 
-            <CaixaTurnstile onToken={setCaptcha} rodada={rodada} />
-
-            {msg && <Aviso msg={msg} detalhe={detalhe} />}
-
-            <BotaoPrincipal type="submit" disabled={carregando}>
-              {carregando ? "..." : "Entrar na plataforma →"}
-            </BotaoPrincipal>
-
-            <p className="mt-3 text-center text-[13px] text-zinc-500">
-              Não tem conta?{" "}
-              <button type="button" onClick={() => trocarModo("criar")} className="font-semibold text-tema underline underline-offset-2">
-                Criar conta
-              </button>
+          <div className="hidden lg:block">
+            <LogoManuFlow tamanho={38} />
+          </div>
+          <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-tinta-900 lg:mt-6">{titulo}</h1>
+          {modo === "inicio" && (
+            <p className="mt-1.5 text-[14px] leading-relaxed text-tinta-500">
+              Votos, candidatos e partidos de todo o Brasil, cidade por cidade. Grátis.
             </p>
+          )}
 
-          </form>
-        )}
+          {/* ══ INÍCIO: só os botões ══ */}
+          {modo === "inicio" && (
+            <div className="mt-7 flex flex-col gap-3">
+              {googleLigado && (
+                <BotaoGoogle onClick={entrarComGoogle} disabled={carregando} ultimo={ultimo === "google"} />
+              )}
+              <BotaoForma onClick={() => trocarModo("geral")} ultimo={ultimo === "email"}>
+                <Mail size={18} className="text-tinta-600" /> Continuar com e-mail
+              </BotaoForma>
 
-        {/* ══ CRIAR CONTA ══ */}
-        {modo === "criar" && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              criarConta();
-            }}
-            className="mt-5 flex flex-col gap-3 text-left"
-          >
-            {/* Três campos e um botão. O parágrafo que abria a tela explicava a
-                aprovação antes de a pessoa ter feito nada — agora ele desceu
-                para depois do botão, onde é resposta em vez de obstáculo. */}
-            <Input type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome completo" autoComplete="name" className={INPUT_CLS} />
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Seu e-mail" autoComplete="email" className={INPUT_CLS} />
-            <div>
+              {msg && <Aviso msg={msg} detalhe={detalhe} />}
+
+              <p className="mt-2 text-center text-[13px] text-tinta-500">
+                Primeira vez?{" "}
+                <button type="button" onClick={() => trocarModo("criar")} className="font-semibold text-tema underline underline-offset-2">
+                  Criar conta com e-mail
+                </button>
+                {googleLigado && <span className="block text-[12px] text-tinta-400">Com o Google, a conta é criada na hora.</span>}
+              </p>
+            </div>
+          )}
+
+          {/* ══ ENTRAR COM E-MAIL ══ */}
+          {modo === "geral" && (
+            <form onSubmit={entrar} className="mt-6 flex flex-col gap-3 text-left">
+              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail" autoComplete="email" autoFocus className={INPUT_CLS} />
               <SenhaInput senha={senha} setSenha={setSenha} verSenha={verSenha} setVerSenha={setVerSenha} />
-              {/* A regra aparece antes de ser quebrada, não como erro depois */}
-              <p className="mt-1.5 text-[11.5px] text-zinc-400">Crie uma senha de 6 ou mais caracteres.</p>
-            </div>
 
-            <CaixaTurnstile onToken={setCaptcha} rodada={rodada} />
-
-            {msg && <Aviso msg={msg} detalhe={detalhe} />}
-
-            <BotaoPrincipal type="submit" disabled={carregando}>
-              {carregando ? "..." : "Criar conta →"}
-            </BotaoPrincipal>
-
-            <p className="text-center text-[11.5px] leading-relaxed text-zinc-400">
-              Grátis. Depois de confirmar o e-mail, o acesso é imediato.
-            </p>
-
-            <div className="mt-2 space-y-2 border-t border-zinc-200 pt-3 text-center">
-              <button type="button" onClick={() => trocarModo("geral")} className="block w-full text-[12.5px] text-zinc-500 hover:text-zinc-800">
-                ← Já tenho conta (entrar)
+              <button type="button" onClick={esqueciSenha} className="-mt-1 self-end text-[12px] text-tema hover:underline">
+                Esqueci minha senha
               </button>
-            </div>
-          </form>
-        )}
-      </div>
+
+              <CaixaTurnstile onToken={setCaptcha} rodada={rodada} />
+
+              {msg && <Aviso msg={msg} detalhe={detalhe} />}
+
+              <BotaoPrincipal type="submit" disabled={carregando}>
+                {carregando ? "..." : "Entrar"}
+              </BotaoPrincipal>
+
+              <p className="mt-2 text-center text-[13px] text-tinta-500">
+                Não tem conta?{" "}
+                <button type="button" onClick={() => trocarModo("criar")} className="font-semibold text-tema underline underline-offset-2">
+                  Criar conta
+                </button>
+              </p>
+            </form>
+          )}
+
+          {/* ══ CRIAR CONTA ══ */}
+          {modo === "criar" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                criarConta();
+              }}
+              className="mt-6 flex flex-col gap-3 text-left"
+            >
+              <Input type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome" autoComplete="name" autoFocus className={INPUT_CLS} />
+              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Seu e-mail" autoComplete="email" className={INPUT_CLS} />
+              <div>
+                <SenhaInput senha={senha} setSenha={setSenha} verSenha={verSenha} setVerSenha={setVerSenha} novaSenha />
+                {/* A regra aparece antes de ser quebrada, não como erro depois */}
+                <p className="mt-1.5 text-[11.5px] text-tinta-400">Crie uma senha de {SENHA_MINIMA} ou mais caracteres.</p>
+              </div>
+
+              <CaixaTurnstile onToken={setCaptcha} rodada={rodada} />
+
+              {msg && <Aviso msg={msg} detalhe={detalhe} />}
+
+              <BotaoPrincipal type="submit" disabled={carregando}>
+                {carregando ? "..." : "Criar conta grátis"}
+              </BotaoPrincipal>
+
+              <p className="text-center text-[11.5px] leading-relaxed text-tinta-400">
+                Depois de confirmar o e-mail, o acesso é imediato.
+              </p>
+            </form>
+          )}
+
+          <p className="mt-8 text-center text-[11.5px] leading-relaxed text-tinta-400">
+            Ao continuar, você concorda com a{" "}
+            <a href="/privacidade" className="underline underline-offset-2 hover:text-tinta-700">
+              Política de privacidade
+            </a>
+            .
+          </p>
+        </div>
+      </section>
     </main>
   );
 }
 
-function BotaoGoogle({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+/** Etiqueta "Último usado" no canto do botão da forma usada da última vez. */
+function EtiquetaUltimo() {
+  return (
+    <span className="absolute -top-2.5 right-3 rounded-full bg-tema px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white">
+      Último usado
+    </span>
+  );
+}
+
+function BotaoForma({ children, onClick, ultimo }: { children: React.ReactNode; onClick: () => void; ultimo?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`relative flex h-12 w-full items-center justify-center gap-3 rounded-[10px] border bg-white text-[15px] font-semibold text-tinta-800 transition-colors hover:bg-tinta-50 ${
+        ultimo ? "border-tema ring-1 ring-tema" : "border-tinta-300"
+      }`}
+    >
+      {ultimo && <EtiquetaUltimo />}
+      {children}
+    </button>
+  );
+}
+
+function BotaoGoogle({ onClick, disabled, ultimo }: { onClick: () => void; disabled?: boolean; ultimo?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="mt-7 flex h-12 w-full items-center justify-center gap-3 rounded-[10px] border border-zinc-300 bg-white text-[15px] font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 disabled:opacity-60"
+      className={`relative flex h-12 w-full items-center justify-center gap-3 rounded-[10px] border bg-white text-[15px] font-semibold text-tinta-800 transition-colors hover:bg-tinta-50 disabled:opacity-60 ${
+        ultimo ? "border-tema ring-1 ring-tema" : "border-tinta-300"
+      }`}
     >
+      {ultimo && <EtiquetaUltimo />}
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden>
         <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
         <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
@@ -276,11 +360,8 @@ function BotaoPrincipal({ children, ...props }: React.ButtonHTMLAttributes<HTMLB
   return (
     <button
       {...props}
-      className="mt-2 h-12 w-full rounded-[10px] text-[15px] font-bold text-white transition-transform hover:-translate-y-0.5 disabled:opacity-60"
-      style={{
-        background: "linear-gradient(135deg,#3b6cff 0%,#5b4fe0 100%)",
-        boxShadow: "0 8px 24px rgba(59,108,255,0.38)",
-      }}
+      // Na cor de destaque (petróleo por padrão), não no gradiente azul antigo.
+      className="mt-2 h-12 w-full rounded-[10px] bg-tema text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
     >
       {children}
     </button>
@@ -292,7 +373,9 @@ function SenhaInput({
   setSenha,
   verSenha,
   setVerSenha,
+  novaSenha,
 }: {
+  novaSenha?: boolean;
   senha: string;
   setSenha: (v: string) => void;
   verSenha: boolean;
@@ -305,7 +388,7 @@ function SenhaInput({
         value={senha}
         onChange={(e) => setSenha(e.target.value)}
         placeholder="Senha"
-        autoComplete="current-password"
+        autoComplete={novaSenha ? "new-password" : "current-password"}
         className={`${INPUT_CLS} pr-11`}
       />
       <button
