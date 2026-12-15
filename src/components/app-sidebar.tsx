@@ -39,7 +39,7 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
 
 const CARGO: Record<string, string> = { admin: "Administrador" };
 
-// Uma rota acende só o item mais específico: /estrategia/redes acende "Redes",
+// Uma rota acende só o item mais específico: /estrategia/perfil acende "Perfil",
 // não "Dados eleitorais" junto.
 function itemAtivo(pathname: string): string | null {
   const dentro = (base: string) => pathname === base || pathname.startsWith(`${base}/`);

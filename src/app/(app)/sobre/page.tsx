@@ -240,7 +240,7 @@ export default function SobrePage() {
       {/* ── Redes sociais ───────────────────────────────────────────── */}
       <section className="grid items-center gap-6 lg:grid-cols-12 lg:gap-10">
         <div className="lg:col-span-5">
-          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">Redes sociais dos políticos</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-tema">Redes sociais, no Perfil dos políticos</p>
           <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-tinta-900">Ache qualquer político e as redes dele 📱</h2>
           <p className="mt-2 text-[14.5px] leading-relaxed text-tinta-600">
             Digite o nome de qualquer candidato do Brasil, de vereador a presidente. Aparecem o Instagram, o TikTok, o Facebook e as outras
@@ -252,7 +252,7 @@ export default function SobrePage() {
               <b>Vem aí:</b> número de seguidores e posts, começando pelos eleitos.
             </span>
           </p>
-          <Link href="/estrategia/redes" className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-tema hover:underline">
+          <Link href="/estrategia/perfil" className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-tema hover:underline">
             Procurar um político <ArrowRight size={15} />
           </Link>
         </div>

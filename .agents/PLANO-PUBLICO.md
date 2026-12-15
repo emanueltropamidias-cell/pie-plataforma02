@@ -59,7 +59,7 @@ Plataforma com **menu lateral** e seis áreas, como a área logada de antes:
 1. **Sobre o ManuFlow**
 2. **Dados Eleitorais** — o que a Estratégia já tem: quociente, histórico/trajetória, valor do
    voto, gastos, comparar, mapa, partido
-3. **Redes sociais dos políticos**
+3. **Redes sociais dos políticos** (saiu do menu em 15/12/2026: as redes ficam no Perfil; `/estrategia/redes` segue no endereço pelo acompanhamento de MG)
 4. **Quiz político**
 5. **Últimas notícias**
 6. **Notícias da minha cidade**

@@ -1,4 +1,4 @@
-import { BarChart3, Landmark, ListChecks, Newspaper, Share2, UserRound, type LucideIcon } from "lucide-react";
+import { BarChart3, Landmark, ListChecks, Newspaper, UserRound, type LucideIcon } from "lucide-react";
 
 // As áreas do ManuFlow, num lugar só: o menu lateral lista as que já abrem e a
 // página Sobre apresenta todas, com o estado de cada uma. Área nova entra aqui
@@ -7,6 +7,11 @@ import { BarChart3, Landmark, ListChecks, Newspaper, Share2, UserRound, type Luc
 // A ordem e os nomes vêm da estrutura definida pelo Emanuel em 10/12/2026
 // (.agents/PLANO-PUBLICO.md). "Notícias" junta as duas áreas do plano (últimas
 // notícias e notícias da minha cidade) até elas existirem.
+//
+// "Redes sociais dos políticos" saiu do menu em 15/12/2026 (pedido do
+// Emanuel): as redes de qualquer político já aparecem no Perfil. A página
+// /estrategia/redes continua no endereço, porque guarda o acompanhamento dos
+// deputados de MG do Dossiê do mandato.
 
 export type Area = {
   rotulo: string;
@@ -38,13 +43,6 @@ export const AREAS: Area[] = [
     href: "/partidos",
     estado: "pronta",
     resumo: "Todos os partidos entre esquerda e direita, quantos eleitos têm, onde elegem, de onde vieram e quem entrou e saiu de cada um.",
-  },
-  {
-    rotulo: "Redes sociais dos políticos",
-    icone: Share2,
-    href: "/estrategia/redes",
-    estado: "pronta",
-    resumo: "Qualquer candidato do Brasil com as redes que declarou ao TSE, link direto e um resumo de quem é. Seguidores chegam em breve.",
   },
   {
     rotulo: "Notícias",
