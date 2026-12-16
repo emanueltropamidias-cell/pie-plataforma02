@@ -26,7 +26,7 @@ const CACHE = resolve(RAIZ, ".cache/mandatos");
 const SAIDA = resolve(RAIZ, ".cache/eleicao-arquivos/2026/mandatos");
 const args = process.argv.slice(2);
 const arg = (n, p) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? p;
-const SO = new Set(arg("so", "camara,senado,sapl,alba").split(","));
+const SO = new Set(arg("so", "camara,senado,sapl,alba,sp").split(","));
 const ANOS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
 /** pessoas por UF: lista de { n, u, casa, cargo, periodos, bio?, cargos, temas, destaques, total, homenagens, fonte } */
@@ -468,12 +468,84 @@ async function alba() {
   console.log(`alba: ${n} deputados`);
 }
 
+// ── ALESP (Assembleia Legislativa de São Paulo) ────────────────────────────
+// API do portal novo (a mesma que a página da ALESP usa):
+//   /parlamentar-portal/?size=2000   todos, com as legislaturas de cada um
+//   /biografia/<matrícula>           txHistorico = biografia em HTML
+//   /autores/autores-proposituras    autor de projeto ↔ matrícula (ids diferentes!)
+//   /processo?listaIdAutor=&listaIdTipoProcesso=1|2|5   PL, PLC e PEC do autor
+// Nome: só o parlamentar (sem o completo) — o perfil liga pelo nome de urna.
+
+const ALESP = "https://legis-api-portal-prd.al.sp.gov.br";
+
+async function jsonDe(url) {
+  for (let t = 0; t < 3; t++) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
+      if (r.ok) return await r.json();
+    } catch {}
+    await new Promise((ok) => setTimeout(ok, 2000 * (t + 1)));
+  }
+  return null;
+}
+
+async function sp() {
+  const legs = new Map(((await jsonDe(`${ALESP}/legislaturas/todos`)) ?? []).map((l) => [l.nuLegislatura, [Number(l.dtInicio.slice(0, 4)), Number(l.dtFim.slice(0, 4))]]));
+  const todos = (await jsonDe(`${ALESP}/parlamentar-portal/?page=0&size=3000`))?.content ?? [];
+  const autorPorMatricula = new Map(((await jsonDe(`${ALESP}/autores/autores-proposituras`)) ?? []).filter((a) => a.matricula).map((a) => [a.matricula, a.id]));
+  const recentes = todos.filter((d) => d.listaLegislaturas.some((l) => l >= 19));
+  let n = 0;
+  await emFila(recentes, 4, async (d) => {
+    const bio = await jsonDe(`${ALESP}/biografia/${d.nuMatricula}`);
+    const projetos = [];
+    const autor = autorPorMatricula.get(d.nuMatricula);
+    // O campo transformadoNorma vem vazio na lista; o FILTRO funciona. Por isso
+    // uma segunda consulta só com o que virou lei.
+    const processos = async (extra) => {
+      const saida = [];
+      for (let pag = 0; pag < 20; pag++) {
+        const j = await jsonDe(`${ALESP}/processo?listaIdAutor=${autor}&listaIdTipoProcesso=1&listaIdTipoProcesso=2&listaIdTipoProcesso=5&flPropositura=true${extra}&page=${pag}&size=200&sort=desc`);
+        saida.push(...(j?.content ?? []));
+        if (!j || j.last !== false) break;
+      }
+      return saida;
+    };
+    if (autor) {
+      const leis = new Set((await processos("&transformadoNorma=true")).map((x) => x.idProcesso));
+      for (const x of await processos("")) {
+        // listaIdAutor traz também o que a pessoa só assinou junto (20 coautores
+        // num projeto da bancada); as outras casas contam só o autor principal.
+        if (x.anoProcesso < 2019 || x.numeroAutorPrincipal !== d.nuMatricula) continue;
+        projetos.push({ t: x.descricao, e: x.resumo ?? "", d: x.dtPublicacao ?? String(x.anoProcesso), lei: leis.has(x.idProcesso), l: `https://www.al.sp.gov.br${x.urlProcesso}` });
+      }
+    }
+    const periodos = d.listaLegislaturas.map((l) => legs.get(l)).filter(Boolean).sort((a, b) => a[0] - b[0]);
+    const texto = textoDeHtml(bio?.txHistorico?.replace(/&lt;br&gt;/g, " ").replace(/&([a-z])(acute|grave|tilde|circ|cedil);/gi, (_, l, k) => (l + { acute: "\u0301", grave: "\u0300", tilde: "\u0303", circ: "\u0302", cedil: "\u0327" }[k]).normalize("NFC")));
+    guardar("SP", {
+      n: normalizarNome(d.txNomeParlamentar),
+      u: normalizarNome(d.txNomeParlamentar),
+      casa: "Assembleia Legislativa de São Paulo",
+      cargo: "Deputado estadual",
+      periodos,
+      desde: periodos[0]?.[0] ?? null,
+      nasc: null,
+      bio: texto.length > 40 ? (texto.length > 900 ? texto.slice(0, 897) + "…" : texto) : null,
+      cargos: [d.areaAtuacao && `Áreas de atuação: ${d.areaAtuacao.split(/[;\n]+/).map((x) => x.trim()).filter(Boolean).join(", ")}`, d.baseEleitoral && `Base eleitoral: ${d.baseEleitoral}`].filter(Boolean),
+      comissoes: [],
+      ...resumirProjetos(projetos),
+      fonte: `https://www.al.sp.gov.br/deputado/?matricula=${d.nuMatricula}`,
+    });
+    n++;
+  });
+  console.log(`sp: ${n} deputados`);
+}
+
 // ── SAÍDA ───────────────────────────────────────────────────────────────────
 
 // Cada fonte grava o seu resultado em .cache/mandatos/fontes/<fonte>.json; a
 // saída por estado junta TODAS as fontes que já rodaram. Assim dá para refazer
 // uma fonte (--so=alba) sem apagar o que as outras deram no mesmo estado.
-const FONTES = { camara, senado, sapl, alba };
+const FONTES = { camara, senado, sapl, alba, sp };
 
 async function main() {
   const PASTA_FONTES = resolve(CACHE, "fontes");
