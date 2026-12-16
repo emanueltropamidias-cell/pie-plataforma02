@@ -742,18 +742,24 @@ const CASAS_HTML = {
   MA: ["Assembleia Legislativa do Maranhão", "https://www.al.ma.leg.br/sitealema/deputados/", /\/sitealema\/deputado\/[a-z0-9-]+\//g, "https://www.al.ma.leg.br"],
   TO: ["Assembleia Legislativa do Tocantins", "https://www.al.to.leg.br/perfil", /\/perfil\/parlamentar\/[^"]+\/\d+/g, "https://www.al.to.leg.br"],
   SE: ["Assembleia Legislativa de Sergipe", "https://aleselegis.al.se.leg.br/spl/parlamentares.aspx", /parlamentar\.aspx\?id=\d+/g, "https://aleselegis.al.se.leg.br/spl/"],
+  GO: ["Assembleia Legislativa de Goiás", "https://portal.al.go.leg.br/deputados/em-exercicio", /\/deputados\/perfil\/\d+/g, "https://portal.al.go.leg.br"],
+  AP: ["Assembleia Legislativa do Amapá", "https://www.al.ap.gov.br/pagina.php?pg=deputados", /pagina\.php\?pg=exibir_parlamentar&(?:amp;)?iddeputado=\d+/g, "https://www.al.ap.gov.br/"],
   SC: ["Assembleia Legislativa de Santa Catarina", "https://www.alesc.sc.gov.br/deputados", /\/deputado\/[a-z0-9-]+\//g, "https://www.alesc.sc.gov.br"],
 };
 const RUIDO = /cookie|javascript|navegador|copyright|todos os direitos|©|newsletter|whatsapp|clique|acesse|leia mais|saiba mais|política de privacidade|lgpd/i;
 
-const GENERICO = /assembleia|legislativ|p[aá]gina|^deputad[oa]s?$|mesa diretora|biografia|acesso r[aá]pido|^alese$|^perfil$/i;
+const GENERICO = /assembleia|legislativ|p[aá]gina|proposi[cç]|leis de sua|atividade|^deputad[oa]s?$|mesa diretora|biografia|acesso r[aá]pido|^alese$|^perfil$/i;
 
-/** O nome do deputado: o primeiro título que não é o da casa; senão, o do endereço do perfil. */
-function nomeDaPagina(h, caminho) {
+/** O nome do deputado: o primeiro título que não é o da casa; senão o da aba
+ *  ("Perfil de Fulano | …"), o texto do link na lista, ou o do endereço do perfil. */
+function nomeDaPagina(h, caminho, daLista) {
+  const aba = /<title>\s*Perfil d[eoa]s?\s+([^|<]+?)\s*[|<]/i.exec(h)?.[1];
+  if (aba) return aba.trim();
   const titulos = [...h.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>|kt-widget__username[^>]*>([^<]+)/gi)].map((m) => (m[1] ?? m[2]).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
   const limpo = (t) => t.replace(/^(deputad[oa]s?( estadual)?|dep\.)\s+/i, "").trim();
   const bom = titulos.map(limpo).find((t) => t.length > 2 && t.length < 60 && !GENERICO.test(t));
   if (bom) return bom;
+  if (daLista && !GENERICO.test(daLista)) return daLista;
   const doEndereco = decodeURIComponent(caminho.split(/[/?]/).filter((x) => /[a-zA-Z]{3}/.test(x) && !/^(deputados?|perfil|parlamentar|sitealema|parlamento)$/i.test(x)).at(-1) ?? "")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/[-+]/g, " ")
@@ -783,12 +789,19 @@ function biografiaDe(h, nome) {
 
 async function casasHtml() {
   for (const [uf, [casa, lista, padrao, base]] of Object.entries(CASAS_HTML)) {
-    const perfis = [...new Set((await html(lista)).match(padrao) ?? [])];
+    const pagLista = entidades(await html(lista));
+    const perfis = [...new Set(pagLista.match(padrao) ?? [])];
+    // Texto do link na lista (nome em letras, 2 a 6 palavras), usado se o perfil não disser o nome.
+    const nomeNaLista = (caminho) => {
+      const i = pagLista.indexOf(caminho);
+      const trecho = i >= 0 ? linhasDe(pagLista.slice(i, i + 600).replace(/^[^>]*>/, ">")) : [];
+      return trecho.find((t) => /^[\p{L}.' ]{4,60}$/u.test(t) && t.split(" ").length >= 2 && t.split(" ").length <= 6) ?? null;
+    };
     let n = 0;
     await emFila(perfis, 2, async (caminho) => {
       const url = caminho.startsWith("http") ? caminho : new URL(caminho, base).href;
       const h = entidades(await html(url));
-      const nome = nomeDaPagina(h, caminho);
+      const nome = nomeDaPagina(h, caminho, nomeNaLista(caminho));
       if (!nome) return;
       guardar(uf, {
         n: normalizarNome(nome),
