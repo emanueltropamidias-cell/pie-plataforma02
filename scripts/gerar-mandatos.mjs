@@ -26,7 +26,7 @@ const CACHE = resolve(RAIZ, ".cache/mandatos");
 const SAIDA = resolve(RAIZ, ".cache/eleicao-arquivos/2026/mandatos");
 const args = process.argv.slice(2);
 const arg = (n, p) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? p;
-const SO = new Set(arg("so", "camara,senado,sapl,alba,sp").split(","));
+const SO = new Set(arg("so", "camara,senado,sapl,alba,sp,mg,pe").split(","));
 const ANOS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
 /** pessoas por UF: lista de { n, u, casa, cargo, periodos, bio?, cargos, temas, destaques, total, homenagens, fonte } */
@@ -540,12 +540,140 @@ async function sp() {
   console.log(`sp: ${n} deputados`);
 }
 
+// ── ALMG (Assembleia Legislativa de Minas Gerais) ──────────────────────────
+// API de dados abertos (dadosabertos.almg.gov.br/api/v2, ?formato=json):
+//   /legislaturas/<n>/deputados/situacao/<1..6>   quem exerceu na legislatura
+//   /legislaturas/<n>/deputados/<id>               nome completo (nomeServidor),
+//      naturalidade, vidaProfissionalPolitica, atuacaoParlamentar
+//   /proposicoes/pesquisa/direcionada?tipo=PL&ano=  100 por página; autor em
+//      texto ("Deputada Lohanna  PV"), situação TNJUR = virou norma
+
+const ALMG = "https://dadosabertos.almg.gov.br/api/v2";
+const LEG_MG = { 19: [2019, 2023], 20: [2023, 2027] };
+const semTitulo = (s) => normalizarNome((s ?? "").trim().split("\n")[0].replace(/\s{2,}.*$/, "").replace(/^deputad[oa]\s+/i, ""));
+
+async function mg() {
+  const deps = new Map(); // id → { legs, nome }
+  for (const leg of Object.keys(LEG_MG))
+    for (let sit = 1; sit <= 6; sit++)
+      for (const d of (await jsonDe(`${ALMG}/legislaturas/${leg}/deputados/situacao/${sit}?formato=json`))?.listaDeputado ?? []) {
+        const x = deps.get(d.id) ?? { legs: new Set(), nome: d.nome };
+        x.legs.add(Number(leg));
+        deps.set(d.id, x);
+      }
+  // Projetos: PL, PLC e PEC de 2019 em diante, agrupados pelo nome do autor.
+  const porAutor = new Map();
+  const consultas = [];
+  for (const tipo of ["PL", "PLC", "PEC"]) for (const ano of ANOS) consultas.push([tipo, ano]);
+  await emFila(consultas, 3, async ([tipo, ano]) => {
+    for (let pag = 1; pag <= 60; pag++) {
+      const r = (await jsonDe(`${ALMG}/proposicoes/pesquisa/direcionada?tipo=${tipo}&ano=${ano}&formato=json&tp=100&p=${pag}`))?.resultado;
+      for (const x of r?.listaItem ?? []) {
+        const autor = semTitulo(x.autor);
+        if (!porAutor.has(autor)) porAutor.set(autor, []);
+        porAutor.get(autor).push({ t: `${tipo} ${x.numero}/${x.ano}`, e: x.ementa ?? "", d: x.dataPublicacao ?? String(ano), lei: x.siglaSituacao === "TNJUR", l: `https://www.almg.gov.br/projetos-de-lei/${tipo}/${x.numero}/${x.ano}` });
+      }
+      if (!r || pag * 100 >= r.noOcorrencias) break;
+    }
+  });
+  let n = 0;
+  await emFila([...deps], 3, async ([id, x]) => {
+    const legs = [...x.legs].sort();
+    const det = (await jsonDe(`${ALMG}/legislaturas/${legs.at(-1)}/deputados/${id}?formato=json`))?.deputado ?? {};
+    const limpo = (t) => (t ?? "").replace(/\s+/g, " ").replace(/\.\./g, ".").trim();
+    const bio = [det.atividadeProfissional && `Profissão: ${det.atividadeProfissional}.`, limpo(det.vidaProfissionalPolitica)].filter(Boolean).join(" ");
+    const atuacao = limpo(det.atuacaoParlamentar).replace(/^Na ALMG,\s*/i, "");
+    guardar("MG", {
+      n: normalizarNome(det.nomeServidor ?? x.nome),
+      u: normalizarNome(x.nome),
+      casa: "Assembleia Legislativa de Minas Gerais",
+      cargo: "Deputado estadual",
+      periodos: legs.map((l) => LEG_MG[l]),
+      desde: LEG_MG[legs[0]][0],
+      nasc: det.naturalidadeMunicipio ? `${det.naturalidadeMunicipio} (${det.naturalidadeUf})` : null,
+      bio: bio.length > 40 ? (bio.length > 900 ? bio.slice(0, 897) + "…" : bio) : null,
+      cargos: atuacao ? atuacao.split(/\.\s+(?=[A-ZÁÉÍÓÚ])/).map((c) => c.replace(/\.$/, "")).filter(Boolean).slice(0, 5) : [],
+      comissoes: [],
+      ...resumirProjetos(porAutor.get(normalizarNome(x.nome)) ?? []),
+      fonte: `https://www.almg.gov.br/deputados/conheca_deputados/deputados-info.html?idDep=${id}&leg=${legs.at(-1)}`,
+    });
+    n++;
+  });
+  console.log(`mg: ${n} deputados, ${[...porAutor.values()].reduce((s, l) => s + l.length, 0)} projetos`);
+}
+
+// ── ALEPE (Assembleia Legislativa de Pernambuco) ───────────────────────────
+// dadosabertos.alepe.pe.gov.br/api/v1: /parlamentares/ (só os atuais, nome e
+// partido) e /proposicoes/projetos/?ano= (XML, com autores e legislatura).
+// Quem já saiu entra pelos projetos que assinou. Biografia, nome civil e
+// naturalidade: página alepe.pe.gov.br/parlamentar/<slug>/ (o slug sai do nome).
+// A situação (virou lei ou não) não vem nos dados abertos.
+
+const ALEPE = "https://dadosabertos.alepe.pe.gov.br/api/v1";
+const LEG_PE = { "DÉCIMA NONA": [2019, 2023], "VIGÉSIMA": [2023, 2027] };
+const slug = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+async function pe() {
+  const pessoas = new Map(); // nome normalizado → { nome, legs:Set, projetos:[] }
+  const pessoa = (nome) => {
+    const k = normalizarNome(nome);
+    if (!pessoas.has(k)) pessoas.set(k, { nome, legs: new Set(), projetos: [] });
+    return pessoas.get(k);
+  };
+  for (const d of (await jsonDe(`${ALEPE}/parlamentares/`)) ?? []) pessoa(d.nomeParlamentar).legs.add("VIGÉSIMA");
+  const TIPOS = { "PROJETO DE LEI ORDINÁRIA": "PL", "PROJETO DE LEI COMPLEMENTAR": "PLC", "PROPOSTA DE EMENDA A CONSTITUIÇÃO": "PEC" };
+  await emFila(ANOS, 2, async (ano) => {
+    const xml = await html(`${ALEPE}/proposicoes/projetos/?ano=${ano}`);
+    for (const [, attrs, corpo] of xml.matchAll(/<projeto ([^>]*)>([\s\S]*?)<\/projeto>/g)) {
+      const a = (n) => (new RegExp(`${n}="([^"]*)"`).exec(attrs)?.[1] ?? "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").trim();
+      const sigla = TIPOS[a("tipo")];
+      if (!sigla) continue;
+      const primeiro = /<autor nome="([^"]*)" tipo="DEPUTADO"/.exec(corpo)?.[1];
+      if (!primeiro) continue;
+      const p = pessoa(primeiro);
+      if (LEG_PE[a("legislatura")]) p.legs.add(a("legislatura"));
+      const [dd, mm, aa] = a("dataPublicacao").split("/");
+      p.projetos.push({ t: `${sigla} ${a("numero")}/${a("ano")}`, e: a("ementa"), d: aa ? `${aa}-${mm}-${dd}` : a("ano"), lei: false, l: `https://www.alepe.pe.gov.br/parlamentar/${slug(primeiro)}/` });
+    }
+  });
+  let n = 0;
+  await emFila([...pessoas.values()], 3, async (p) => {
+    const url = `https://www.alepe.pe.gov.br/parlamentar/${slug(p.nome)}/`;
+    const ls = linhasDe(await html(url));
+    const i = ls.indexOf("Perfil Parlamentar");
+    const fim = ls.findIndex((x, j) => j > i && /^(Ver mais|Informações Complementares)$/.test(x));
+    const bio = i >= 0 ? ls.slice(i + 2, fim > i ? fim : i + 12).filter((x) => !/^\*|^&nbsp;$/.test(x) && x.length > 12).join(" ") : "";
+    const depois = (rotulo) => {
+      const k = ls.indexOf(rotulo);
+      return k >= 0 && !/:$/.test(ls[k + 1] ?? ":") ? ls[k + 1] : null;
+    };
+    const legs = [...p.legs].map((l) => LEG_PE[l]).filter(Boolean).sort((a, b) => a[0] - b[0]);
+    if (!legs.length) return;
+    guardar("PE", {
+      n: normalizarNome(depois("Nome civil:") ?? p.nome),
+      u: normalizarNome(p.nome),
+      casa: "Assembleia Legislativa de Pernambuco",
+      cargo: "Deputado estadual",
+      periodos: legs,
+      desde: legs[0][0],
+      nasc: depois("Naturalidade:"),
+      bio: bio.length > 40 ? (bio.length > 900 ? bio.slice(0, 897) + "…" : bio) : null,
+      cargos: [],
+      comissoes: [],
+      ...resumirProjetos(p.projetos),
+      fonte: url,
+    });
+    n++;
+  });
+  console.log(`pe: ${n} deputados`);
+}
+
 // ── SAÍDA ───────────────────────────────────────────────────────────────────
 
 // Cada fonte grava o seu resultado em .cache/mandatos/fontes/<fonte>.json; a
 // saída por estado junta TODAS as fontes que já rodaram. Assim dá para refazer
 // uma fonte (--so=alba) sem apagar o que as outras deram no mesmo estado.
-const FONTES = { camara, senado, sapl, alba, sp };
+const FONTES = { camara, senado, sapl, alba, sp, mg, pe };
 
 async function main() {
   const PASTA_FONTES = resolve(CACHE, "fontes");
