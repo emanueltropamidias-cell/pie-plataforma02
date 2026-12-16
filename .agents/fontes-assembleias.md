@@ -33,19 +33,21 @@ de deputados estaduais (atuais e ex-deputados).
 - AP `al.ap.leg.br/pagina.php?pg=exibir_parlamentar&iddeputado=<n>` (projetos e comissões).
 - RR `al.rr.leg.br/deputados-estaduais-2023/` e `/deputadoslegislaturas-anteriores/`.
 
-**Não resolvido ainda**
-- SP — tem portal de dados abertos (`dadosabertos.al.sp.gov.br`); o XML antigo de deputados deu 503 e o portal falhou na hora do teste. Tentar de novo.
-- PE — tem `dadosabertos.alepe.pe.gov.br`; página por deputado não achada.
-- DF — `cl.df.gov.br/todos-os-deputados` e "legislaturas anteriores", lista montada por JavaScript.
-- RS — `ww4.al.rs.gov.br/deputados`, lista por JavaScript.
-- AC, PA — lista por JavaScript; precisa navegador ou achar a chamada por trás.
-- AL — a página de parlamentares pede login.
-- MS — `al.ms.gov.br` não respondeu na página de deputados.
+**Resolvidos depois (16/12, 2ª rodada)**
+- **SP** — API do portal: `legis-api-portal-prd.al.sp.gov.br/parlamentar-portal/` (todos, inclusive históricos, com `nuMatricula`) e `/biografia/<nuMatricula>` (`txHistorico` = biografia em HTML). Legislaturas: `/legislaturas/todos`.
+- **PE** — `dadosabertos.alepe.pe.gov.br/api/v1/parlamentares/` (nomes) e `/api/v1/proposicoes/projetos/` (XML); perfil em `alepe.pe.gov.br/parlamentar/<slug>` (lista só aparece renderizada).
+- **RS** — perfil em `ww4.al.rs.gov.br/deputados/<id>` (lista só aparece renderizada no navegador).
+- **AC** — usa SAPL: `sapl.al.ac.leg.br`.
+
+**Não resolvido ainda** (prompt enviado a outra IA em 16/12)
+- DF — Liferay; lista por JavaScript, nem renderizada mostrou perfis.
+- PA — `/Home/Page/Deputados` sem links nem renderizada.
+- MS — `al.ms.gov.br` sem resposta na página de deputados.
+- AL — página de parlamentares pede login (Plone).
 
 ## Placar
 
-16 com biografia acessível (MG, AM, PB, RO, PI, BA, PR, RJ, RN, CE, MT, ES, SC, SE, MA, TO) ·
-3 com perfil sem biografia (GO, AP, RR) · 8 pendentes (SP, PE, DF, RS, AC, PA, AL, MS).
+Com fonte resolvida: 23 (MG, SAPL: AM PB RO PI AC; SP; PE; BA PR RJ RN CE MT ES SC SE MA TO RS; e GO AP RR sem biografia) · pendentes: 4 (DF, PA, MS, AL).
 
 ## Cuidados
 
