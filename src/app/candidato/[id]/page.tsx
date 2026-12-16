@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, MapPin } from "lucide-react";
-import { anterioresDe, bensDe, candidatoPorId, contasDe, fichaDe, financasDe, raioX, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
+import { anterioresDe, bensDe, mandatosDe, candidatoPorId, contasDe, fichaDe, financasDe, raioX, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
 import { DinheiroDaCampanha } from "@/components/perfil/campanha";
 import { NaImprensa } from "@/components/perfil/na-imprensa";
+import { MandatoEBandeiras } from "@/components/perfil/mandato";
 import { lugarDaBusca, noticiasDe } from "@/lib/noticias-politico";
 import { historiaDe, noEstado } from "@/lib/historia-candidato";
 import { QuemE } from "@/components/redes/quem-e";
@@ -60,7 +61,7 @@ export default async function PaginaCandidato({ params }: Params) {
   const c = await ler(String(id));
   if (!c) notFound();
 
-  const [r, ficha, trajetoria, contas, redes, anteriores, financas, bens, noticias] = await Promise.all([
+  const [r, ficha, trajetoria, contas, redes, anteriores, financas, bens, noticias, mandatos] = await Promise.all([
     raioX(id),
     fichaDe(id),
     trajetoriaDe(id),
@@ -70,6 +71,7 @@ export default async function PaginaCandidato({ params }: Params) {
     financasDe(id),
     bensDe(id),
     noticiasDe(c.nome_urna, lugarDaBusca(c)),
+    mandatosDe(c),
   ]);
   if (!r) notFound();
 
@@ -121,6 +123,7 @@ export default async function PaginaCandidato({ params }: Params) {
         </section>
 
         <QuemE nome={c.nome_urna} ano={c.ano} historia={historia} redes={redes} feminino={feminino} partidos={candidaturasParaPartidos(trajetoria, anteriores, c)} />
+        <MandatoEBandeiras nome={c.nome_urna} mandatos={mandatos} feminino={feminino} />
 
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Numero rotulo="Votos" valor={fmt(c.total_votos)} nota={c.uf === "BR" ? "no Brasil" : `em ${cidades} ${cidades === 1 ? "cidade" : "cidades"}`} />

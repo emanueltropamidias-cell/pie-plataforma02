@@ -1,0 +1,498 @@
+// Mandato e bandeiras de quem já teve cargo legislativo (pedido do Emanuel em
+// 16/12/2026): a casa, os períodos, os cargos (Mesa, presidências, comissões),
+// a biografia oficial quando a casa publica, e os projetos de autoria — com o
+// tema de cada um (scripts/bandeiras.mjs) para dizer quais causas a pessoa
+// defende pelo que ela PROPÔS, não pelo que disse em campanha.
+//
+//   node scripts/gerar-mandatos.mjs                  todas as fontes
+//   node scripts/gerar-mandatos.mjs --so=camara,sapl
+//
+// Sai em .cache/eleicao-arquivos/2026/mandatos/<UF>.json (sobe com
+// subir-eleicao-arquivos.mjs --ano=2026 --apenas="^mandatos/"): uma lista de
+// pessoas por estado, cada uma com o nome civil e o parlamentar normalizados
+// para o perfil achar a pessoa (src/lib/mandatos.ts). Fontes e endereços:
+// .agents/fontes-assembleias.md.
+//
+// Desde 2019 (legislaturas 56 e 57 da Câmara; o equivalente nas outras casas).
+
+import { fileURLToPath } from "node:url";
+import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { execSync } from "node:child_process";
+import { temasDe, ehHomenagem, normalizarNome } from "./bandeiras.mjs";
+
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const CACHE = resolve(RAIZ, ".cache/mandatos");
+const SAIDA = resolve(RAIZ, ".cache/eleicao-arquivos/2026/mandatos");
+const args = process.argv.slice(2);
+const arg = (n, p) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? p;
+const SO = new Set(arg("so", "camara,senado,sapl,alba").split(","));
+const ANOS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+
+/** pessoas por UF: lista de { n, u, casa, cargo, periodos, bio?, cargos, temas, destaques, total, homenagens, fonte } */
+const porUf = new Map();
+const guardar = (uf, p) => {
+  if (!porUf.has(uf)) porUf.set(uf, []);
+  porUf.get(uf).push(p);
+};
+
+// ── utilidades ──────────────────────────────────────────────────────────────
+
+function baixar(url, destino) {
+  if (existsSync(destino)) return destino;
+  mkdirSync(dirname(destino), { recursive: true });
+  execSync(`curl -s -f -L -m 900 -o "${destino}.parte" "${url}" && mv "${destino}.parte" "${destino}"`);
+  return destino;
+}
+
+/** CSV com ; e aspas, campo com quebra de linha dentro. Chama aoLer(obj) por linha. */
+function lerCsv(arquivo, aoLer) {
+  return new Promise((ok, erro) => {
+    let cab = null, campo = "", linha = [], aspas = false, anterior = "";
+    const fim = () => {
+      linha.push(campo);
+      campo = "";
+      if (!cab) cab = linha.map((c) => c.replace(/^﻿/, ""));
+      else if (linha.length > 1) aoLer(Object.fromEntries(cab.map((c, i) => [c, linha[i] ?? ""])));
+      linha = [];
+    };
+    createReadStream(arquivo, { encoding: "utf8" })
+      .on("data", (pedaco) => {
+        for (const ch of pedaco) {
+          if (aspas) {
+            if (ch === '"') aspas = false;
+            else campo += ch;
+          } else if (ch === '"') {
+            if (anterior === '"') campo += '"';
+            aspas = true;
+          } else if (ch === ";") {
+            linha.push(campo);
+            campo = "";
+          } else if (ch === "\n") fim();
+          else if (ch !== "\r") campo += ch;
+          anterior = ch;
+        }
+      })
+      .on("end", () => {
+        if (campo || linha.length) fim();
+        ok();
+      })
+      .on("error", erro);
+  });
+}
+
+/** Junta os projetos de uma pessoa em temas, destaques e contagens. */
+function resumirProjetos(projetos) {
+  const temas = new Map();
+  let homenagens = 0;
+  for (const p of projetos) {
+    if (ehHomenagem(p.e)) homenagens++;
+    for (const t of temasDe(p.e)) temas.set(t, (temas.get(t) ?? 0) + 1);
+  }
+  const relevantes = projetos.filter((p) => !ehHomenagem(p.e));
+  // Destaque: primeiro o que virou lei, depois o que tem tema (ementa que diz
+  // algo — "Altera o art. 3º da Lei…" não diz), depois o mais recente.
+  const peso = (p) => (p.lei ? 2 : 0) + (temasDe(p.e).length ? 1 : 0);
+  const destaques = [...relevantes].sort((a, b) => peso(b) - peso(a) || (b.d ?? "").localeCompare(a.d ?? "")).slice(0, 6);
+  return {
+    total: projetos.length,
+    homenagens,
+    leis: projetos.filter((p) => p.lei).length,
+    temas: [...temas].sort((a, b) => b[1] - a[1]).slice(0, 6),
+    destaques: destaques.map(({ t, e, l, lei, d }) => ({ t, e: e.length > 240 ? e.slice(0, 237) + "…" : e, l, lei: !!lei, a: (d ?? "").slice(0, 4) })),
+  };
+}
+
+/** "3ª SECRETÁRIA da Mesa" → "3ª secretária da Mesa": a ALBA escreve o cargo todo em maiúsculas. */
+const semCaixaAlta = (s) => {
+  const t = s.replace(/\b[A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-ZÁÉÍÓÚÂÊÔÃÕÇ-]{2,}\b/g, (w) => w.toLowerCase());
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+const anoDaLegislatura = (n) => 2023 - (57 - n) * 4; // vale da 48ª (1987) em diante
+
+// ── CÂMARA DOS DEPUTADOS ────────────────────────────────────────────────────
+// Arquivos em lote (dadosabertos.camara.leg.br/arquivos): deputados.csv,
+// proposicoes-<ano>.csv, proposicoesAutores-<ano>.csv, orgaosDeputados-L<n>.csv.
+
+async function camara() {
+  const B = "https://dadosabertos.camara.leg.br/arquivos";
+  const P = resolve(CACHE, "camara");
+  const deps = new Map(); // id → dados
+  await lerCsv(baixar(`${B}/deputados/csv/deputados.csv`, `${P}/deputados.csv`), (r) => {
+    if (Number(r.idLegislaturaFinal) < 56) return;
+    const id = r.uri.split("/").pop();
+    deps.set(id, {
+      id,
+      nome: r.nome,
+      civil: r.nomeCivil,
+      ini: Number(r.idLegislaturaInicial),
+      fim: Number(r.idLegislaturaFinal),
+      nasc: r.municipioNascimento && r.ufNascimento ? `${r.municipioNascimento} (${r.ufNascimento})` : null,
+      uf: null,
+      cargos: new Map(),
+      comissoes: new Set(),
+      projetos: [],
+    });
+  });
+
+  for (const L of [56, 57]) {
+    await lerCsv(baixar(`${B}/orgaosDeputados/csv/orgaosDeputados-L${L}.csv`, `${P}/orgaosDeputados-L${L}.csv`), (r) => {
+      const d = deps.get(r.uriDeputado.split("/").pop());
+      if (!d) return;
+      d.uf ??= r.siglaUF || null;
+      const cargo = r.cargo || "";
+      const orgao = r.nomePublicacaoOrgao || r.nomeOrgao;
+      if (/^Titular$/i.test(cargo) && /^Comiss[aã]o de /i.test(orgao) && !/Especial|Parlamentar de Inqu|Mista|Externa|Tempor/i.test(orgao)) d.comissoes.add(orgao);
+      else if (/President|Secret[aá]ri|Procurador|Ouvidor|Corregedor|L[ií]der/i.test(cargo)) {
+        const ano = (r.dataInicio || "").slice(0, 4);
+        d.cargos.set(`${cargo}|${orgao}`, ano);
+      }
+    });
+  }
+
+  // Projetos: só os de AUTORIA PRINCIPAL (ordem 1) e do tipo que cria norma.
+  const props = new Map(); // id → { t, e, d, lei }
+  for (const a of ANOS) {
+    await lerCsv(baixar(`${B}/proposicoes/csv/proposicoes-${a}.csv`, `${P}/proposicoes-${a}.csv`), (r) => {
+      if (!/^(PL|PLP|PEC)$/.test(r.siglaTipo)) return;
+      props.set(r.id, {
+        t: `${r.siglaTipo} ${r.numero}/${r.ano}`,
+        e: (r.ementa || "").trim(),
+        d: r.dataApresentacao,
+        lei: /Transformad[ao] (em|na) (Norma|Lei)/i.test(r.ultimoStatus_descricaoSituacao || ""),
+        l: `https://www.camara.leg.br/propostas-legislativas/${r.id}`,
+      });
+    });
+    await lerCsv(baixar(`${B}/proposicoesAutores/csv/proposicoesAutores-${a}.csv`, `${P}/proposicoesAutores-${a}.csv`), (r) => {
+      if (r.ordemAssinatura !== "1" || !r.idDeputadoAutor) return;
+      const d = deps.get(r.idDeputadoAutor);
+      const p = props.get(r.idProposicao);
+      if (d && p) {
+        d.projetos.push(p);
+        d.uf ??= r.siglaUFAutor || null;
+      }
+    });
+  }
+
+  let n = 0;
+  for (const d of deps.values()) {
+    if (!d.uf) continue;
+    const legis = [];
+    for (let L = Math.max(d.ini, 48); L <= d.fim; L++) legis.push(L);
+    guardar(d.uf, {
+      n: normalizarNome(d.civil),
+      u: normalizarNome(d.nome),
+      casa: "Câmara dos Deputados",
+      cargo: "Deputado federal",
+      periodos: d.ini >= 48 ? [[anoDaLegislatura(d.ini), anoDaLegislatura(d.fim) + 4]] : [],
+      desde: d.ini >= 48 ? anoDaLegislatura(d.ini) : null,
+      nasc: d.nasc,
+      cargos: [...d.cargos].map(([k, ano]) => `${k.split("|")[0]} — ${k.split("|")[1]}${ano ? ` (${ano})` : ""}`).slice(0, 5),
+      comissoes: [...d.comissoes].slice(0, 6),
+      ...resumirProjetos(d.projetos),
+      fonte: `https://www.camara.leg.br/deputados/${d.id}`,
+    });
+    n++;
+  }
+  console.log(`camara: ${n} deputados (${props.size} projetos de 2019 a 2026)`);
+}
+
+// ── SENADO FEDERAL ──────────────────────────────────────────────────────────
+// legis.senado.leg.br/dadosabertos: lista das legislaturas 56–57 (inclui
+// suplente que exerceu) e, por senador, as autorias (o serviço está marcado
+// como substituído por /processo, mas responde e traz ementa e autor principal).
+
+async function jsonSenado(caminho) {
+  for (let t = 0; t < 3; t++) {
+    try {
+      const r = await fetch(`https://legis.senado.leg.br/dadosabertos/${caminho}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(60000) });
+      if (r.ok) return await r.json();
+    } catch {}
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  return null;
+}
+
+async function emFila(itens, simultaneos, fazer) {
+  let i = 0;
+  await Promise.all(Array.from({ length: simultaneos }, async () => { while (i < itens.length) await fazer(itens[i++]); }));
+}
+
+async function senado() {
+  const lista = (await jsonSenado("senador/lista/legislatura/56/57.json"))?.ListaParlamentarLegislatura?.Parlamentares?.Parlamentar ?? [];
+  const vistos = new Map();
+  for (const p of lista) {
+    const id = p.IdentificacaoParlamentar;
+    const mandatos = [].concat(p.Mandatos?.Mandato ?? []);
+    const m = mandatos.find((x) => /Titular/i.test(x.DescricaoParticipacao)) ?? mandatos[0];
+    if (!m) continue;
+    const ini = (m.PrimeiraLegislaturaDoMandato?.DataInicio ?? "").slice(0, 4);
+    const fim = (m.SegundaLegislaturaDoMandato?.DataFim ?? m.PrimeiraLegislaturaDoMandato?.DataFim ?? "").slice(0, 4);
+    const v = vistos.get(id.CodigoParlamentar) ?? { id, uf: m.UfParlamentar, periodos: [], suplente: !/Titular/i.test(m.DescricaoParticipacao) };
+    if (ini) v.periodos.push([Number(ini), Number(fim) || null]);
+    vistos.set(id.CodigoParlamentar, v);
+  }
+  let n = 0;
+  await emFila([...vistos.values()], 4, async (v) => {
+    const a = (await jsonSenado(`senador/${v.id.CodigoParlamentar}/autorias.json`))?.MateriasAutoriaParlamentar?.Parlamentar?.Autorias?.Autoria;
+    const projetos = [].concat(a ?? [])
+      .filter((x) => x.IndicadorAutorPrincipal === "Sim" && /^(PL|PLS|PEC|PLP)$/.test(x.Materia?.Sigla) && (x.Materia?.Data ?? "") >= "2019")
+      .map((x) => ({
+        t: x.Materia.DescricaoIdentificacao,
+        e: (x.Materia.Ementa ?? "").trim(),
+        d: x.Materia.Data,
+        lei: false,
+        l: `https://www25.senado.leg.br/web/atividade/materias/-/materia/${x.Materia.Codigo}`,
+      }));
+    const periodos = v.periodos.sort((x, y) => x[0] - y[0]);
+    guardar(v.uf, {
+      n: normalizarNome(v.id.NomeCompletoParlamentar),
+      u: normalizarNome(v.id.NomeParlamentar),
+      casa: "Senado Federal",
+      cargo: v.suplente ? "Senador (suplente em exercício)" : "Senador",
+      periodos,
+      desde: periodos[0]?.[0] ?? null,
+      nasc: null,
+      cargos: [],
+      comissoes: [],
+      ...resumirProjetos(projetos),
+      fonte: `https://www25.senado.leg.br/web/senadores/senador/-/perfil/${v.id.CodigoParlamentar}`,
+    });
+    n++;
+  });
+  console.log(`senado: ${n} senadores`);
+}
+
+// ── ASSEMBLEIAS COM SAPL (Interlegis) ───────────────────────────────────────
+// Mesma API em todas: parlamentares (com biografia), mandatos, autores,
+// autorias e matérias. A autoria liga autor → matéria; o autor liga ao
+// parlamentar pelo object_id. Filtros aninhados da API são ignorados pelo
+// servidor (testado): por isso a busca é por autor e por tipo+ano.
+
+const SAPL = { AM: "sapl.al.am.leg.br", PB: "sapl3.al.pb.leg.br", RO: "sapl.al.ro.leg.br", PI: "sapl.al.pi.leg.br", AC: "sapl.al.ac.leg.br", AL: "sapl.al.al.leg.br" };
+
+const textoDeHtml = (h) =>
+  (h || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;?/g, " ")
+    .replace(/&[a-z]+;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+async function todasPaginas(host, caminho) {
+  const saida = [];
+  let url = `https://${host}${caminho}${caminho.includes("?") ? "&" : "?"}page_size=100`;
+  while (url) {
+    let j = null;
+    for (let t = 0; t < 3 && !j; t++) {
+      try {
+        const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
+        if (r.ok) j = await r.json();
+      } catch {}
+      if (!j) await new Promise((r) => setTimeout(r, 2000));
+    }
+    if (!j) break;
+    saida.push(...(j.results ?? []));
+    url = j.pagination?.links?.next?.replace(/^http:/, "https:") ?? null;
+  }
+  return saida;
+}
+
+async function sapl() {
+  for (const [uf, host] of Object.entries(SAPL)) {
+    const [parlamentares, mandatos, autores, tipos] = await Promise.all([
+      todasPaginas(host, "/api/parlamentares/parlamentar/"),
+      todasPaginas(host, "/api/parlamentares/mandato/"),
+      todasPaginas(host, "/api/base/autor/"),
+      todasPaginas(host, "/api/materia/tipomaterialegislativa/"),
+    ]);
+    const periodos = new Map();
+    for (const m of mandatos) {
+      const ini = Number((m.data_inicio_mandato ?? "").slice(0, 4));
+      const fim = Number((m.data_fim_mandato ?? "").slice(0, 4)) || null;
+      if (!ini) continue;
+      if (!periodos.has(m.parlamentar)) periodos.set(m.parlamentar, []);
+      periodos.get(m.parlamentar).push([ini, fim]);
+    }
+    // Só quem teve mandato de 2019 para cá.
+    const alvo = parlamentares.filter((p) => (periodos.get(p.id) ?? []).some(([, fim]) => !fim || fim >= 2019));
+    const idsAlvo = new Set(alvo.map((p) => p.id));
+    const autorDe = new Map(autores.filter((a) => idsAlvo.has(a.object_id)).map((a) => [a.id, a.object_id]));
+    const tiposNorma = tipos.filter((t) => /^(PL|PLC|PLO|PEC|PLE)$/i.test(t.sigla)).map((t) => [t.id, t.sigla.toUpperCase()]);
+
+    const materias = new Map();
+    await emFila(tiposNorma.flatMap(([id, sigla]) => ANOS.map((a) => [id, sigla, a])), 3, async ([id, sigla, a]) => {
+      for (const m of await todasPaginas(host, `/api/materia/materialegislativa/?tipo=${id}&ano=${a}`))
+        materias.set(m.id, { t: `${sigla} ${m.numero}/${m.ano}`, e: (m.ementa ?? "").trim(), d: m.data_apresentacao ?? `${m.ano}`, lei: false, l: `https://${host}/materia/${m.id}` });
+    });
+
+    const projetos = new Map();
+    await emFila([...autorDe.keys()], 4, async (autor) => {
+      for (const a of await todasPaginas(host, `/api/materia/autoria/?autor=${autor}`)) {
+        if (!a.primeiro_autor) continue;
+        const m = materias.get(a.materia);
+        if (!m) continue;
+        const p = autorDe.get(autor);
+        if (!projetos.has(p)) projetos.set(p, []);
+        projetos.get(p).push(m);
+      }
+    });
+
+    for (const p of alvo) {
+      const per = (periodos.get(p.id) ?? []).sort((x, y) => x[0] - y[0]);
+      const bio = textoDeHtml(p.biografia);
+      guardar(uf, {
+        n: normalizarNome(p.nome_completo),
+        u: normalizarNome(p.nome_parlamentar),
+        casa: `Assembleia Legislativa (${uf})`,
+        cargo: "Deputado estadual",
+        periodos: per,
+        desde: per[0]?.[0] ?? null,
+        nasc: null,
+        bio: bio.length > 40 ? (bio.length > 900 ? bio.slice(0, 897) + "…" : bio) : null,
+        cargos: [],
+        comissoes: [],
+        ...resumirProjetos(projetos.get(p.id) ?? []),
+        fonte: `https://${host}/parlamentar/${p.id}`,
+      });
+    }
+    console.log(`sapl ${uf}: ${alvo.length} parlamentares, ${materias.size} matérias, ${[...projetos.values()].reduce((s, l) => s + l.length, 0)} autorias principais`);
+  }
+}
+
+// ── ALBA (Assembleia Legislativa da Bahia) ─────────────────────────────────
+// Páginas HTML: a legislatura atual e a galeria de ex-deputados (19ª, 2019–2023).
+// O perfil traz a biografia oficial em campos (Nome, Profissão, Nascimento,
+// Formação, Atividade Profissional, Mandato Eletivo, Filiação, Atividade
+// Parlamentar) e os links das proposições nos DOIS sistemas da casa, cada um
+// com um número diferente para a mesma pessoa — lemos os dois.
+
+const ALBA = "https://www.al.ba.gov.br";
+
+async function html(url) {
+  for (let t = 0; t < 3; t++) {
+    try {
+      const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(60000) });
+      if (r.ok) return await r.text();
+    } catch {}
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  return "";
+}
+
+const linhasDe = (h) =>
+  h
+    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, "\n")
+    .replace(/&nbsp;|&ensp;/g, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+/** O valor de um campo do perfil: a linha (ou linhas) depois do rótulo, até o próximo rótulo. */
+function campo(linhas, rotulo, rotulos) {
+  const i = linhas.findIndex((l) => l.replace(/:$/, "").toLowerCase() === rotulo.toLowerCase());
+  if (i < 0) return null;
+  const fora = [];
+  for (let j = i + 1; j < linhas.length && !rotulos.some((r) => linhas[j].replace(/:$/, "").toLowerCase() === r.toLowerCase()) && linhas[j] !== "-->"; j++) fora.push(linhas[j]);
+  return fora.join(" ").replace(/\s+/g, " ").trim() || null;
+}
+
+async function alba() {
+  const listas = [
+    [`${ALBA}/deputados/legislatura-atual`, /\/deputados\/deputado-legislatura-atual\/\d+/g],
+    [`${ALBA}/deputados/ex-deputados-estaduais/legislatura/19`, /\/deputados\/ex-deputado-estadual\/\d+/g],
+  ];
+  const perfis = new Map(); // caminho → nome parlamentar
+  for (const [url, re] of listas) {
+    const h = await html(url);
+    for (const m of h.matchAll(new RegExp(`href="(${re.source})"[\\s\\S]{0,200}?<span>([^<]+)</span>`, "g"))) perfis.set(m[1], m[2].trim());
+  }
+  const ROTULOS = ["Nome", "Profissão", "Nascimento", "Filiação", "Sexo", "Estado Civil", "Formação Educacional", "Atividade Profissional", "Mandato Eletivo", "Filiação Partidária", "Atividade Parlamentar", "Imprimir"];
+  let n = 0;
+  await emFila([...perfis], 3, async ([caminho, nomeParl]) => {
+    const h = await html(`${ALBA}${caminho}`);
+    if (!h) return;
+    const ls = linhasDe(h);
+    const nome = campo(ls, "Nome", ROTULOS) ?? nomeParl;
+    const mandato = campo(ls, "Mandato Eletivo", ROTULOS);
+    const atividade = campo(ls, "Atividade Parlamentar", ROTULOS);
+    const bio = [
+      campo(ls, "Profissão", ROTULOS) && `Profissão: ${campo(ls, "Profissão", ROTULOS)}.`,
+      campo(ls, "Formação Educacional", ROTULOS),
+      campo(ls, "Atividade Profissional", ROTULOS),
+      mandato,
+      campo(ls, "Filiação Partidária", ROTULOS) && `Filiação partidária: ${campo(ls, "Filiação Partidária", ROTULOS).replace(/;\s*$/, "")}.`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    // Proposições: os dois sistemas.
+    const projetos = [];
+    const vistos = new Set();
+    for (const m of new Set([...h.matchAll(/href="(\/atividade-legislativa(?:-nova)?\/proposicoes\?deputado=\d+)"/g)].map((x) => x[1]))) {
+      for (let pag = 1; pag <= 5; pag++) {
+        const lista = linhasDe(await html(`${ALBA}${m}&tipo=PL.&size=100&page=${pag}`));
+        let novos = 0;
+        for (let i = 0; i < lista.length - 1; i++) {
+          const cod = /^(PL\.?|PEC|PLC)\/([\d.]+)\/(\d{4})$/.exec(lista[i]);
+          if (!cod || vistos.has(lista[i])) continue;
+          vistos.add(lista[i]);
+          novos++;
+          if (Number(cod[3]) < 2019) continue;
+          projetos.push({ t: `PL ${cod[2]}/${cod[3]}`, e: lista[i + 1], d: cod[3], lei: false, l: `${ALBA}${m}` });
+        }
+        if (novos < 100) break;
+      }
+    }
+    const nasc = campo(ls, "Nascimento", ROTULOS);
+    const desde = Number(/(\d{4})\s*-\s*\d{4}/.exec(mandato ?? "")?.[1]) || null;
+    guardar("BA", {
+      n: normalizarNome(nome),
+      u: normalizarNome(nomeParl),
+      casa: "Assembleia Legislativa da Bahia",
+      cargo: "Deputado estadual",
+      periodos: [...(mandato ?? "").matchAll(/(\d{4})\s*-\s*(\d{4})/g)].map((x) => [Number(x[1]), Number(x[2])]),
+      desde,
+      nasc: nasc ? nasc.replace(/^\d{2}\/\d{2}\/\d{4},\s*/, "") : null,
+      bio: bio.length > 40 ? (bio.length > 900 ? bio.slice(0, 897) + "…" : bio) : null,
+      cargos: atividade ? atividade.replace(/^Na Assembleia Legislativa,\s*/i, "").split(/\.\s+(?=[A-ZÁÉÍÓÚ]{3})/).map((s) => semCaixaAlta(s.trim().replace(/\.$/, ""))).filter(Boolean).slice(0, 6) : [],
+      comissoes: [],
+      ...resumirProjetos(projetos),
+      fonte: `${ALBA}${caminho}`,
+    });
+    n++;
+  });
+  console.log(`alba: ${n} deputados`);
+}
+
+// ── SAÍDA ───────────────────────────────────────────────────────────────────
+
+// Cada fonte grava o seu resultado em .cache/mandatos/fontes/<fonte>.json; a
+// saída por estado junta TODAS as fontes que já rodaram. Assim dá para refazer
+// uma fonte (--so=alba) sem apagar o que as outras deram no mesmo estado.
+const FONTES = { camara, senado, sapl, alba };
+
+async function main() {
+  const PASTA_FONTES = resolve(CACHE, "fontes");
+  mkdirSync(PASTA_FONTES, { recursive: true });
+  for (const [nome, rodar] of Object.entries(FONTES)) {
+    if (!SO.has(nome)) continue;
+    porUf.clear();
+    await rodar();
+    writeFileSync(resolve(PASTA_FONTES, `${nome}.json`), JSON.stringify(Object.fromEntries(porUf)));
+  }
+  const junto = new Map();
+  for (const nome of Object.keys(FONTES)) {
+    const arq = resolve(PASTA_FONTES, `${nome}.json`);
+    if (!existsSync(arq)) continue;
+    for (const [uf, lista] of Object.entries(JSON.parse(readFileSync(arq, "utf8")))) junto.set(uf, [...(junto.get(uf) ?? []), ...lista]);
+  }
+  mkdirSync(SAIDA, { recursive: true });
+  for (const [uf, lista] of junto) writeFileSync(resolve(SAIDA, `${uf}.json`), JSON.stringify(lista));
+  console.log(`mandatos: ${[...junto.values()].reduce((s, l) => s + l.length, 0)} pessoas em ${junto.size} estados`);
+}
+
+await main();

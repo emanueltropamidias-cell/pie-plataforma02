@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, MapPinned } from "lucide-react";
-import { anterioresDe, bensDe, candidatoPorId, fichaDe, financasDe, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
+import { anterioresDe, bensDe, mandatosDe, candidatoPorId, fichaDe, financasDe, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
 import { historiaDe } from "@/lib/historia-candidato";
 import { ondeDisputa } from "@/lib/eleicao";
 import { fmt } from "@/lib/formato";
@@ -14,6 +14,7 @@ import { SeloResultado } from "@/components/estrategia/comum";
 import { AbaPolitico } from "@/components/estrategia/aba-politico";
 import { DinheiroDaCampanha } from "@/components/perfil/campanha";
 import { NaImprensa } from "@/components/perfil/na-imprensa";
+import { MandatoEBandeiras } from "@/components/perfil/mandato";
 import { lugarDaBusca, noticiasDe } from "@/lib/noticias-politico";
 
 // Perfil dos políticos: área própria no menu (pedido do Emanuel em 15/12/2026,
@@ -42,7 +43,7 @@ export default async function PerfilDosPoliticos({ searchParams }: Props) {
       </div>
     );
 
-  const [ficha, trajetoria, anteriores, redes, financas, bens, noticias] = await Promise.all([
+  const [ficha, trajetoria, anteriores, redes, financas, bens, noticias, mandatos] = await Promise.all([
     fichaDe(id),
     trajetoriaDe(id),
     anterioresDe(id),
@@ -50,6 +51,7 @@ export default async function PerfilDosPoliticos({ searchParams }: Props) {
     financasDe(id),
     bensDe(id),
     noticiasDe(c.nome_urna, lugarDaBusca(c)),
+    mandatosDe(c),
   ]);
   const historia = historiaDe(c, ficha, trajetoria, anteriores);
   const feminino = ficha?.genero === "FEMININO";
@@ -97,6 +99,7 @@ export default async function PerfilDosPoliticos({ searchParams }: Props) {
       </section>
 
       <QuemE nome={c.nome_urna} ano={c.ano} historia={historia} redes={redes} feminino={feminino} partidos={candidaturasParaPartidos(trajetoria, anteriores, c)} />
+      <MandatoEBandeiras nome={c.nome_urna} mandatos={mandatos} feminino={feminino} />
 
       <NaImprensa nome={c.nome_urna} noticias={noticias} />
 

@@ -1,6 +1,7 @@
 import UFS from "./ufs.json";
 import type { CandidaturaAnterior } from "./historia-candidato";
 import { lerLinks } from "./redes/links";
+import { normalizarNome } from "../../scripts/bandeiras.mjs";
 
 // Leitura da votação do TSE do Brasil inteiro, em arquivos prontos no Storage.
 //
@@ -798,6 +799,55 @@ export async function bensDe(id: number) {
 }
 
 export type Bens = NonNullable<Awaited<ReturnType<typeof bensDe>>>;
+
+// ── MANDATOS ────────────────────────────────────────────────────────────────
+// scripts/gerar-mandatos.mjs: quem já exerceu mandato (Câmara, Senado e as
+// assembleias já lidas), com cargos, comissões e os temas dos projetos.
+// Um arquivo por estado, guardado em 2026; vale para o perfil de qualquer ano.
+
+export type Mandato = {
+  n: string;
+  u: string;
+  casa: string;
+  cargo: string;
+  periodos: [number, number][];
+  desde: number;
+  nasc?: string;
+  bio?: string;
+  cargos: string[];
+  comissoes: string[];
+  total: number;
+  homenagens: number;
+  leis: number;
+  temas: [string, number][];
+  destaques: { t: string; e: string; l: string; lei: boolean; a: string }[];
+  fonte: string;
+};
+
+/**
+ * Mandatos da pessoa, o mais recente primeiro. Liga pelo nome completo dentro
+ * do estado; se não achar, pelo nome de urna — só quando ele é único no estado,
+ * para não colar o mandato de um homônimo.
+ */
+export async function mandatosDe(c: Pick<CandidatoArquivo, "uf" | "nome_completo" | "nome_urna">): Promise<Mandato[]> {
+  if (c.uf === "BR") return [];
+  const lista = await lerDoAno<Mandato[]>(2026, `mandatos/${c.uf}.json`);
+  if (!lista) return [];
+  const completo = normalizarNome(c.nome_completo);
+  let meus = lista.filter((m) => m.n === completo);
+  if (!meus.length) {
+    // Sobrenome a mais de um lado (casamento, nome social): "talita santos de
+    // oliveira" no TSE é "talita santos de oliveira peixoto" na ALBA.
+    const prefixo = lista.filter((m) => m.n.startsWith(completo + " ") || completo.startsWith(m.n + " "));
+    if (new Set(prefixo.map((m) => m.n)).size === 1) meus = prefixo;
+  }
+  if (!meus.length) {
+    const urna = normalizarNome(c.nome_urna);
+    const pelaUrna = lista.filter((m) => m.u === urna);
+    if (new Set(pelaUrna.map((m) => m.n)).size === 1) meus = pelaUrna;
+  }
+  return meus.sort((a, b) => Math.max(...b.periodos.map((p) => p[1])) - Math.max(...a.periodos.map((p) => p[1])));
+}
 
 // ── TRAJETÓRIA E FICHA ──────────────────────────────────────────────────────
 

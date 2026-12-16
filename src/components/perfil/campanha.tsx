@@ -10,7 +10,7 @@ import { reais } from "@/lib/formato";
 const TIPO_DOADOR = { p: "pessoa", r: "partido", c: "candidato", s: "recurso próprio" } as const;
 
 /** "REPUBLICANOS - BAHIA - ESTADUAL" → "Republicanos - Bahia - Estadual"; siglas curtas ficam. */
-function nomeBonito(s: string) {
+export function nomeBonito(s: string) {
   return s
     .toLowerCase()
     .split(" ")
