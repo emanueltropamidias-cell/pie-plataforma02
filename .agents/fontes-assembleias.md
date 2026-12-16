@@ -57,3 +57,13 @@ Com fonte resolvida: 23 (MG, SAPL: AM PB RO PI AC; SP; PE; BA PR RJ RN CE MT ES 
 - Guardar o texto obtido com o link da fonte; o "Quem é" cita a fonte em cada bloco.
 - Sites mudam sem aviso: cada leitor precisa falhar em silêncio (sem biografia) e não
   derrubar a página.
+
+## TSE — propostas de governo (achado em 16/12/2026)
+
+Não estão no pacote "candidatos" do portal, mas existem no CDN, um zip por UF e ano:
+`https://cdn.tse.jus.br/estatistica/sead/odsele/proposta_governo/proposta_governo_<ANO>_<UF>.zip`
+(UF = `BR` para presidente; não há zip sem UF). Dentro: `<UF>/<ANO><UF><SQ_CANDIDATO>.pdf`
++ `leiame.pdf`. Conferido: 2022_BR (14 arquivos, 16 MB), 2022_BA (16 MB), 2026_BA (14 MB),
+2026_BR (18 MB), 2024_AC (62 MB), 2024_BA (850 MB — todos os prefeitos do estado).
+O SQ no nome do arquivo liga ao candidato. São PDF: precisa extrair o texto para resumir.
+Pista vinda de outra IA consultada pelo Emanuel (prints ilegíveis de tão pequenos); endereço testado aqui.
