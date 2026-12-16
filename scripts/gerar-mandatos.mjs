@@ -26,7 +26,7 @@ const CACHE = resolve(RAIZ, ".cache/mandatos");
 const SAIDA = resolve(RAIZ, ".cache/eleicao-arquivos/2026/mandatos");
 const args = process.argv.slice(2);
 const arg = (n, p) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? p;
-const SO = new Set(arg("so", "camara,senado,sapl,alba,sp,mg,pe,rj,casasHtml").split(","));
+const SO = new Set(arg("so", "camara,senado,sapl,alba,sp,mg,pe,rj,casasHtml,casasRenderizadas,ms").split(","));
 const ANOS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
 /** pessoas por UF: lista de { n, u, casa, cargo, periodos, bio?, cargos, temas, destaques, total, homenagens, fonte } */
@@ -92,7 +92,10 @@ function resumirProjetos(projetos) {
   const relevantes = projetos.filter((p) => !ehHomenagem(p.e));
   // Destaque: primeiro o que virou lei, depois o que tem tema (ementa que diz
   // algo — "Altera o art. 3º da Lei…" não diz), depois o mais recente.
-  const peso = (p) => (p.lei ? 2 : 0) + (temasDe(p.e).length ? 1 : 0);
+  // Data comemorativa ("Institui o Dia Estadual do Cavaleiro") vira lei fácil e
+  // não diz bandeira: fica atrás no destaque, mas continua contando no tema.
+  const comemorativa = (e) => /\b(institui|cria|inclui)\b.{0,40}\b(dia|semana|mes|m[eê]s|calend[aá]rio)\b/i.test(e);
+  const peso = (p) => (comemorativa(p.e) ? 0 : (p.lei ? 2 : 0) + (temasDe(p.e).length ? 1 : 0));
   const destaques = [...relevantes].sort((a, b) => peso(b) - peso(a) || (b.d ?? "").localeCompare(a.d ?? "")).slice(0, 6);
   return {
     total: projetos.length,
@@ -827,12 +830,149 @@ async function casasHtml() {
   }
 }
 
+// ── CASAS QUE SÓ MOSTRAM A LISTA COM O NAVEGADOR (RS, PA, DF) ──────────────
+// A lista de deputados é montada por JavaScript: abre no Chrome sem janela
+// (puppeteer-core). Onde o perfil já vem pronto no HTML (PA, DF), só a lista
+// passa pelo navegador. Sem o puppeteer-core instalado, estas casas ficam de fora.
+//   PUPPETEER_DE  package.json de uma pasta com puppeteer-core (padrão: videos-ia)
+//   CHROME        caminho do Chrome
+
+let _navegador = null;
+async function navegador() {
+  if (_navegador) return _navegador;
+  const { createRequire } = await import("node:module");
+  const puppeteer = createRequire(process.env.PUPPETEER_DE ?? "C:/Users/Emanuel Silva/videos-ia/package.json")("puppeteer-core");
+  _navegador = await puppeteer.launch({ executablePath: process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new" });
+  return _navegador;
+}
+async function renderizado(url) {
+  const pg = await (await navegador()).newPage();
+  try {
+    await pg.goto(url, { waitUntil: "networkidle2", timeout: 90000 });
+    return await pg.content();
+  } catch {
+    return "";
+  } finally {
+    await pg.close();
+  }
+}
+const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const nomeDoTitulo = (h, sufixo) =>
+  entidades(/<title>([^<]*)/i.exec(h)?.[1] ?? "")
+    .replace(sufixo, "")
+    .replace(/^deputad[oa]\s+/i, "")
+    .replace(/\s+-\s+[A-Z][A-Za-z]*\s*$/, "") // " - MDB" (partido) no fim
+    .trim();
+
+async function casasRenderizadas() {
+  try {
+    await navegador();
+  } catch (e) {
+    console.log(`RS, PA, DF: sem navegador (${e.message.slice(0, 80)}) — puladas`);
+    return;
+  }
+  const registro = (uf, casa, nome, periodos, h, url) =>
+    nome &&
+    !GENERICO.test(nome) &&
+    guardar(uf, {
+      n: normalizarNome(nome),
+      u: normalizarNome(nome),
+      casa,
+      cargo: "Deputado estadual",
+      periodos,
+      desde: periodos[0][0],
+      nasc: null,
+      bio: biografiaDe(h, nome),
+      cargos: [],
+      comissoes: [],
+      ...resumirProjetos([]),
+      fonte: url,
+    });
+
+  // RS: lista e perfil renderizados.
+  const rs = [...new Set((await renderizado("https://ww4.al.rs.gov.br/deputados")).match(/\/deputados\/\d+(?=["'])/g) ?? [])];
+  for (const c of rs) {
+    const url = `https://ww4.al.rs.gov.br${c}`;
+    const h = entidades(await renderizado(url));
+    registro("RS", "Assembleia Legislativa do Rio Grande do Sul", nomeDaPagina(h, c), [[2023, 2027]], h, url);
+  }
+  console.log(`RS: ${rs.length} perfis`);
+
+  // PA: ids nas 'keys' do DevExpress; perfil em HTML.
+  const pa = /'keys':\[([^\]]*)\]/.exec(await renderizado("https://www.alepa.pa.gov.br/Institucional/Deputados"))?.[1].match(/\d+/g) ?? [];
+  await emFila(pa, 2, async (id) => {
+    const url = `https://www.alepa.pa.gov.br/Institucional/Deputado/${id}`;
+    const h = entidades(await html(url));
+    registro("PA", "Assembleia Legislativa do Pará", nomeDoTitulo(h, /\s*-\s*ALEPA\s*$/), [[2023, 2027]], h, url);
+  });
+  console.log(`PA: ${pa.length} perfis`);
+
+  // DF: lista com TODOS os distritais; ficam a 8ª (2019–2022) e a 9ª (2023–2026).
+  // O site devolve 429 se pedir rápido: um por vez, com pausa.
+  const LEG_DF = { 8: [2019, 2023], 9: [2023, 2027] };
+  const df = new Map();
+  for (const [, slugDf, leg] of (await renderizado("https://www.cl.df.gov.br/todos-os-deputados")).matchAll(/href="\/([a-z0-9-]+)\?legislatura=(\d+)"/g)) {
+    if (!LEG_DF[leg]) continue;
+    if (!df.has(slugDf)) df.set(slugDf, new Set());
+    df.get(slugDf).add(Number(leg));
+  }
+  for (const [slugDf, legs] of df) {
+    const ultima = Math.max(...legs);
+    const url = `https://www.cl.df.gov.br/${slugDf}?legislatura=${ultima}`;
+    const h = entidades(await html(url));
+    registro("DF", "Câmara Legislativa do Distrito Federal", nomeDoTitulo(h, /\s*-\s*CLDF\s*$/), [...legs].sort().map((l) => LEG_DF[l]), h, url);
+    await esperar(1500);
+  }
+  console.log(`DF: ${df.size} distritais`);
+  await _navegador?.close();
+  _navegador = null;
+}
+
+// ── ALEMS (Assembleia Legislativa de Mato Grosso do Sul) ───────────────────
+// O site não tem lista de deputados: os perfis ficam em /Deputados/Visualizar/<id>
+// com ids baixos (achados de 6 a 40 em 16/12/2026). Varre 1 a 150; 404 é rápido.
+// Nome: a linha "Zé Teixeira - PL" logo antes do e-mail.
+
+async function ms() {
+  let n = 0;
+  const ids = Array.from({ length: 150 }, (_, i) => i + 1);
+  await emFila(ids, 4, async (id) => {
+    const url = `https://al.ms.gov.br/Deputados/Visualizar/${id}`;
+    let h = "";
+    try {
+      const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(30000) });
+      if (r.ok) h = entidades(await r.text());
+    } catch {}
+    if (!h) return;
+    const ls = linhasDe(h);
+    const k = ls.findIndex((l, i) => /^.{3,50}\s-\s[A-Za-z]{2,15}$/.test(l) && /@/.test(ls[i + 1] ?? ""));
+    if (k < 0) return;
+    const nome = ls[k].replace(/\s+-\s+[A-Za-z]+$/, "").trim();
+    guardar("MS", {
+      n: normalizarNome(nome),
+      u: normalizarNome(nome),
+      casa: "Assembleia Legislativa de Mato Grosso do Sul",
+      cargo: "Deputado estadual",
+      periodos: [[2023, 2027]],
+      desde: 2023,
+      nasc: null,
+      bio: biografiaDe(h, nome),
+      cargos: [],
+      comissoes: [],
+      ...resumirProjetos([]),
+      fonte: url,
+    });
+    n++;
+  });
+  console.log(`ms: ${n} deputados`);
+}
+
 // ── SAÍDA ───────────────────────────────────────────────────────────────────
 
 // Cada fonte grava o seu resultado em .cache/mandatos/fontes/<fonte>.json; a
 // saída por estado junta TODAS as fontes que já rodaram. Assim dá para refazer
 // uma fonte (--so=alba) sem apagar o que as outras deram no mesmo estado.
-const FONTES = { camara, senado, sapl, alba, sp, mg, pe, rj, casasHtml };
+const FONTES = { camara, senado, sapl, alba, sp, mg, pe, rj, casasHtml, casasRenderizadas, ms };
 
 async function main() {
   const PASTA_FONTES = resolve(CACHE, "fontes");

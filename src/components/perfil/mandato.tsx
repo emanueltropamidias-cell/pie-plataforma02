@@ -14,10 +14,21 @@ function noFeminino(cargo: string, feminino: boolean) {
 
 const periodo = ([a, b]: [number, number]) => (b > ANO_ATUAL ? `desde ${a}` : `${a}–${b}`);
 
+/** Mandatos seguidos viram um só: 2019–2023 + 2023–2027 → "desde 2019". */
+function periodos(lista: [number, number][]) {
+  const juntos: [number, number][] = [];
+  for (const [a, b] of [...lista].sort((x, y) => x[0] - y[0])) {
+    const ult = juntos.at(-1);
+    if (ult && a <= ult[1]) ult[1] = Math.max(ult[1], b);
+    else juntos.push([a, b]);
+  }
+  return juntos.map(periodo).join(", ");
+}
+
 function leitura(nome: string, m: Mandato, feminino: boolean) {
   const emExercicio = m.periodos.some(([, b]) => b > ANO_ATUAL);
   const cargo = noFeminino(m.cargo, feminino).toLowerCase();
-  const quando = m.periodos.map(periodo).join(", ");
+  const quando = periodos(m.periodos);
   const partes = [`${nomeBonito(nome)} ${emExercicio ? "é" : "foi"} ${cargo} (${m.casa}, ${quando}).`];
   const proprios = m.total - m.homenagens;
   if (proprios > 0) {
@@ -38,7 +49,7 @@ function UmMandato({ nome, m, feminino }: { nome: string; m: Mandato; feminino: 
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-[13.5px] font-bold text-tinta-800">
           {noFeminino(m.cargo, feminino)} · {m.casa}
-          <span className="ml-2 font-semibold text-tinta-400">{m.periodos.map(periodo).join(", ")}</span>
+          <span className="ml-2 font-semibold text-tinta-400">{periodos(m.periodos)}</span>
         </p>
         <a href={m.fonte} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-tema hover:underline">
           Ficha oficial <ExternalLink size={12} />
