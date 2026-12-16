@@ -1,6 +1,11 @@
 # E-mails do login
 
 Os e-mails de confirmação de cadastro e de senha saem do Supabase. Sem configuração,
+
+> 16/12/2026: a confirmação de e-mail foi DESLIGADA (Sign In / Providers → Confirm email).
+> O cadastro entra direto. Hoje só o e-mail de "esqueci a senha" sai — o SMTP próprio
+> continua valendo para ele não chegar como "Supabase". Religar a confirmação = usar o
+> `confirmar-cadastro.html` de novo.
 chegam como **"Supabase Auth" <noreply@mail.app.supabase.io>**, com texto em inglês, e o
 plano grátis manda só **2 por hora** — no lançamento, o terceiro cadastro da hora fica
 sem e-mail.

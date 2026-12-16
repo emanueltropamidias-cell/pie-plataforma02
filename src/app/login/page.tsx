@@ -304,7 +304,7 @@ export default function LoginPage() {
               </BotaoPrincipal>
 
               <p className="text-center text-[11.5px] leading-relaxed text-tinta-400">
-                Depois de confirmar o e-mail, o acesso é imediato.
+                O acesso é imediato — sem esperar e-mail de confirmação.
               </p>
             </form>
           )}
