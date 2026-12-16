@@ -6,7 +6,6 @@
 > `confirmar-cadastro.html` de novo.
 
 Os e-mails de confirmação de cadastro e de senha saem do Supabase. Sem configuração,
-
 chegam como **"Supabase Auth" <noreply@mail.app.supabase.io>**, com texto em inglês, e o
 plano grátis manda só **2 por hora** — no lançamento, o terceiro cadastro da hora fica
 sem e-mail.
