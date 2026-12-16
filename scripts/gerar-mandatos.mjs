@@ -751,7 +751,7 @@ const CASAS_HTML = {
 };
 const RUIDO = /cookie|javascript|navegador|copyright|todos os direitos|©|newsletter|whatsapp|clique|acesse|leia mais|saiba mais|política de privacidade|lgpd/i;
 
-const GENERICO = /assembleia|legislativ|p[aá]gina|proposi[cç]|leis de sua|atividade|^deputad[oa]s?$|mesa diretora|biografia|acesso r[aá]pido|^alese$|^perfil$/i;
+const GENERICO = /service unavailable|proxy error|n[aã]o encontrad|erro |assembleia|legislativ|p[aá]gina|proposi[cç]|leis de sua|atividade|^deputad[oa]s?$|mesa diretora|biografia|acesso r[aá]pido|^alese$|^perfil$/i;
 
 /** O nome do deputado: o primeiro título que não é o da casa; senão o da aba
  *  ("Perfil de Fulano | …"), o texto do link na lista, ou o do endereço do perfil. */
