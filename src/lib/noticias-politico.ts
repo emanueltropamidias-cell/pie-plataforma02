@@ -8,17 +8,15 @@
 // urna COMPLETO no título e mais um sinal de que é esta pessoa — o lugar da
 // disputa, a sigla do estado, o partido ou o número. Na dúvida, fica de fora.
 //
-// Guardado 6 h na memória da função: notícia não muda de minuto em minuto, e o
-// Google limita quem pergunta demais.
+// Guardado 6 h no cache do Next: ver `noticiasDe`.
 
+import { unstable_cache } from "next/cache";
 import { noEstado } from "./historia-candidato";
 
 type Candidato = { nome_urna: string; cargo: string; uf: string; nm_ue?: string | null; partido_sigla?: string | null; numero?: number | string | null };
 
 export type NoticiaPolitico = { titulo: string; veiculo: string; link: string; data: string | null };
 
-const memoria = new Map<string, { em: number; valor: Promise<NoticiaPolitico[]> }>();
-const VALIDADE = 6 * 60 * 60 * 1000;
 
 const desfazer = (s: string) =>
   s
@@ -64,24 +62,50 @@ export function ehDele(titulo: string, c: Candidato) {
   return !municipal && c.uf !== "BR" && palavra(c.uf).test(titulo);
 }
 
-/** Até `limite` notícias, a mais recente primeiro. Falha vira lista vazia: notícia nunca derruba a página. */
-export function noticiasDe(c: Candidato, limite = 6): Promise<NoticiaPolitico[]> {
-  const q = `"${c.nome_urna.trim()}" ${lugarDaBusca(c)}`.trim();
-  const guardado = memoria.get(q);
-  if (guardado && Date.now() - guardado.em < VALIDADE) return guardado.valor;
+/** O RSS cru de uma busca. Falha (fora do ar, recusa, página que não é RSS) vira erro. */
+async function rss(q: string): Promise<NoticiaPolitico[]> {
   const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;
-  const valor = fetch(url, { cache: "no-store", signal: AbortSignal.timeout(6000) })
-    .then((r) => (r.ok ? r.text() : ""))
-    .then((xml) =>
-      ler(xml)
-        .filter((n) => ehDele(n.titulo, c))
-        .sort((a, b) => (b.data ?? "").localeCompare(a.data ?? ""))
-        .slice(0, limite),
-    )
-    .catch(() => [] as NoticiaPolitico[]);
-  memoria.set(q, { em: Date.now(), valor });
-  valor.then((v) => v.length === 0 && memoria.delete(q));
-  return valor;
+  for (let tentativa = 0; ; tentativa++) {
+    try {
+      const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+      const xml = r.ok ? await r.text() : "";
+      if (!xml.includes("<rss")) throw new Error(`Google Notícias respondeu ${r.status}`);
+      return ler(xml);
+    } catch (e) {
+      if (tentativa >= 1) throw e;
+      await new Promise((ok) => setTimeout(ok, 800));
+    }
+  }
+}
+
+/**
+ * Até `limite` notícias, a mais recente primeiro. Falha vira lista vazia: notícia nunca derruba a página.
+ *
+ * Guardado 6 h no cache do Next (vale para todas as instâncias da Vercel). Só
+ * resultado com notícia é guardado: falha ou lista vazia sai como erro, que o
+ * cache não guarda, e a próxima visita tenta de novo. A área Perfil é dinâmica e
+ * buscava no Google a cada abertura — quando o Google demorava ou recusava, a
+ * lista saía vazia (a Talita ficou sem notícia lá e com 6 na página pública).
+ */
+export function noticiasDe(c: Candidato, limite = 6): Promise<NoticiaPolitico[]> {
+  const nome = c.nome_urna.trim();
+  const lugar = lugarDaBusca(c);
+  const buscar = unstable_cache(
+    async () => {
+      const filtrar = (lista: NoticiaPolitico[]) => lista.filter((n) => ehDele(n.titulo, c));
+      let achadas = filtrar(await rss(`"${nome}" ${lugar}`.trim()));
+      // Com o lugar, o Google às vezes devolve pouco; sem ele, o filtro segura os homônimos.
+      if (achadas.length < limite && lugar) {
+        const links = new Set(achadas.map((n) => n.link));
+        achadas = achadas.concat(filtrar(await rss(`"${nome}"`)).filter((n) => !links.has(n.link)));
+      }
+      if (!achadas.length) throw new Error("sem notícia");
+      return achadas.sort((a, b) => (b.data ?? "").localeCompare(a.data ?? "")).slice(0, limite);
+    },
+    ["noticias-politico", nome, lugar, c.partido_sigla ?? "", String(c.numero ?? ""), String(limite)],
+    { revalidate: 6 * 60 * 60 },
+  );
+  return buscar().catch(() => [] as NoticiaPolitico[]);
 }
 
 /** O lugar que vai na busca: a cidade (cargo municipal) ou o nome do estado; presidente, nenhum. */
