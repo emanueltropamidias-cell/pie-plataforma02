@@ -6,7 +6,7 @@
 //   node scripts/gerar-eleicao-extras.mjs --pessoas          (os três anos)
 //
 // Depois: `node scripts/subir-eleicao-arquivos.mjs --ano=2022 --confirmo
-//          --apenas="^(apuracao|quociente|perfil|contas|pessoas|ficha|partido|redes)/"`
+//          --apenas="^(apuracao|quociente|perfil|contas|pessoas|ficha|partido|redes|financas|bens)/"`
 //
 // ── O QUE SAI, POR ANO ──────────────────────────────────────────────────────
 //
@@ -539,6 +539,150 @@ async function partidosBrasil() {
   console.log(`partidos: ${Object.keys(P).length} siglas, ${lista.length} trocas`);
 }
 
+// ── FINANÇAS DA CAMPANHA (16/12/2026) ───────────────────────────────────────
+//
+// financas/<UF>/<SQ % 32>.json (32 pedaços por estado: MG 2024 inteiro dava
+// 16 MB, e cada perfil aberto baixava tudo), por SQ_CANDIDATO:
+//   { f: [[fonte, reais]],          de onde veio o dinheiro (fundo eleitoral,
+//                                   fundo partidário, partido, pessoas, próprio…)
+//     d: [[doador, reais, tipo]],   os 5 maiores doadores (tipo: p = pessoa,
+//                                   r = partido, c = candidato, s = o próprio)
+//     g: [[categoria, reais]] }     os 7 maiores gastos por categoria do TSE
+// Da MESMA prestação escolhida em `contas` (a mais definitiva), para os totais
+// baterem com a aba Gastos. Nome de doador é público por lei (TSE publica);
+// CPF/CNPJ não sai.
+
+function fonteDaReceita(fonte, origem) {
+  const f = (fonte || "").toUpperCase();
+  if (f.includes("ESPECIAL")) return "Fundo eleitoral";
+  if (f.includes("PARTIDARIO") || f.includes("PARTIDÁRIO")) return "Fundo partidário";
+  const o = (origem || "").toLowerCase();
+  if (o.includes("pessoas físicas") || o.includes("internet") || o.includes("coletivo")) return "Doações de pessoas";
+  if (o.includes("próprios")) return "Dinheiro próprio";
+  if (o.includes("partido")) return "Partido (outros recursos)";
+  if (o.includes("outros candidatos")) return "Outros candidatos";
+  return "Outras receitas";
+}
+function tipoDoador(origem) {
+  const o = (origem || "").toLowerCase();
+  if (o.includes("próprios")) return "s";
+  if (o.includes("partido")) return "r";
+  if (o.includes("outros candidatos")) return "c";
+  return "p";
+}
+const categoriaDoGasto = (ds) => (!ds || nulo(ds) || /^#|^\d+$/.test(ds) ? "Outras despesas" : ds);
+const topo = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => [k, Math.round(v)]);
+
+const PEDACOS_FINANCAS = 32;
+
+async function financas(ano, escrever) {
+  const z = zip(`prestacao_de_contas_eleitorais_candidatos_${ano}.zip`);
+  if (!z) return console.log(`financas ${ano}: zip ausente`);
+  const dentro = [...noZip(z)];
+  let n = 0;
+  for (const uf of ["BR", ...SIGLAS]) {
+    const rec = dentro.find((x) => /^receitas_candidatos_\d{4}_/.test(x) && x.endsWith(`_${uf}.csv`));
+    const desp = dentro.find((x) => /^despesas_contratadas_candidatos_\d{4}_/.test(x) && x.endsWith(`_${uf}.csv`));
+    if (!rec && !desp) continue;
+    // SQ → prestação → { ordem, fontes, doadores, gastos } (mesma escolha de `contas`)
+    const porSq = new Map();
+    const prestacao = (v) => {
+      const sq = v("SQ_CANDIDATO");
+      if (nulo(sq)) return null;
+      const tipo = (v("TP_PRESTACAO_CONTAS") || "").toUpperCase();
+      const turno = inteiro(v("ST_TURNO")) || 1;
+      const k = `${tipo}|${turno}|${v("SQ_PRESTADOR_CONTAS")}`;
+      const ps = porSq.get(sq) ?? new Map();
+      porSq.set(sq, ps);
+      if (!ps.has(k))
+        ps.set(k, { ordem: [PRIORIDADE[tipo] ?? 0, turno, dataIso(v("DT_PRESTACAO_CONTAS"))], fontes: new Map(), doadores: new Map(), gastos: new Map(), r: 0, g: 0 });
+      return ps.get(k);
+    };
+    if (rec)
+      await lerCsv(z, rec, (v) => {
+        const p = prestacao(v);
+        if (!p) return;
+        const valor = reais(v("VR_RECEITA"));
+        const origem = v("DS_ORIGEM_RECEITA");
+        const f = fonteDaReceita(v("DS_FONTE_RECEITA"), origem);
+        p.fontes.set(f, (p.fontes.get(f) ?? 0) + valor);
+        p.r += valor;
+        const nome = (v("NM_DOADOR_RFB") && !nulo(v("NM_DOADOR_RFB")) ? v("NM_DOADOR_RFB") : v("NM_DOADOR")) || "";
+        if (nome && !nulo(nome)) {
+          const k = `${nome.trim()}|${tipoDoador(origem)}`;
+          p.doadores.set(k, (p.doadores.get(k) ?? 0) + valor);
+        }
+      });
+    if (desp)
+      await lerCsv(z, desp, (v) => {
+        const p = prestacao(v);
+        if (!p) return;
+        const valor = reais(v("VR_DESPESA_CONTRATADA"));
+        const c = categoriaDoGasto(v("DS_ORIGEM_DESPESA"));
+        p.gastos.set(c, (p.gastos.get(c) ?? 0) + valor);
+        p.g += valor;
+      });
+    const saida = {};
+    const maior = (a, b) => (a[0] - b[0]) || (a[1] - b[1]) || a[2].localeCompare(b[2]);
+    for (const [sq, ps] of porSq) {
+      const lista = [...ps.values()].sort((a, b) => maior(b.ordem, a.ordem));
+      const comReceita = lista.find((p) => p.r > 0);
+      const comGasto = lista.find((p) => p.g > 0);
+      if (!comReceita && !comGasto) continue;
+      saida[sq] = {
+        f: comReceita ? topo(comReceita.fontes, 8) : [],
+        d: comReceita
+          ? topo(comReceita.doadores, 5).map(([k, v]) => {
+              const i = k.lastIndexOf("|");
+              return [k.slice(0, i), v, k.slice(i + 1)];
+            })
+          : [],
+        g: comGasto ? topo(comGasto.gastos, 7) : [],
+      };
+    }
+    const pedacos = Array.from({ length: PEDACOS_FINANCAS }, () => ({}));
+    for (const [sq, x] of Object.entries(saida)) pedacos[Number(sq) % PEDACOS_FINANCAS][sq] = x;
+    pedacos.forEach((p, i) => escrever(`financas/${uf}/${i}.json`, p));
+    n++;
+  }
+  console.log(`financas ${ano}: ${n} arquivos`);
+}
+
+// ── PATRIMÔNIO DECLARADO (16/12/2026) ───────────────────────────────────────
+//
+// bens/<UF>.json, por SQ_CANDIDATO: [total em reais, [[tipo de bem, reais]] — os
+// 5 tipos de maior valor]. (bem_candidato). A variação entre eleições sai na
+// leitura, ligando as candidaturas da mesma pessoa (pessoas/<UF>.json).
+
+async function bens(ano, escrever) {
+  const z = zip(`bem_candidato_${ano}.zip`);
+  if (!z) return console.log(`bens ${ano}: zip ausente`);
+  const dentro = [...noZip(z)];
+  let n = 0;
+  for (const uf of ["BR", ...SIGLAS]) {
+    const csv = dentro.find((x) => /^bem_candidato_\d{4}_/.test(x) && x.endsWith(`_${uf}.csv`));
+    if (!csv) continue;
+    const porSq = new Map();
+    await lerCsv(z, csv, (v) => {
+      const sq = v("SQ_CANDIDATO");
+      if (nulo(sq)) return;
+      const tipo = (v("DS_TIPO_BEM_CANDIDATO") || "Outros bens").trim();
+      const valor = reais(v("VR_BEM_CANDIDATO"));
+      const m = porSq.get(sq) ?? new Map();
+      m.set(tipo, (m.get(tipo) ?? 0) + valor);
+      porSq.set(sq, m);
+    });
+    const saida = {};
+    for (const [sq, m] of porSq) {
+      const total = [...m.values()].reduce((s, x) => s + x, 0);
+      saida[sq] = [Math.round(total), topo(m, 5)];
+    }
+    escrever(`bens/${uf}.json`, saida);
+    n++;
+  }
+  console.log(`bens ${ano}: ${n} arquivos`);
+}
+
 // ── EXECUÇÃO ────────────────────────────────────────────────────────────────
 
 if (args.includes("--pessoas")) {
@@ -547,7 +691,7 @@ if (args.includes("--pessoas")) {
   await partidosBrasil();
 } else {
   const ano = parseInt(arg("ano", "2022"), 10);
-  const so = new Set(arg("so", "apuracao,quociente,perfil,contas,partido,redes").split(","));
+  const so = new Set(arg("so", "apuracao,quociente,perfil,contas,partido,redes,financas,bens").split(","));
   const escrever = escritor(ano);
   if (so.has("apuracao")) await apuracao(ano, escrever);
   if (so.has("quociente")) await quociente(ano, escrever);
@@ -555,4 +699,6 @@ if (args.includes("--pessoas")) {
   if (so.has("contas")) await contas(ano, escrever);
   if (so.has("partido")) await partidos(ano, escrever);
   if (so.has("redes")) await redes(ano, escrever);
+  if (so.has("financas")) await financas(ano, escrever);
+  if (so.has("bens")) await bens(ano, escrever);
 }

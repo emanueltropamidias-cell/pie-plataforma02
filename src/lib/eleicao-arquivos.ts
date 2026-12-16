@@ -746,6 +746,59 @@ export async function contasDe(id: number) {
   };
 }
 
+// ── FINANÇAS E PATRIMÔNIO (16/12/2026) ──────────────────────────────────────
+//
+// financas/<UF>/<SQ % 32>.json e bens/<UF>.json (gerar-eleicao-extras.mjs --so=financas,bens).
+// `null` = o ano ainda não tem o arquivo; objeto vazio = não declarou.
+
+type FinancasArquivo = Record<string, { f: [string, number][]; d: [string, number, "p" | "r" | "c" | "s"][]; g: [string, number][] }>;
+type BensArquivo = Record<string, [total: number, tipos: [string, number][]]>;
+
+export async function financasDe(id: number) {
+  const achado = await linhaPorId(id);
+  if (!achado) return null;
+  const sq = Math.floor(achado.l[0] / 10);
+  const arq = await lerDoAno<FinancasArquivo>(achado.ano, `financas/${achado.uf}/${sq % 32}.json`);
+  if (!arq) return null;
+  const f = arq[String(sq)];
+  return f ? { fontes: f.f, doadores: f.d.map(([nome, valor, tipo]) => ({ nome, valor, tipo })), gastos: f.g } : { fontes: [], doadores: [], gastos: [] };
+}
+
+export type Financas = NonNullable<Awaited<ReturnType<typeof financasDe>>>;
+
+/** Patrimônio declarado na candidatura e nas outras candidaturas da mesma pessoa (2022–2026). */
+export async function bensDe(id: number) {
+  const achado = await linhaPorId(id);
+  if (!achado) return null;
+  const { ano, uf, l } = achado;
+  const arq = await lerDoAno<BensArquivo>(ano, `bens/${uf}.json`);
+  if (!arq) return null;
+  const meu = arq[String(Math.floor(l[0] / 10))];
+  const pessoas = await lerDoAno<PessoasArquivo>(ano, `pessoas/${uf}.json`);
+  const outras = (pessoas?.[l[0]] ?? []).filter(([a]) => a !== ano);
+  const historico = (
+    await Promise.all(
+      outras.map(async ([a, u, k]) => {
+        const b = await lerDoAno<BensArquivo>(a, `bens/${u}.json`);
+        const x = b?.[String(Math.floor(k / 10))];
+        return x ? { ano: a, total: x[0] } : null;
+      }),
+    )
+  ).filter((x): x is { ano: number; total: number } => !!x);
+  // Uma linha por ano (2º turno repete a pessoa no mesmo ano).
+  const porAno = new Map<number, number>();
+  for (const h of historico) porAno.set(h.ano, h.total);
+  if (meu) porAno.set(ano, meu[0]);
+  return {
+    declarou: !!meu,
+    total: meu?.[0] ?? 0,
+    tipos: meu?.[1] ?? [],
+    historico: [...porAno].map(([a, total]) => ({ ano: a, total })).sort((a, b) => a.ano - b.ano),
+  };
+}
+
+export type Bens = NonNullable<Awaited<ReturnType<typeof bensDe>>>;
+
 // ── TRAJETÓRIA E FICHA ──────────────────────────────────────────────────────
 
 type PessoasArquivo = Record<string, [ano: number, uf: string, chave: number][]>;

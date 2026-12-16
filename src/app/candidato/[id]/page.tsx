@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, MapPin } from "lucide-react";
-import { anterioresDe, candidatoPorId, contasDe, fichaDe, raioX, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
+import { anterioresDe, bensDe, candidatoPorId, contasDe, fichaDe, financasDe, raioX, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
+import { DinheiroDaCampanha } from "@/components/perfil/campanha";
+import { NaImprensa } from "@/components/perfil/na-imprensa";
+import { lugarDaBusca, noticiasDe } from "@/lib/noticias-politico";
 import { historiaDe, noEstado } from "@/lib/historia-candidato";
 import { QuemE } from "@/components/redes/quem-e";
 import { candidaturasParaPartidos } from "@/components/redes/partidos-pessoa";
@@ -57,7 +60,17 @@ export default async function PaginaCandidato({ params }: Params) {
   const c = await ler(String(id));
   if (!c) notFound();
 
-  const [r, ficha, trajetoria, contas, redes, anteriores] = await Promise.all([raioX(id), fichaDe(id), trajetoriaDe(id), contasDe(id), redesDe(id), anterioresDe(id)]);
+  const [r, ficha, trajetoria, contas, redes, anteriores, financas, bens, noticias] = await Promise.all([
+    raioX(id),
+    fichaDe(id),
+    trajetoriaDe(id),
+    contasDe(id),
+    redesDe(id),
+    anterioresDe(id),
+    financasDe(id),
+    bensDe(id),
+    noticiasDe(c.nome_urna, lugarDaBusca(c)),
+  ]);
   if (!r) notFound();
 
   const ufMapa = c.uf === "BR" ? "BA" : c.uf;
@@ -202,6 +215,10 @@ export default async function PaginaCandidato({ params }: Params) {
             )}
           </div>
         </section>
+
+        <DinheiroDaCampanha ano={c.ano} financas={financas} bens={bens} feminino={feminino} />
+
+        <NaImprensa nome={c.nome_urna} noticias={noticias} />
 
         <section className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-tinta-900 p-5 text-tinta-50 sm:flex-row sm:items-center sm:p-6">
           <div>

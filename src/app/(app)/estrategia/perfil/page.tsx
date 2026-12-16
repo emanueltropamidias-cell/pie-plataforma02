@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, MapPinned } from "lucide-react";
-import { anterioresDe, candidatoPorId, fichaDe, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
+import { anterioresDe, bensDe, candidatoPorId, fichaDe, financasDe, redesDe, trajetoriaDe } from "@/lib/eleicao-arquivos";
 import { historiaDe } from "@/lib/historia-candidato";
 import { ondeDisputa } from "@/lib/eleicao";
 import { fmt } from "@/lib/formato";
@@ -12,6 +12,9 @@ import { Compartilhar } from "@/components/redes/compartilhar";
 import { FotoUrna } from "@/components/estrategia/seletor-candidatos";
 import { SeloResultado } from "@/components/estrategia/comum";
 import { AbaPolitico } from "@/components/estrategia/aba-politico";
+import { DinheiroDaCampanha } from "@/components/perfil/campanha";
+import { NaImprensa } from "@/components/perfil/na-imprensa";
+import { lugarDaBusca, noticiasDe } from "@/lib/noticias-politico";
 
 // Perfil dos políticos: área própria no menu (pedido do Emanuel em 15/12/2026,
 // "o perfil fosse uma aba ali ao lado, não na aba dos dados eleitorais").
@@ -39,7 +42,15 @@ export default async function PerfilDosPoliticos({ searchParams }: Props) {
       </div>
     );
 
-  const [ficha, trajetoria, anteriores, redes] = await Promise.all([fichaDe(id), trajetoriaDe(id), anterioresDe(id), redesDe(id)]);
+  const [ficha, trajetoria, anteriores, redes, financas, bens, noticias] = await Promise.all([
+    fichaDe(id),
+    trajetoriaDe(id),
+    anterioresDe(id),
+    redesDe(id),
+    financasDe(id),
+    bensDe(id),
+    noticiasDe(c.nome_urna, lugarDaBusca(c)),
+  ]);
   const historia = historiaDe(c, ficha, trajetoria, anteriores);
   const feminino = ficha?.genero === "FEMININO";
 
@@ -86,6 +97,10 @@ export default async function PerfilDosPoliticos({ searchParams }: Props) {
       </section>
 
       <QuemE nome={c.nome_urna} ano={c.ano} historia={historia} redes={redes} feminino={feminino} partidos={candidaturasParaPartidos(trajetoria, anteriores, c)} />
+
+      <NaImprensa nome={c.nome_urna} noticias={noticias} />
+
+      <DinheiroDaCampanha ano={c.ano} financas={financas} bens={bens} feminino={feminino} />
 
       <AbaPolitico key={c.id} candidato={c} />
     </div>
