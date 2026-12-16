@@ -12,6 +12,7 @@ cada ação concluída.
 
 ## Feito (mais recente no topo)
 
+- 16/12/2026 · Claude · tela "Criar conta" ganha o botão do Google (o "Criar conta" do site caía nela sem ele). E-mails de confirmação e de senha com a cara do ManuFlow em `supabase/emails/` (português, petróleo); FALTA no painel do Supabase: SMTP próprio (remetente "ManuFlow", tira o limite de 2 e-mails/hora) e colar os modelos — passo a passo em `supabase/emails/LEIA.md`
 - 15/12/2026 · Claude · site institucional na raiz (manuflow.site): objetivo (informar, não vender), quem somos (o que é, origem, nome), funcionalidades (de `areas-manuflow.ts`), apoio (doação + planilha R$ 67, valor em `CONTRIBUICAO`), LGPD, perguntas, contato; botões Entrar e Criar conta (`/login?criar=1` abre o cadastro). Quem está logado vê o site com "Abrir a plataforma" (antes a raiz mandava direto ao login/estratégia). FALTA: e-mail de contato (`NEXT_PUBLIC_CONTATO_EMAIL`; até lá o canal é o direct do Instagram), CNPJ (puxar da brasilapi), meio de pagamento (o "Quero apoiar" só leva ao contato), botão azul antigo no cadastro
 - 10/12/2026 · Claude · scripts acham a raiz do projeto no Windows (`fileURLToPath`; com espaço no caminho liam o `.env` errado) · `971b2e2`
 - 05/11/2026 · Claude · regra `05-manuflow.md` com o contexto do produto, importada no `CLAUDE.md`; conferida contra o código (provedor de WhatsApp corrigido, `/config` e bucket `urna` incluídos)

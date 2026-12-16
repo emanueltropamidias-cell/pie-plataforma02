@@ -275,6 +275,18 @@ export default function LoginPage() {
               }}
               className="mt-6 flex flex-col gap-3 text-left"
             >
+              {/* O "Criar conta" do site cai aqui direto: sem o Google nesta tela,
+                  quem chegava por ele não tinha como criar conta com o Google. */}
+              {googleLigado && (
+                <>
+                  <BotaoGoogle onClick={entrarComGoogle} disabled={carregando} />
+                  <div className="my-1 flex items-center gap-3 text-[12px] text-tinta-400">
+                    <span className="h-px flex-1 bg-tinta-200" />
+                    ou com e-mail
+                    <span className="h-px flex-1 bg-tinta-200" />
+                  </div>
+                </>
+              )}
               <Input type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome" autoComplete="name" autoFocus className={INPUT_CLS} />
               <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Seu e-mail" autoComplete="email" className={INPUT_CLS} />
               <div>
