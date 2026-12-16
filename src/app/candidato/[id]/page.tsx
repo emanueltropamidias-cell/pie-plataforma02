@@ -6,7 +6,7 @@ import { anterioresDe, bensDe, mandatosDe, candidatoPorId, contasDe, fichaDe, fi
 import { DinheiroDaCampanha } from "@/components/perfil/campanha";
 import { NaImprensa } from "@/components/perfil/na-imprensa";
 import { MandatoEBandeiras } from "@/components/perfil/mandato";
-import { lugarDaBusca, noticiasDe } from "@/lib/noticias-politico";
+import { noticiasDe } from "@/lib/noticias-politico";
 import { historiaDe, noEstado } from "@/lib/historia-candidato";
 import { QuemE } from "@/components/redes/quem-e";
 import { candidaturasParaPartidos } from "@/components/redes/partidos-pessoa";
@@ -70,7 +70,7 @@ export default async function PaginaCandidato({ params }: Params) {
     anterioresDe(id),
     financasDe(id),
     bensDe(id),
-    noticiasDe(c.nome_urna, lugarDaBusca(c)),
+    noticiasDe(c),
     mandatosDe(c),
   ]);
   if (!r) notFound();

@@ -15,7 +15,7 @@ import { AbaPolitico } from "@/components/estrategia/aba-politico";
 import { DinheiroDaCampanha } from "@/components/perfil/campanha";
 import { NaImprensa } from "@/components/perfil/na-imprensa";
 import { MandatoEBandeiras } from "@/components/perfil/mandato";
-import { lugarDaBusca, noticiasDe } from "@/lib/noticias-politico";
+import { noticiasDe } from "@/lib/noticias-politico";
 
 // Perfil dos políticos: área própria no menu (pedido do Emanuel em 15/12/2026,
 // "o perfil fosse uma aba ali ao lado, não na aba dos dados eleitorais").
@@ -50,7 +50,7 @@ export default async function PerfilDosPoliticos({ searchParams }: Props) {
     redesDe(id),
     financasDe(id),
     bensDe(id),
-    noticiasDe(c.nome_urna, lugarDaBusca(c)),
+    noticiasDe(c),
     mandatosDe(c),
   ]);
   const historia = historiaDe(c, ficha, trajetoria, anteriores);

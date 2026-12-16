@@ -33,7 +33,7 @@ export function NaImprensa({ nome, noticias }: { nome: string; noticias: Noticia
       ) : (
         <p className="mt-2 text-[13px] text-tinta-500">Nenhuma notícia recente encontrada com o nome {nome}.</p>
       )}
-      <p className="mt-3 text-[11px] text-tinta-400">Busca no Google Notícias pelo nome de urna e o lugar da disputa. Pode trazer homônimos.</p>
+      <p className="mt-3 text-[11px] text-tinta-400">Google Notícias. Só entra a notícia com o nome de urna completo e mais um sinal desta pessoa: partido, número ou o lugar da disputa junto de assunto político.</p>
     </section>
   );
 }
