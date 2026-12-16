@@ -26,7 +26,7 @@ const CACHE = resolve(RAIZ, ".cache/mandatos");
 const SAIDA = resolve(RAIZ, ".cache/eleicao-arquivos/2026/mandatos");
 const args = process.argv.slice(2);
 const arg = (n, p) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? p;
-const SO = new Set(arg("so", "camara,senado,sapl,alba,sp,mg,pe").split(","));
+const SO = new Set(arg("so", "camara,senado,sapl,alba,sp,mg,pe,rj").split(","));
 const ANOS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
 /** pessoas por UF: lista de { n, u, casa, cargo, periodos, bio?, cargos, temas, destaques, total, homenagens, fonte } */
@@ -668,12 +668,71 @@ async function pe() {
   console.log(`pe: ${n} deputados`);
 }
 
+// ── ALERJ (Assembleia Legislativa do Rio de Janeiro) ──────────────────────
+// Lista por legislatura: /Deputados/QuemSao?Legislatura=<19|20> (19 = 2019–2023,
+// 20 = 2023–2027); perfil /Deputados/PerfilDeputado/<id>?Legislatura=<n> com
+// nascimento e biografia. Projetos: o sistema da ALERJ (Lotus Notes,
+// alerjln1.alerj.rj.gov.br/scpro2327.nsf) derruba a conexão ao exportar — por
+// ora o Rio entra sem projetos.
+
+const ALERJ = "https://www.alerj.rj.gov.br";
+const LEG_RJ = { 19: [2019, 2023], 20: [2023, 2027] };
+const ACENTO = { acute: "\u0301", grave: "\u0300", tilde: "\u0303", circ: "\u0302", cedil: "\u0327", uml: "\u0308" };
+const entidades = (t) =>
+  (t ?? "")
+    .replace(/&([a-zA-Z])(acute|grave|tilde|circ|cedil|uml);/g, (_, l, k) => (l + ACENTO[k]).normalize("NFC"))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&(ldquo|rdquo|quot);/g, '"')
+    .replace(/&(ndash|mdash);/g, "–")
+    .replace(/&(nbsp|ordm|ordf);/g, (m) => (m === "&nbsp;" ? " " : m === "&ordm;" ? "º" : "ª"))
+    .replace(/&amp;/g, "&");
+
+async function rj() {
+  const deps = new Map(); // id → { nome, legs }
+  for (const leg of Object.keys(LEG_RJ)) {
+    const h = await html(`${ALERJ}/Deputados/QuemSao?Legislatura=${leg}`);
+    for (const m of h.matchAll(/PerfilDeputado\/(\d+)\?Legislatura=\d+">([^<]+)</g)) {
+      const x = deps.get(m[1]) ?? { nome: entidades(m[2]).trim(), legs: new Set() };
+      x.legs.add(Number(leg));
+      deps.set(m[1], x);
+    }
+  }
+  let n = 0;
+  await emFila([...deps], 2, async ([id, x]) => {
+    const legs = [...x.legs].sort();
+    const url = `${ALERJ}/Deputados/PerfilDeputado/${id}?Legislatura=${legs.at(-1)}`;
+    const ls = linhasDe(entidades(await html(url)));
+    // Abas variam (BIOGRAFIA | ATUAÇÃO | CONTATOS | BASE HISTÓRICA, ou só as duas primeiras).
+    let i = ls.indexOf("BIOGRAFIA");
+    if (i >= 0) while (/^(ATUAÇÃO|CONTATOS|BASE HISTÓRICA)$/.test(ls[i + 1] ?? "")) i++;
+    const fim = ls.findIndex((l, j) => j > i && /Legislatura \(|PARTIDO POL|^Legislaturas Anteriores$/.test(l));
+    const bio = i >= 0 ? ls.slice(i + 1, fim > i ? fim : i + 10).filter((l) => l.length > 12).join(" ") : "";
+    const k = ls.indexOf("NASCIMENTO");
+    guardar("RJ", {
+      n: normalizarNome(x.nome),
+      u: normalizarNome(x.nome),
+      casa: "Assembleia Legislativa do Rio de Janeiro",
+      cargo: "Deputado estadual",
+      periodos: legs.map((l) => LEG_RJ[l]),
+      desde: LEG_RJ[legs[0]][0],
+      nasc: k >= 0 && ls[k + 2] && ls[k + 2] !== "CONTATO" ? ls[k + 2] : null,
+      bio: bio.length > 40 ? (bio.length > 900 ? bio.slice(0, 897) + "…" : bio) : null,
+      cargos: [],
+      comissoes: [],
+      ...resumirProjetos([]),
+      fonte: url,
+    });
+    n++;
+  });
+  console.log(`rj: ${n} deputados`);
+}
+
 // ── SAÍDA ───────────────────────────────────────────────────────────────────
 
 // Cada fonte grava o seu resultado em .cache/mandatos/fontes/<fonte>.json; a
 // saída por estado junta TODAS as fontes que já rodaram. Assim dá para refazer
 // uma fonte (--so=alba) sem apagar o que as outras deram no mesmo estado.
-const FONTES = { camara, senado, sapl, alba, sp, mg, pe };
+const FONTES = { camara, senado, sapl, alba, sp, mg, pe, rj };
 
 async function main() {
   const PASTA_FONTES = resolve(CACHE, "fontes");
