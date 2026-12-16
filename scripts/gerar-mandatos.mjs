@@ -26,7 +26,7 @@ const CACHE = resolve(RAIZ, ".cache/mandatos");
 const SAIDA = resolve(RAIZ, ".cache/eleicao-arquivos/2026/mandatos");
 const args = process.argv.slice(2);
 const arg = (n, p) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? p;
-const SO = new Set(arg("so", "camara,senado,sapl,alba,sp,mg,pe,rj").split(","));
+const SO = new Set(arg("so", "camara,senado,sapl,alba,sp,mg,pe,rj,casasHtml").split(","));
 const ANOS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
 /** pessoas por UF: lista de { n, u, casa, cargo, periodos, bio?, cargos, temas, destaques, total, homenagens, fonte } */
@@ -727,12 +727,99 @@ async function rj() {
   console.log(`rj: ${n} deputados`);
 }
 
+// ── ASSEMBLEIAS SÓ EM HTML (deputados atuais, 2023–2027) ───────────────────
+// Lista de deputados → perfil → nome (título da página) e biografia. Sem
+// projetos: cada casa tem um sistema próprio, a ligar uma a uma depois.
+// A biografia sai do texto depois de "Biografia" quando o perfil tem esse
+// título; senão, dos parágrafos longos que falam da pessoa.
+
+const CASAS_HTML = {
+  PR: ["Assembleia Legislativa do Paraná", "https://www.assembleia.pr.leg.br/deputados/conheca", /deputados\/perfil\/[a-z0-9-]+/g, "https://www.assembleia.pr.leg.br/"],
+  CE: ["Assembleia Legislativa do Ceará", "https://www.al.ce.gov.br/deputados", /\/deputados\/[a-z0-9-]+(?=")/g, "https://www.al.ce.gov.br"],
+  ES: ["Assembleia Legislativa do Espírito Santo", "https://www.al.es.gov.br/Deputado/Lista", /\/Deputado\/(?!Lista)[A-Za-z0-9%-]+(?=")/g, "https://www.al.es.gov.br"],
+  MT: ["Assembleia Legislativa de Mato Grosso", "https://www.al.mt.gov.br/parlamento/deputados", /\/parlamento\/deputados\/\d+\/perfil/g, "https://www.al.mt.gov.br"],
+  RN: ["Assembleia Legislativa do Rio Grande do Norte", "https://www.al.rn.leg.br/deputados", /\/deputado\/\d+\/[a-z0-9-]+/g, "https://www.al.rn.leg.br"],
+  MA: ["Assembleia Legislativa do Maranhão", "https://www.al.ma.leg.br/sitealema/deputados/", /\/sitealema\/deputado\/[a-z0-9-]+\//g, "https://www.al.ma.leg.br"],
+  TO: ["Assembleia Legislativa do Tocantins", "https://www.al.to.leg.br/perfil", /\/perfil\/parlamentar\/[^"]+\/\d+/g, "https://www.al.to.leg.br"],
+  SE: ["Assembleia Legislativa de Sergipe", "https://aleselegis.al.se.leg.br/spl/parlamentares.aspx", /parlamentar\.aspx\?id=\d+/g, "https://aleselegis.al.se.leg.br/spl/"],
+  SC: ["Assembleia Legislativa de Santa Catarina", "https://www.alesc.sc.gov.br/deputados", /\/deputado\/[a-z0-9-]+\//g, "https://www.alesc.sc.gov.br"],
+};
+const RUIDO = /cookie|javascript|navegador|copyright|todos os direitos|©|newsletter|whatsapp|clique|acesse|leia mais|saiba mais|política de privacidade|lgpd/i;
+
+const GENERICO = /assembleia|legislativ|p[aá]gina|^deputad[oa]s?$|mesa diretora|biografia|acesso r[aá]pido|^alese$|^perfil$/i;
+
+/** O nome do deputado: o primeiro título que não é o da casa; senão, o do endereço do perfil. */
+function nomeDaPagina(h, caminho) {
+  const titulos = [...h.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>|kt-widget__username[^>]*>([^<]+)/gi)].map((m) => (m[1] ?? m[2]).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+  const limpo = (t) => t.replace(/^(deputad[oa]s?( estadual)?|dep\.)\s+/i, "").trim();
+  const bom = titulos.map(limpo).find((t) => t.length > 2 && t.length < 60 && !GENERICO.test(t));
+  if (bom) return bom;
+  const doEndereco = decodeURIComponent(caminho.split(/[/?]/).filter((x) => /[a-zA-Z]{3}/.test(x) && !/^(deputados?|perfil|parlamentar|sitealema|parlamento)$/i.test(x)).at(-1) ?? "")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[-+]/g, " ")
+    .trim();
+  return doEndereco.length > 2 && !GENERICO.test(doEndereco) ? doEndereco : null;
+}
+
+/** Linha que não é biografia: projeto de lei, nome de comissão em maiúsculas. */
+const NAO_BIO = (l) => /\((orador|oradora|aparte)\)/i.test(l) || /^(altera|declara|disp[õo]e|institui|denomina|concede|autoriza|cria|estabelece)\b/i.test(l) || (l.replace(/[^A-ZÁÉÍÓÚÂÊÔÃÕÇ]/g, "").length > l.replace(/[^a-záéíóúâêôãõç]/g, "").length);
+
+function biografiaDe(h, nome) {
+  // Bloco "Biografia" do perfil, quando existe (id="biografia", aba tab_biografia…).
+  const k = h.search(/id=["'](?:tab_)?biografia["']|parlamento--biografia/i);
+  // O bloco termina na seção seguinte (na ALESC vêm logo depois projetos e discursos).
+  const fimBloco = k >= 0 ? h.indexOf("</section>", k) : -1;
+  const ls = linhasDe(k >= 0 ? h.slice(k, fimBloco > k ? Math.min(fimBloco, k + 15000) : k + 15000) : h);
+  const i = k >= 0 ? -1 : ls.findIndex((l) => /^biografia:?$/i.test(l));
+  const longas = (de) => ls.slice(de).filter((l) => l.length > 80 && !RUIDO.test(l) && !NAO_BIO(l));
+  let partes = k >= 0 || i >= 0 ? longas(i + 1).slice(0, 6) : [];
+  if (!partes.length && nome && k < 0) {
+    const primeiro = normalizarNome(nome).split(" ")[0];
+    partes = longas(0).filter((l) => normalizarNome(l).includes(primeiro) || /nasc|formad|eleit|mandato|graduad/i.test(l)).slice(0, 5);
+  }
+  const bio = partes.join(" ");
+  return bio.length > 60 ? (bio.length > 900 ? bio.slice(0, 897) + "…" : bio) : null;
+}
+
+async function casasHtml() {
+  for (const [uf, [casa, lista, padrao, base]] of Object.entries(CASAS_HTML)) {
+    const perfis = [...new Set((await html(lista)).match(padrao) ?? [])];
+    let n = 0;
+    await emFila(perfis, 2, async (caminho) => {
+      const url = caminho.startsWith("http") ? caminho : new URL(caminho, base).href;
+      const h = entidades(await html(url));
+      const nome = nomeDaPagina(h, caminho);
+      if (!nome) return;
+      guardar(uf, {
+        n: normalizarNome(nome),
+        u: normalizarNome(nome),
+        casa,
+        cargo: "Deputado estadual",
+        periodos: [[2023, 2027]],
+        desde: 2023,
+        nasc: (() => {
+          const ls = linhasDe(h);
+          const k = ls.findIndex((l) => /^(origem|naturalidade):?$/i.test(l));
+          return k >= 0 && ls[k + 1] && ls[k + 1].length < 50 ? ls[k + 1] : null;
+        })(),
+        bio: biografiaDe(h, nome),
+        cargos: [],
+        comissoes: [],
+        ...resumirProjetos([]),
+        fonte: url,
+      });
+      n++;
+    });
+    console.log(`${uf}: ${n} de ${perfis.length} perfis`);
+  }
+}
+
 // ── SAÍDA ───────────────────────────────────────────────────────────────────
 
 // Cada fonte grava o seu resultado em .cache/mandatos/fontes/<fonte>.json; a
 // saída por estado junta TODAS as fontes que já rodaram. Assim dá para refazer
 // uma fonte (--so=alba) sem apagar o que as outras deram no mesmo estado.
-const FONTES = { camara, senado, sapl, alba, sp, mg, pe, rj };
+const FONTES = { camara, senado, sapl, alba, sp, mg, pe, rj, casasHtml };
 
 async function main() {
   const PASTA_FONTES = resolve(CACHE, "fontes");
