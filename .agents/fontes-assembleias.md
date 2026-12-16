@@ -1,0 +1,57 @@
+# Fontes: assembleias legislativas (26 estados + DF)
+
+Levantado em 16/12/2026 abrindo cada site, sem confiar só em documentação. Objetivo:
+alimentar o "Quem é" do perfil do político com biografia, mandatos, comissões e projetos
+de deputados estaduais (atuais e ex-deputados).
+
+## Por tipo de acesso
+
+**API pronta (dados estruturados, melhor caminho)**
+- **MG** — `dadosabertos.almg.gov.br/api/v2/deputados/<id>?formato=json` (naturalidade, filiação, legislaturas, comissões). Lista: `/ws/deputados/em_exercicio`.
+- **SAPL** (sistema do Interlegis, mesma API em todas): `https://<host>/api/parlamentares/parlamentar/` tem campo `biografia`; `/api/materia/materialegislativa/` tem os projetos.
+  - AM `sapl.al.am.leg.br` (67 parlamentares, 49 com biografia)
+  - PB `sapl3.al.pb.leg.br` (168)
+  - RO `sapl.al.ro.leg.br` (221)
+  - PI `sapl.al.pi.leg.br` (inclui ex-deputados históricos, biografia longa)
+  - MA tem SAPL antigo em `sapl.al.ma.leg.br:8080`, que não respondeu.
+
+**Site com página de biografia por deputado (ler o HTML)**
+- **BA** — `al.ba.gov.br/deputados/ex-deputado-estadual/<id>` e legislatura atual; galeria de ex-deputados por legislatura (1ª a 19ª). Biografia oficial (Departamento de Pesquisa): formação, profissão, mandatos, filiação partidária, cargos e comissões. Projetos em DOIS sistemas com ids diferentes (`/atividade-legislativa/proposicoes?deputado=` antigo e `/atividade-legislativa-nova/...` novo) — ler os dois; listas paginadas.
+- **PR** — `assembleia.pr.leg.br/deputados/perfil/<slug>` (biografia, leis, notícias).
+- **RJ** — `alerj.rj.gov.br/Deputados/PerfilDeputado/<id>?Legislatura=<n>` (biografia, atuação, base histórica).
+- **RN** — `al.rn.leg.br/deputado/<id>/<slug>`.
+- **CE** — `al.ce.gov.br/deputados/<slug>`; há também PDF "deputados na história".
+- **MT** — `al.mt.gov.br/parlamento/deputados/<id>/perfil`; existe `api.al.mt.gov.br` (não explorada).
+- **ES** — `al.es.gov.br/Deputado/<Nome>` (nascimento, formação, mandatos, proposições).
+- **SC** — `alesc.sc.gov.br/deputado/<slug>/` (biografia curta + proposições e pronunciamentos).
+- **SE** — `aleselegis.al.se.leg.br/spl/parlamentar.aspx?id=<n>` (biografia, proposições, leis, frequência, mandatos).
+- **MA** — `al.ma.leg.br/sitealema/deputado/<slug>/` (biografia em texto corrido).
+- **TO** — `al.to.leg.br/perfil/parlamentar/<nome>/<id>` (biografia).
+
+**Página de deputado sem biografia encontrada**
+- GO `portal.al.go.leg.br/deputados/perfil/<id>` (legislatura e comissões; tem lista "fora de exercício").
+- AP `al.ap.leg.br/pagina.php?pg=exibir_parlamentar&iddeputado=<n>` (projetos e comissões).
+- RR `al.rr.leg.br/deputados-estaduais-2023/` e `/deputadoslegislaturas-anteriores/`.
+
+**Não resolvido ainda**
+- SP — tem portal de dados abertos (`dadosabertos.al.sp.gov.br`); o XML antigo de deputados deu 503 e o portal falhou na hora do teste. Tentar de novo.
+- PE — tem `dadosabertos.alepe.pe.gov.br`; página por deputado não achada.
+- DF — `cl.df.gov.br/todos-os-deputados` e "legislaturas anteriores", lista montada por JavaScript.
+- RS — `ww4.al.rs.gov.br/deputados`, lista por JavaScript.
+- AC, PA — lista por JavaScript; precisa navegador ou achar a chamada por trás.
+- AL — a página de parlamentares pede login.
+- MS — `al.ms.gov.br` não respondeu na página de deputados.
+
+## Placar
+
+16 com biografia acessível (MG, AM, PB, RO, PI, BA, PR, RJ, RN, CE, MT, ES, SC, SE, MA, TO) ·
+3 com perfil sem biografia (GO, AP, RR) · 8 pendentes (SP, PE, DF, RS, AC, PA, AL, MS).
+
+## Cuidados
+
+- Ligar a pessoa do TSE à da assembleia pelo nome é frágil (nome de urna ≠ nome civil;
+  BA grava o nome de casada: "Talita Santos de Oliveira Peixoto"). Casar por nome civil
+  normalizado + UF + legislatura, e conferir quando houver mais de um candidato.
+- Guardar o texto obtido com o link da fonte; o "Quem é" cita a fonte em cada bloco.
+- Sites mudam sem aviso: cada leitor precisa falhar em silêncio (sem biografia) e não
+  derrubar a página.
