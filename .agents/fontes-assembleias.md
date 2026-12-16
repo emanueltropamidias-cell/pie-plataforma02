@@ -39,15 +39,15 @@ de deputados estaduais (atuais e ex-deputados).
 - **RS** — perfil em `ww4.al.rs.gov.br/deputados/<id>` (lista só aparece renderizada no navegador).
 - **AC** — usa SAPL: `sapl.al.ac.leg.br`.
 
-**Não resolvido ainda** (prompt enviado a outra IA em 16/12)
-- DF — Liferay; lista por JavaScript, nem renderizada mostrou perfis.
-- PA — `/Home/Page/Deputados` sem links nem renderizada.
-- MS — `al.ms.gov.br` sem resposta na página de deputados.
-- AL — página de parlamentares pede login (Plone).
+**Resolvidos na 3ª rodada (16/12, com pistas de outra IA, testados aqui)**
+- **DF** — `cl.df.gov.br/todos-os-deputados` só mostra a lista renderizada (Chrome headless): itens `.busca-deputados__item`, links `/<slug>?legislatura=<n>` — TODOS os distritais, históricos inclusive. Perfil com biografia longa (ex.: `/agaciel-maia?legislatura=8`). Sitemap só traz o layout antigo (2011–2014). O site responde 429 se pedir rápido: ir devagar.
+- **PA** — lista por DevExpress CardView; os ids estão no HTML renderizado (`'keys':['1024',...]`, 41 atuais) e o perfil é `alepa.pa.gov.br/Institucional/Deputado/<id>` (biografia: naturalidade, idade, formação). Ex-deputados: não verificado.
+- **MS** — perfil em `al.ms.gov.br/Deputados/Visualizar/<id>` (achado por busca; mandatos, formação, comissões). Lista: não achada ainda — enumerar ids.
+- **AL** — SAPL em `sapl.al.al.leg.br`: API `/api/parlamentares/parlamentar/` (132 parlamentares, 46 com biografia).
 
 ## Placar
 
-Com fonte resolvida: 23 (MG, SAPL: AM PB RO PI AC; SP; PE; BA PR RJ RN CE MT ES SC SE MA TO RS; e GO AP RR sem biografia) · pendentes: 4 (DF, PA, MS, AL).
+**27 de 27 com fonte.** Biografia: MG, SAPL (AM PB RO PI AC AL), SP, PE, DF, PA, MS e páginas de BA PR RJ RN CE MT ES SC SE MA TO RS. Sem biografia (só mandato/projetos): GO, AP, RR.
 
 ## Cuidados
 
