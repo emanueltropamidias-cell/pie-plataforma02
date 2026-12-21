@@ -8,5 +8,10 @@
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "manuflow" }],
   "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV", "id": "9505aa9abcd24001947c391544d006d5" }],
   "images": { "binding": "IMAGES" },
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "manuflow.site", "custom_domain": true },
+    { "pattern": "www.manuflow.site", "custom_domain": true }
+  ],
   "observability": { "enabled": true }
 }
