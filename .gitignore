@@ -72,3 +72,8 @@ site-talita/originais/
 
 # Prévias de tela para o Emanuel aprovar (não vão para o site)
 /previas/
+
+# Cloudflare
+.open-next/
+.wrangler/
+.dev.vars*

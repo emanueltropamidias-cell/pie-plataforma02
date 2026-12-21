@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { interTight500, interTight800 } from "@/lib/fontes-og";
 import { candidatoPorId, fichaDe, redesDe } from "@/lib/eleicao-arquivos";
 import { resultadoDe } from "@/lib/eleicao";
 import { cargoNoGenero, noEstado } from "@/lib/historia-candidato";
@@ -39,8 +38,8 @@ export default async function Imagem({ params }: { params: Promise<{ id: string 
     Number.isFinite(id) ? candidatoPorId(id) : null,
     Number.isFinite(id) ? fichaDe(id) : null,
     Number.isFinite(id) ? redesDe(id) : null,
-    readFile(join(process.cwd(), "assets/fontes/InterTight-500.ttf")),
-    readFile(join(process.cwd(), "assets/fontes/InterTight-800.ttf")),
+    interTight500(),
+    interTight800(),
   ]);
   const fontes = [
     { name: "Inter Tight", data: fonte500, weight: 500 as const, style: "normal" as const },
