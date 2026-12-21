@@ -41,6 +41,21 @@ function caminhoPublico(caminho: string): boolean {
 }
 
 export async function middleware(request: NextRequest) {
+  // ── VISITANTE SEM LOGIN EM PÁGINA PÚBLICA: NADA A CONFERIR ───────────────
+  //
+  // Em 20/12/2026 a conta da Vercel foi pausada por estourar o processamento
+  // do plano gratuito: robôs de busca abriram centenas de milhares de páginas
+  // de candidato, e cada abertura passava por aqui e ia ao servidor de
+  // autenticação perguntar quem era — para um robô, que nunca tem sessão.
+  // Sem cookie de sessão não há sessão para renovar nem usuário para ler.
+  const caminhoPedido = request.nextUrl.pathname;
+  const temSessao = request.cookies.getAll().some((c) => /^sb-.*-auth-token/.test(c.name));
+  if (!temSessao && caminhoPublico(caminhoPedido)) {
+    const resposta = NextResponse.next({ request });
+    resposta.headers.set("x-caminho", caminhoPedido);
+    return resposta;
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(

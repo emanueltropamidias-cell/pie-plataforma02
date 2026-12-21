@@ -16,6 +16,11 @@ export const alt = "Candidato no ManuFlow: votos, trajetória e redes sociais";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+// Desenhar a imagem é a parte mais cara da página: guardada por uma semana, e
+// os robôs de busca não a pedem (ver robots.ts).
+export const dynamic = "force-static";
+export const revalidate = 604800;
+
 const PETROLEO = "#004243";
 const LIMA = "#c8f169";
 

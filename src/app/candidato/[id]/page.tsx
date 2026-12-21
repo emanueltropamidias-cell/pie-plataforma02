@@ -27,7 +27,14 @@ import { MapaVotos } from "@/components/estrategia/mapa-votos";
 //
 // Só dados públicos do TSE. Nada da base de nenhuma campanha passa por aqui.
 
-export const revalidate = 3600;
+// Guardada pronta por um dia (20/12/2026). Antes, cada abertura montava a
+// página do zero — os arquivos do TSE são pedidos sem cache, o que deixava a
+// rota dinâmica mesmo com revalidate — e os robôs de busca, abrindo centenas
+// de milhares de candidatos, estouraram o plano gratuito da Vercel.
+// force-static guarda a página apesar disso; ela não lê cookie nem cabeçalho,
+// então nada de quem pediu vai para a cópia guardada.
+export const dynamic = "force-static";
+export const revalidate = 86400;
 
 type Params = { params: Promise<{ id: string }> };
 
