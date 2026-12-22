@@ -67,3 +67,23 @@ Não estão no pacote "candidatos" do portal, mas existem no CDN, um zip por UF 
 2026_BR (18 MB), 2024_AC (62 MB), 2024_BA (850 MB — todos os prefeitos do estado).
 O SQ no nome do arquivo liga ao candidato. São PDF: precisa extrair o texto para resumir.
 Pista vinda de outra IA consultada pelo Emanuel (prints ilegíveis de tão pequenos); endereço testado aqui.
+
+## Projetos de lei (levantado em 16/12/2026, 4ª rodada)
+
+Ligados em `projetosAssembleias` (scripts/gerar-mandatos.mjs), que junta os projetos à
+pessoa da fonte da biografia pelo nome:
+- **SC** — `portalelegis.alesc.sc.gov.br/proposicoes/processo-legislativo?iniciativa=<slug do perfil>&tipoPropositura=1|2|7&arquivados=1&page=` (HTML, 10 por página).
+- **AP** — `elegis.al.ap.leg.br/portal/proposicoes?origem=<nome>&tipo_proposicao=1|2|4&status=&page=`; status 3 (Sancionado) e 16 (Promulgada) = virou lei.
+- **SE, GO, ES** — o mesmo SPL: `<base>/consulta-producao.aspx?tipo=<t>&autor=<a>`; 100 por página por postback (`ddl_ItensExibidos`), depois `lbNext`. Bases: `aleselegis.al.se.leg.br/spl/`, `alegodigital.al.go.leg.br/spl/`, `www3.al.es.gov.br/spl/`. Em SE e GO os tipos e o código de autor vêm do perfil (`parlamentar.aspx?id=`); no ES, de `consulta-autor.aspx` (PL = 5, PLC = 4).
+- **CE** — `www2.al.ce.gov.br/legislativo/proposicoes/busca_nova.php?descricao=1|4|5&nome=30_legislatura|31_legislatura&opcao=D|T&escolha=autor&pesquisa=<nome em base64, tirado do perfil>&pagina=`; a coluna "Lei" traz o número da lei.
+- **RN** — API `api-transparencialegislativa.al.rn.leg.br/elegis-api-transp-legislativa/processo?pagina=&tamanhoPagina=1000` (JSON; `informacaoLei` = virou lei).
+- **MA** — API `alemalegis.al.ma.leg.br/api/v1/public/legislative-matter/filter/access?page=&size=1000` (JSON; `legalNorms` = virou lei). O SAPL antigo (`sapl.al.ma.leg.br`) está com certificado vencido.
+- **TO, RR** — SAPL (`sapl.al.to.leg.br`, `sapl.al.rr.leg.br`), na fonte `sapl`. RR passa a ter deputados (antes não tinha fonte).
+
+Sem projetos, e por quê:
+- **PR** — `consultas.assembleia.pr.leg.br` exige reCAPTCHA na API (`/api/public/proposicao`).
+- **MT** — `al.mt.gov.br/proposicao` atrás de verificação anti-robô (Cloudflare Turnstile).
+- **MS** — `sgpl.consulta.al.ms.gov.br/sgpl/sgpl-api/public/...` responde 403.
+- **PA** — busca em DevExpress por callback (`/Legislativo/CardViewProposicoes`); não tentado.
+- **RJ** — Lotus Notes derruba a conexão.
+- **DF, RS** — sites bloqueando ou fora do ar nesta rodada.

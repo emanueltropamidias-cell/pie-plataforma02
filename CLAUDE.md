@@ -13,5 +13,6 @@ Não copiar conteúdo para cá; editar lá.
 @.agents/rules/05-passagem-de-bastao.md
 @.agents/rules/05-manuflow.md
 @.agents/rules/06-vlaeg.md
+@.agents/rules/07-decisoes-do-emanuel.md
 @.agents/PLANO-PUBLICO.md
 @.agents/DIARIO.md

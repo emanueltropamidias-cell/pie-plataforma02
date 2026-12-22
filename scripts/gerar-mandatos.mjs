@@ -26,7 +26,7 @@ const CACHE = resolve(RAIZ, ".cache/mandatos");
 const SAIDA = resolve(RAIZ, ".cache/eleicao-arquivos/2026/mandatos");
 const args = process.argv.slice(2);
 const arg = (n, p) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? p;
-const SO = new Set(arg("so", "camara,senado,sapl,alba,sp,mg,pe,rj,casasHtml,casasRenderizadas,ms").split(","));
+const SO = new Set(arg("so", "camara,senado,sapl,alba,sp,mg,pe,rj,casasHtml,casasRenderizadas,ms,projetosAssembleias").split(","));
 const ANOS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
 /** pessoas por UF: lista de { n, u, casa, cargo, periodos, bio?, cargos, temas, destaques, total, homenagens, fonte } */
@@ -273,7 +273,8 @@ async function senado() {
 // parlamentar pelo object_id. Filtros aninhados da API são ignorados pelo
 // servidor (testado): por isso a busca é por autor e por tipo+ano.
 
-const SAPL = { AM: "sapl.al.am.leg.br", PB: "sapl3.al.pb.leg.br", RO: "sapl.al.ro.leg.br", PI: "sapl.al.pi.leg.br", AC: "sapl.al.ac.leg.br", AL: "sapl.al.al.leg.br" };
+const SAPL = { AM: "sapl.al.am.leg.br", PB: "sapl3.al.pb.leg.br", RO: "sapl.al.ro.leg.br", PI: "sapl.al.pi.leg.br", AC: "sapl.al.ac.leg.br", AL: "sapl.al.al.leg.br", TO: "sapl.al.to.leg.br", RR: "sapl.al.rr.leg.br" };
+const CASA_SAPL = { AM: "do Amazonas", PB: "da Paraíba", RO: "de Rondônia", PI: "do Piauí", AC: "do Acre", AL: "de Alagoas", TO: "do Tocantins", RR: "de Roraima" };
 
 const textoDeHtml = (h) =>
   (h || "")
@@ -348,7 +349,7 @@ async function sapl() {
       guardar(uf, {
         n: normalizarNome(p.nome_completo),
         u: normalizarNome(p.nome_parlamentar),
-        casa: `Assembleia Legislativa (${uf})`,
+        casa: `Assembleia Legislativa ${CASA_SAPL[uf]}`,
         cargo: "Deputado estadual",
         periodos: per,
         desde: per[0]?.[0] ?? null,
@@ -742,7 +743,8 @@ const CASAS_HTML = {
   ES: ["Assembleia Legislativa do Espírito Santo", "https://www.al.es.gov.br/Deputado/Lista", /\/Deputado\/(?!Lista)[A-Za-z0-9%-]+(?=")/g, "https://www.al.es.gov.br"],
   MT: ["Assembleia Legislativa de Mato Grosso", "https://www.al.mt.gov.br/parlamento/deputados", /\/parlamento\/deputados\/\d+\/perfil/g, "https://www.al.mt.gov.br"],
   RN: ["Assembleia Legislativa do Rio Grande do Norte", "https://www.al.rn.leg.br/deputados", /\/deputado\/\d+\/[a-z0-9-]+/g, "https://www.al.rn.leg.br"],
-  MA: ["Assembleia Legislativa do Maranhão", "https://www.al.ma.leg.br/sitealema/deputados/", /\/sitealema\/deputado\/[a-z0-9-]+\//g, "https://www.al.ma.leg.br"],
+  // MA: o título da página é a profissão ("Advogado e empresário"): nome pelo endereço.
+  MA: ["Assembleia Legislativa do Maranhão", "https://www.al.ma.leg.br/sitealema/deputados/", /\/sitealema\/deputado\/[a-z0-9-]+\//g, "https://www.al.ma.leg.br", true],
   TO: ["Assembleia Legislativa do Tocantins", "https://www.al.to.leg.br/perfil", /\/perfil\/parlamentar\/[^"]+\/\d+/g, "https://www.al.to.leg.br"],
   SE: ["Assembleia Legislativa de Sergipe", "https://aleselegis.al.se.leg.br/spl/parlamentares.aspx", /parlamentar\.aspx\?id=\d+/g, "https://aleselegis.al.se.leg.br/spl/"],
   GO: ["Assembleia Legislativa de Goiás", "https://portal.al.go.leg.br/deputados/em-exercicio", /\/deputados\/perfil\/\d+/g, "https://portal.al.go.leg.br"],
@@ -763,6 +765,9 @@ function nomeDaPagina(h, caminho, daLista) {
   const bom = titulos.map(limpo).find((t) => t.length > 2 && t.length < 60 && !GENERICO.test(t));
   if (bom) return bom;
   if (daLista && !GENERICO.test(daLista)) return daLista;
+  return nomeDoEndereco(caminho);
+}
+function nomeDoEndereco(caminho) {
   const doEndereco = decodeURIComponent(caminho.split(/[/?]/).filter((x) => /[a-zA-Z]{3}/.test(x) && !/^(deputados?|perfil|parlamentar|sitealema|parlamento)$/i.test(x)).at(-1) ?? "")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/[-+]/g, " ")
@@ -791,7 +796,7 @@ function biografiaDe(h, nome) {
 }
 
 async function casasHtml() {
-  for (const [uf, [casa, lista, padrao, base]] of Object.entries(CASAS_HTML)) {
+  for (const [uf, [casa, lista, padrao, base, nomePeloEndereco]] of Object.entries(CASAS_HTML)) {
     const pagLista = entidades(await html(lista));
     const perfis = [...new Set(pagLista.match(padrao) ?? [])];
     // Texto do link na lista (nome em letras, 2 a 6 palavras), usado se o perfil não disser o nome.
@@ -804,7 +809,7 @@ async function casasHtml() {
     await emFila(perfis, 2, async (caminho) => {
       const url = caminho.startsWith("http") ? caminho : new URL(caminho, base).href;
       const h = entidades(await html(url));
-      const nome = nomeDaPagina(h, caminho, nomeNaLista(caminho));
+      const nome = nomePeloEndereco ? nomeDoEndereco(caminho) : nomeDaPagina(h, caminho, nomeNaLista(caminho));
       if (!nome) return;
       guardar(uf, {
         n: normalizarNome(nome),
@@ -967,12 +972,326 @@ async function ms() {
   console.log(`ms: ${n} deputados`);
 }
 
+// ── PROJETOS DAS CASAS CUJA FONTE DE BIOGRAFIA NÃO TRAZ PROJETOS ───────────
+// Cada casa tem um sistema próprio (levantado em 16/12/2026). A pessoa vem da
+// fonte da biografia (fontes/casasHtml.json, que precisa ter rodado antes) e
+// sai daqui só com os projetos; a junção no fim liga os dois registros pelo
+// nome. Só autoria principal, só PL, PLC e PEC, só de 2019 para cá.
+//   SC  portalelegis.alesc.sc.gov.br  — filtro por deputado (endereço do perfil)
+//   AP  elegis.al.ap.leg.br           — filtro por nome; lei = status Sancionado/Promulgada
+//   SE, GO, ES  SPL ("consulta-producao.aspx?tipo=&autor=") — 100 por página por postback
+//   CE  www2.al.ce.gov.br busca_nova.php — por nome (base64), legislaturas 30 e 31
+//   RN  API eLegis (transparencialegislativa) — todos os processos, em lotes de 1.000
+//   MA  API do ALEMALEGIS — todas as matérias, em lotes de 1.000
+// TO e RR entram pelo SAPL, com o resto.
+
+const ehLei = (s) => /transformad|norma jur|sancionad|promulgad/i.test(s ?? "");
+const dataBr = (s) => {
+  const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(s ?? "");
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+};
+
+/** A pessoa da lista cujo nome é o do autor: igual, ou um contido no outro (só se for um só). */
+function casarNome(autor, pessoas) {
+  const a = normalizarNome(autor).replace(/^(deputad[oa]|dep|dra?|del)\s+/, "");
+  if (!a) return null;
+  const igual = pessoas.filter((p) => p.n === a || p.u === a);
+  if (igual.length === 1) return igual[0];
+  const dentro = pessoas.filter((p) => ` ${a} `.includes(` ${p.n} `) || ` ${p.n} `.includes(` ${a} `));
+  return dentro.length === 1 ? dentro[0] : null;
+}
+
+function lerFonte(nome) {
+  const arq = resolve(CACHE, "fontes", `${nome}.json`);
+  return existsSync(arq) ? JSON.parse(readFileSync(arq, "utf8")) : {};
+}
+
+// Paginação do SPL (ASP.NET): pede 100 por página e segue o "próximo".
+async function splTodos(url) {
+  const ua = { "user-agent": "Mozilla/5.0" };
+  const campos = (h) => Object.fromEntries([...h.matchAll(/<input type="hidden" name="([^"]+)" id="[^"]*" value="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+  let r;
+  try {
+    r = await fetch(url, { headers: ua, signal: AbortSignal.timeout(60000) });
+  } catch {
+    return [];
+  }
+  const cookie = r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  let h = await r.text();
+  const post = async (alvo, extra = {}) => {
+    try {
+      const corpo = new URLSearchParams({ ...campos(h), __EVENTTARGET: alvo, __EVENTARGUMENT: "", ...extra });
+      const r2 = await fetch(url, { method: "POST", headers: { ...ua, cookie, "content-type": "application/x-www-form-urlencoded" }, body: corpo, signal: AbortSignal.timeout(60000) });
+      return r2.ok ? await r2.text() : "";
+    } catch {
+      return "";
+    }
+  };
+  if (h.includes("ddl_ItensExibidos")) h = (await post("ctl00$ContentPlaceHolder1$ddl_ItensExibidos", { "ctl00$ContentPlaceHolder1$ddl_ItensExibidos": "100" })) || h;
+  const itens = new Map();
+  for (let pag = 0; pag < 30 && h; pag++) {
+    const antes = itens.size;
+    const ls = linhasDe(entidades(h));
+    for (let i = 0; i < ls.length; i++) {
+      const cab = /^(.+?)\s+n[°º]\s*(\d+)\/(\d{4})$/.exec(ls[i]);
+      if (!cab) continue;
+      const item = { tipo: cab[1], t: `${cab[1]} ${cab[2]}/${cab[3]}`, e: ls[i + 1] ?? "", ano: cab[3] };
+      for (let j = i + 2; j < Math.min(ls.length, i + 40) && !/\s+n[°º]\s*\d+\/\d{4}$/.test(ls[j]); j++) {
+        if (ls[j] === "ID:") item.id = ls[j + 1];
+        if (ls[j] === "Data:") item.d = dataBr(ls[j + 1]);
+        if (ls[j] === "Situação:") item.situacao = ls[j + 1];
+        if (ls[j] === "Autor(es) da Proposição:") item.autor = ls[j + 1];
+      }
+      itens.set(item.id ?? item.t, item);
+    }
+    if (itens.size === antes || !h.includes("lbNext")) break;
+    h = await post("ctl00$ContentPlaceHolder1$lbNext");
+  }
+  return [...itens.values()];
+}
+
+async function projetosAssembleias() {
+  const bios = lerFonte("casasHtml");
+  const emitir = (uf, pessoa, projetos, fonte) => {
+    const lista = projetos.filter((p) => (p.d ?? "") >= "2019");
+    if (!lista.length) return;
+    guardar(uf, {
+      n: pessoa.n,
+      u: pessoa.u,
+      casa: CASAS_HTML[uf][0],
+      cargo: "Deputado estadual",
+      periodos: [],
+      desde: null,
+      nasc: null,
+      bio: null,
+      cargos: [],
+      comissoes: [],
+      ...resumirProjetos(lista),
+      fonte,
+    });
+  };
+  const conta = (uf, porPessoa) => console.log(`projetos ${uf}: ${porPessoa.size} de ${(bios[uf] ?? []).length} deputados, ${[...porPessoa.values()].reduce((s, l) => s + l.length, 0)} projetos`);
+  const juntar = (mapa, pessoa, p) => {
+    if (!mapa.has(pessoa)) mapa.set(pessoa, []);
+    mapa.get(pessoa).push(p);
+  };
+
+  // SC — o endereço do perfil (/deputado/<slug>/) é o filtro de iniciativa.
+  {
+    const SC = "https://portalelegis.alesc.sc.gov.br";
+    const porPessoa = new Map();
+    await emFila(bios.SC ?? [], 2, async (pessoa) => {
+      const slugSc = /\/deputado\/([a-z0-9-]+)/.exec(pessoa.fonte)?.[1];
+      if (!slugSc) return;
+      for (const tipo of [1, 2, 7]) {
+        for (let pag = 1; pag < 80; pag++) {
+          const h = entidades(await html(`${SC}/proposicoes/processo-legislativo?iniciativa=${slugSc}&tipoPropositura=${tipo}&arquivados=1&page=${pag}`));
+          for (const c of h.split(/class="card card-alesc/).slice(1)) {
+            const [, cod, num] = /href="\/proposicoes\/([A-Za-z0-9]+)">([^<]+)</.exec(c) ?? [];
+            if (!cod) continue;
+            const rotulo = (r) => new RegExp(`fw-bold[^>]*>${r}</div>\\s*<div[^>]*>([\\s\\S]*?)</div>`).exec(c)?.[1] ?? "";
+            const autores = [...rotulo("Autoria").matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]);
+            if (autores.length > 1 && casarNome(autores[0], [pessoa]) !== pessoa) continue;
+            juntar(porPessoa, pessoa, {
+              t: num.replace(/\.?\/0*(\d+)\//, " $1/").trim(),
+              e: (/fst-italic[^>]*>([\s\S]*?)<\/p>/.exec(c)?.[1] ?? "").replace(/<[^>]+>/g, "").trim(),
+              d: dataBr(rotulo("Entrada")),
+              lei: ehLei(rotulo("Situação atual")),
+              l: `${SC}/proposicoes/${cod}`,
+            });
+          }
+          if (!h.includes(`page=${pag + 1}`)) break;
+        }
+      }
+    });
+    for (const [p, l] of porPessoa) emitir("SC", p, l, `${SC}/proposicoes/processo-legislativo?iniciativa=${/\/deputado\/([a-z0-9-]+)/.exec(p.fonte)[1]}`);
+    conta("SC", porPessoa);
+  }
+
+  // AP — filtro "origem" pelo nome da lista do próprio sistema.
+  {
+    const AP = "https://elegis.al.ap.leg.br/portal/proposicoes";
+    const inicio = entidades(await html(AP));
+    const i0 = inicio.indexOf('name="origem_select"');
+    const nomes = [...inicio.slice(i0, inicio.indexOf("</select>", i0)).matchAll(/value="([^"]+)"/g)].map((m) => m[1]);
+    const SIGLA = { 1: "PL", 2: "PLC", 4: "PEC" };
+    const porPessoa = new Map();
+    await emFila(nomes, 2, async (nome) => {
+      const pessoa = casarNome(nome, bios.AP ?? []);
+      if (!pessoa) return;
+      const leis = new Set();
+      const lista = [];
+      for (const tipo of Object.keys(SIGLA)) {
+        for (const status of ["", "3", "16"]) {
+          for (let pag = 1; pag < 60; pag++) {
+            const h = entidades(await html(`${AP}?origem=${encodeURIComponent(nome)}&tipo_proposicao=${tipo}&status=${status}&page=${pag}`));
+            for (const [, data, numero, origem, ementa, id] of h.matchAll(/<tr>\s*<td>([^<]*)<\/td>\s*<td>([^<]*)<\/td>\s*<td>([^<]*)<\/td>\s*<td>([\s\S]*?)<\/td>[\s\S]*?proposicao\/(\d+)/g)) {
+              if (status) {
+                leis.add(id);
+                continue;
+              }
+              if (casarNome(origem, [pessoa]) !== pessoa) continue;
+              const d = dataBr(data);
+              const num = /(\d+)\//.exec(numero)?.[1];
+              lista.push({ t: `${SIGLA[tipo]} ${num}/${d?.slice(0, 4)}`, e: ementa.replace(/<[^>]+>/g, "").trim(), d, id, l: `https://elegis.al.ap.leg.br/portal/proposicao/${id}` });
+            }
+            if (!h.includes(`page=${pag + 1}`)) break;
+          }
+        }
+      }
+      for (const p of lista) juntar(porPessoa, pessoa, { ...p, lei: leis.has(p.id) });
+    });
+    for (const [p, l] of porPessoa) emitir("AP", p, l, AP);
+    conta("AP", porPessoa);
+  }
+
+  // SE, GO, ES — o mesmo SPL. SE e GO: lista de parlamentares → perfil, com os
+  // tipos e o código de autor de cada um. ES: a consulta por autor, com os nomes.
+  const SPL = { SE: "https://aleselegis.al.se.leg.br/spl/", GO: "https://alegodigital.al.go.leg.br/spl/", ES: "https://www3.al.es.gov.br/spl/" };
+  for (const [uf, base] of Object.entries(SPL)) {
+    const consultas = []; // [nome, [urls]]
+    if (uf === "ES") {
+      const h = entidades(await html(`${base}consulta-autor.aspx`));
+      for (const [, nome, autor] of h.matchAll(/card-title[^>]*>([^<(]+)\(\d+\)<\/div>[\s\S]*?consulta-producao\.aspx\?autor=(\d+)/g))
+        consultas.push([nome.trim(), [5, 4].map((t) => `${base}consulta-producao.aspx?tipo=${t}&autor=${autor}`)]);
+    } else {
+      const h = entidades(await html(`${base}parlamentares.aspx`));
+      const ids = new Map([...h.matchAll(/parlamentar\.aspx\?id=(\d+)' title='([^']+)'/g)].map((m) => [m[1], m[2]]));
+      await emFila([...ids], 2, async ([id, nome]) => {
+        if (!casarNome(nome, bios[uf] ?? [])) return;
+        const p = entidades(await html(`${base}parlamentar.aspx?id=${id}`));
+        const urls = [...p.matchAll(/consulta-producao\.aspx\?tipo=(\d+)&autor=(\d+)[^>]*>([\s\S]{0,300}?)<\/a>/g)]
+          .filter((m) => /^\s*(projeto de lei|proposta de emenda)/i.test(m[3].replace(/<[^>]+>/g, " ")))
+          .map((m) => `${base}consulta-producao.aspx?tipo=${m[1]}&autor=${m[2]}`);
+        consultas.push([nome, [...new Set(urls)]]);
+      });
+    }
+    const porPessoa = new Map();
+    await emFila(consultas, 2, async ([nome, urls]) => {
+      const pessoa = casarNome(nome, bios[uf] ?? []);
+      if (!pessoa) return;
+      for (const url of urls)
+        for (const x of await splTodos(url)) {
+          if (x.autor && casarNome(x.autor, [pessoa]) !== pessoa) continue;
+          juntar(porPessoa, pessoa, { t: x.t, e: x.e, d: x.d ?? x.ano, lei: ehLei(x.situacao), l: x.id ? `${base}processo.aspx?id=${x.id}` : url });
+        }
+    });
+    for (const [p, l] of porPessoa) emitir(uf, p, l, p.fonte);
+    conta(uf, porPessoa);
+  }
+
+  // CE — o perfil traz o nome que a busca usa (em base64, no parâmetro "pesquisa").
+  {
+    const CE = "https://www2.al.ce.gov.br/legislativo/proposicoes/busca_nova.php";
+    const SIGLA = { 1: "PL", 4: "PLC", 5: "PEC" };
+    const porPessoa = new Map();
+    await emFila(bios.CE ?? [], 2, async (pessoa) => {
+      const b64 = /escolha=autor&(?:amp;)?pesquisa=([A-Za-z0-9+/=%]+)/.exec(await html(pessoa.fonte))?.[1];
+      if (!b64) return;
+      const nomeCe = Buffer.from(decodeURIComponent(b64), "base64").toString("utf8");
+      const vistos = new Set();
+      for (const desc of Object.keys(SIGLA))
+        for (const leg of ["30_legislatura", "31_legislatura"])
+          for (const opcao of ["D", "T"])
+            for (let pag = 1; pag < 40; pag++) {
+              const h = entidades(await html(`${CE}?descricao=${desc}&nome=${leg}&opcao=${opcao}&escolha=autor&pesquisa=${encodeURIComponent(decodeURIComponent(b64))}&pagina=${pag}`));
+              for (const [, num, ano, autor, lei, ementa, ver] of h.matchAll(/col-proj">([^<]*)<\/td>\s*<td class="col-ano">([^<]*)<\/td>\s*<td class="col-autor">([^<]*)<\/td>\s*<td class="col-lei">([^<]*)<\/td>\s*<td class="col-ementa">([\s\S]*?)<\/td>[\s\S]*?href="(ver_nova\.php[^"]*)"/g)) {
+                if (!normalizarNome(autor).startsWith(normalizarNome(nomeCe))) continue;
+                const t = `${SIGLA[desc]} ${num.trim()}/20${ano.trim().padStart(2, "0")}`;
+                if (vistos.has(t)) continue;
+                vistos.add(t);
+                juntar(porPessoa, pessoa, { t, e: ementa.trim(), d: `20${ano.trim().padStart(2, "0")}`, lei: /\d/.test(lei), l: `https://www2.al.ce.gov.br/legislativo/proposicoes/${ver}` });
+              }
+              if (!h.includes(`pagina=${pag + 1}`)) break;
+            }
+    });
+    for (const [p, l] of porPessoa) emitir("CE", p, l, p.fonte);
+    conta("CE", porPessoa);
+  }
+
+  // RN — API do eLegis: todos os processos, filtrados aqui.
+  {
+    const RN = "https://api-transparencialegislativa.al.rn.leg.br/elegis-api-transp-legislativa/processo";
+    const porPessoa = new Map();
+    for (let pag = 0; pag < 200; pag++) {
+      const j = await jsonDe(`${RN}?pagina=${pag}&tamanhoPagina=1000`);
+      const dados = j?.dados ?? [];
+      for (const x of dados) {
+        const sigla = x.propositura?.tipo?.sigla;
+        if (!/^(PL|PLC|PEC)$/.test(sigla ?? "") || (x.dataEntrada ?? "") < "2019") continue;
+        const pessoa = casarNome(x.iniciativa?.parlamentar?.nomeParlamentar ?? "", bios.RN ?? []);
+        if (!pessoa) continue;
+        juntar(porPessoa, pessoa, { t: `${sigla} ${x.propositura.numero}/${x.propositura.ano}`, e: (x.ementa ?? "").trim(), d: x.dataEntrada, lei: !!x.informacaoLei, l: `https://transparencialegislativa.al.rn.leg.br/projeto/${x.id}` });
+      }
+      if (dados.length < 1000) break;
+    }
+    for (const [p, l] of porPessoa) emitir("RN", p, l, p.fonte);
+    conta("RN", porPessoa);
+  }
+
+  // MA — API do ALEMALEGIS: todas as matérias, filtradas aqui.
+  {
+    const MA = "https://alemalegis.al.ma.leg.br/api/v1/public/legislative-matter/filter/access";
+    const SIGLA = { PLO: "PL", PLC: "PLC", PEC: "PEC" };
+    const porPessoa = new Map();
+    for (let pag = 0; pag < 200; pag++) {
+      const j = await jsonDe(`${MA}?page=${pag}&size=1000&sort=id,desc`);
+      for (const x of j?.content ?? []) {
+        if (!SIGLA[x.matterTypeSigla] || Number(x.year) < 2019) continue;
+        const pessoa = casarNome((x.authorNames ?? "").split(",")[0], bios.MA ?? []);
+        if (!pessoa) continue;
+        juntar(porPessoa, pessoa, { t: `${SIGLA[x.matterTypeSigla]} ${x.number}/${x.year}`, e: (x.ement ?? "").trim(), d: x.presentationDate ?? x.year, lei: (x.legalNorms ?? []).length > 0, l: "https://alemalegis.al.ma.leg.br/public-reports" });
+      }
+      if (!j || pag + 1 >= (j.totalPages ?? 0)) break;
+    }
+    for (const [p, l] of porPessoa) emitir("MA", p, l, p.fonte);
+    conta("MA", porPessoa);
+  }
+}
+
 // ── SAÍDA ───────────────────────────────────────────────────────────────────
 
 // Cada fonte grava o seu resultado em .cache/mandatos/fontes/<fonte>.json; a
 // saída por estado junta TODAS as fontes que já rodaram. Assim dá para refazer
 // uma fonte (--so=alba) sem apagar o que as outras deram no mesmo estado.
-const FONTES = { camara, senado, sapl, alba, sp, mg, pe, rj, casasHtml, casasRenderizadas, ms };
+// A mesma pessoa da mesma assembleia pode vir de duas fontes (biografia de
+// uma, projetos de outra — ex.: TO no site e no SAPL). Junta pelo nome civil
+// ou parlamentar: biografia e períodos de quem tem, projetos de quem tem mais.
+// Câmara e Senado ficam de fora: lá a mesma pessoa é outro mandato.
+const ESTADUAL = /estadual|distrital/i;
+function juntarMesmaPessoa(lista) {
+  const saida = [];
+  const casa = (a, b) => [a.n, a.u].some((x) => x && (x === b.n || x === b.u));
+  for (const r of lista) {
+    const igual = ESTADUAL.test(r.cargo) && saida.find((s) => ESTADUAL.test(s.cargo) && casa(s, r));
+    if (!igual) {
+      saida.push({ ...r });
+      continue;
+    }
+    const [maisProjetos] = [igual, r].sort((x, y) => y.total - x.total);
+    const periodos = [...new Map([...igual.periodos, ...r.periodos].map((p) => [p.join("-"), p])).values()].sort((x, y) => x[0] - y[0]);
+    Object.assign(igual, {
+      n: [igual.n, r.n].sort((x, y) => y.length - x.length)[0],
+      u: [igual.u, r.u].filter(Boolean).sort((x, y) => x.length - y.length)[0],
+      casa: [igual.casa, r.casa].sort((x, y) => y.length - x.length)[0],
+      periodos,
+      desde: periodos[0]?.[0] ?? null,
+      nasc: igual.nasc ?? r.nasc,
+      bio: igual.bio ?? r.bio,
+      cargos: [...new Set([...igual.cargos, ...r.cargos])],
+      comissoes: [...new Set([...igual.comissoes, ...r.comissoes])],
+      total: maisProjetos.total,
+      homenagens: maisProjetos.homenagens,
+      leis: maisProjetos.leis,
+      temas: maisProjetos.temas,
+      destaques: maisProjetos.destaques,
+      fonte: igual.bio ? igual.fonte : r.bio ? r.fonte : igual.fonte,
+    });
+  }
+  return saida;
+}
+
+const FONTES = { camara, senado, sapl, alba, sp, mg, pe, rj, casasHtml, casasRenderizadas, ms, projetosAssembleias };
 
 async function main() {
   const PASTA_FONTES = resolve(CACHE, "fontes");
@@ -990,7 +1309,14 @@ async function main() {
     for (const [uf, lista] of Object.entries(JSON.parse(readFileSync(arq, "utf8")))) junto.set(uf, [...(junto.get(uf) ?? []), ...lista]);
   }
   mkdirSync(SAIDA, { recursive: true });
-  for (const [uf, lista] of junto) writeFileSync(resolve(SAIDA, `${uf}.json`), JSON.stringify(lista));
+  let soltos = 0;
+  for (const [uf, lista] of junto) {
+    const final = juntarMesmaPessoa(lista);
+    soltos += lista.filter((r) => !r.periodos.length).length - final.filter((r) => !r.periodos.length).length;
+    junto.set(uf, final.filter((r) => r.periodos.length));
+    writeFileSync(resolve(SAIDA, `${uf}.json`), JSON.stringify(junto.get(uf)));
+  }
+  console.log(`junção: ${soltos} registros de projetos ligados a uma biografia`);
   console.log(`mandatos: ${[...junto.values()].reduce((s, l) => s + l.length, 0)} pessoas em ${junto.size} estados`);
 }
 
